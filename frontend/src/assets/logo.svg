@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="100%" height="100%">
+  <!-- Pure White Background -->
+  <rect width="800" height="800" fill="#FFFFFF00"/>
+
+  <!-- Main Head Group -->
+  <g transform="translate(400, 400)">
+    
+    <!-- Outer Brow / Silhouette Lines -->
+    <path d="M -180,-150 L -240,-90 L -240,30 L -180,120 L -120,180 L 0,220 L 120,180 L 180,120 L 240,30 L 240,-90 L 180,-150 Z" fill="none" stroke="#2E1A47" stroke-width="4" stroke-linejoin="round"/>
+    
+    <!-- Circuit Crown (Top Head) -->
+    <path d="M -120,-150 L -120,-190 L -60,-190 L 0,-150 L 60,-190 L 120,-190 L 120,-150" fill="none" stroke="#00A896" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-60" cy="-190" r="5" fill="#00A896"/>
+    <circle cx="60" cy="-190" r="5" fill="#00A896"/>
+    <circle cx="0" cy="-150" r="6" fill="#2E1A47"/>
+
+    <!-- Central Data Nodes (Forehead) -->
+    <line x1="0" y1="-150" x2="0" y2="-60" stroke="#2E1A47" stroke-width="4"/>
+    <line x1="-50" y1="-110" x2="50" y2="-110" stroke="#00A896" stroke-width="3"/>
+    <circle cx="-50" cy="-110" r="4" fill="#00A896"/>
+    <circle cx="50" cy="-110" r="4" fill="#00A896"/>
+
+    <!-- Geometric Eyes Structure -->
+    <!-- Left Eye Outer Ring -->
+    <circle cx="-100" cy="-10" r="80" fill="none" stroke="#2E1A47" stroke-width="6"/>
+    <!-- Left Eye Hexagon (Data Array) -->
+    <polygon points="-100,-70 -48,-40 -48,20 -100,50 -152,20 -152,-40" fill="none" stroke="#00A896" stroke-width="3" stroke-dasharray="12,6"/>
+    <!-- Left Pupil (Core Processor) -->
+    <circle cx="-100" cy="-10" r="30" fill="#2E1A47"/>
+    <circle cx="-100" cy="-10" r="12" fill="#00A896"/>
+
+    <!-- Right Eye Outer Ring -->
+    <circle cx="100" cy="-10" r="80" fill="none" stroke="#2E1A47" stroke-width="6"/>
+    <!-- Right Eye Hexagon (Data Array) -->
+    <polygon points="100,-70 152,-40 152,20 100,50 48,20 48,-40" fill="none" stroke="#00A896" stroke-width="3" stroke-dasharray="12,6"/>
+    <!-- Right Pupil (Core Processor) -->
+    <circle cx="100" cy="-10" r="30" fill="#2E1A47"/>
+    <circle cx="100" cy="-10" r="12" fill="#00A896"/>
+
+    <!-- Center Beak (The Logic Gate) -->
+    <polygon points="0,-20 -30,40 0,90 30,40" fill="#2E1A47"/>
+    <polygon points="0,-5 -15,35 0,70 15,35" fill="#00A896"/>
+
+    <!-- Cheeks / Geometric Feather Paths (Left) -->
+    <path d="M -180,-50 L -210,-20 L -180,10 L -210,40 L -170,70" fill="none" stroke="#2E1A47" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M -140,40 L -160,80 L -120,110 L -140,140" fill="none" stroke="#00A896" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="-140" cy="140" r="4" fill="#00A896"/>
+    
+    <!-- Cheeks / Geometric Feather Paths (Right) -->
+    <path d="M 180,-50 L 210,-20 L 180,10 L 210,40 L 170,70" fill="none" stroke="#2E1A47" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 140,40 L 160,80 L 120,110 L 140,140" fill="none" stroke="#00A896" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="140" cy="140" r="4" fill="#00A896"/>
+
+    <!-- Lower Chin / Collar Circuit (University Crest Foundation) -->
+    <path d="M -80,110 L -40,150 L 0,130 L 40,150 L 80,110" fill="none" stroke="#2E1A47" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M -40,150 L -40,210 L 0,250 L 40,210 L 40,150" fill="none" stroke="#00A896" stroke-width="4" stroke-linejoin="round"/>
+    
+    <!-- Bottom Terminal Nodes -->
+    <line x1="0" y1="130" x2="0" y2="290" stroke="#2E1A47" stroke-width="4"/>
+    <circle cx="0" cy="290" r="7" fill="#2E1A47"/>
+    <circle cx="-40" cy="210" r="5" fill="#00A896"/>
+    <circle cx="40" cy="210" r="5" fill="#00A896"/>
+
+    <!-- Subtle Accent Bits (Data Bits) -->
+    <rect x="-135" y="-125" width="8" height="8" fill="#00A896"/>
+    <rect x="127" y="-125" width="8" height="8" fill="#00A896"/>
+    <polygon points="-100,90 -95,100 -105,100" fill="#2E1A47"/>
+    <polygon points="100,90 105,100 95,100" fill="#2E1A47"/>
+  </g>
+</svg>
