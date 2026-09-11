@@ -8,7 +8,7 @@ import App from './App.tsx'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <ThemeProvider defaultTheme="system" storageKey="academia-theme">
+      <ThemeProvider defaultTheme="dark" storageKey="academia-theme">
         <App />
       </ThemeProvider>
     </BrowserRouter>

@@ -1,0 +1,4 @@
+**Layout Stability Rule:**
+When creating or modifying React/Tailwind UI, prevent layout and alignment issues by using **React inline styles for critical geometry**—width, height, min/max dimensions, display, flex/grid structure, gaps, padding, and alignment. Use Tailwind primarily for **visual styling** such as colors, gradients, typography, borders, shadows, transitions, and animations.
+
+Prefer explicit parent-controlled layouts (`flex`, `grid`, `gap`, `minmax(0, 1fr)`), `minWidth: 0` for flexible content, `boxSizing: 'border-box'`, and fixed dimensions for alignment-critical elements. Avoid relying heavily on `space-y-*`, implicit sizing, or inconsistent margins for structural layout. Ensure repeated components use consistent dimensions and columns so elements align vertically and horizontally across rows.

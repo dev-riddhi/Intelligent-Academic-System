@@ -1,6 +1,6 @@
 import enum
 import uuid
-from datetime import date
+from datetime import date as SDate
 from typing import TYPE_CHECKING
 from sqlalchemy import Date, Enum as SQLEnum, ForeignKey, Index, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -60,7 +60,7 @@ class Attendance(Base, BaseMixin):
         nullable=True,
         index=True,
     )
-    date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    date: Mapped[SDate] = mapped_column(Date, nullable=False, index=True)
     status: Mapped[AttendanceStatus] = mapped_column(
         SQLEnum(AttendanceStatus, name="attendance_status_enum", create_type=True),
         nullable=False,

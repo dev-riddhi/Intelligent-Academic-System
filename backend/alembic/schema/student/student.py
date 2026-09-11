@@ -9,7 +9,7 @@ from alembic.schema.base import Base
 from alembic.schema.mixins import BaseMixin
 
 if TYPE_CHECKING:
-    from alembic.schema.attendance.attendance import Attendance
+    from alembic.schema.student.student_attendance import Attendance
     from alembic.schema.examination.exam_result import ExamResult
     from alembic.schema.finance.fee_payment import FeePayment
     from alembic.schema.notification.notification import Notification

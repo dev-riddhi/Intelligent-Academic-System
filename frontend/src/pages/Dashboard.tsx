@@ -1,437 +1,744 @@
-import { useState } from "react"
-import { 
-  TrendingUp, 
-  Sparkles, 
-  Heart, 
-  ChevronRight, 
-  BookOpen, 
-  Trophy, 
-  Layers, 
-  Compass, 
-  Zap, 
-  Smile,
-  Star,
-  Activity,
-  ArrowRight
-} from "lucide-react"
-
-// A nice Switch component for the toggles
-function Switch({ checked, onChange }: { checked: boolean, onChange: (val: boolean) => void }) {
-  return (
-    <button 
-      onClick={() => onChange(!checked)}
-      className={`w-9 h-5 rounded-full relative transition-colors duration-200 cursor-pointer focus:outline-none ${
-        checked ? "bg-[#5D5FEF]" : "bg-slate-200 dark:bg-slate-700"
-      }`}
-    >
-      <div 
-        className={`w-3.5 h-3.5 bg-white rounded-full absolute top-0.8 transition-all duration-200 ${
-          checked ? "right-1" : "left-1"
-        }`} 
-      />
-    </button>
-  )
-}
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  GraduationCap,
+  Users,
+  BookOpen,
+  CalendarCheck,
+  Download,
+  Search,
+  CheckCircle2,
+  Calendar,
+  ChevronRight,
+  TrendingUp,
+  FileCheck2,
+  ArrowUpRight,
+  Sparkles,
+} from 'lucide-react';
+import PageHeader from '@/components/common/PageHeader';
+import MetricCard from '@/components/common/MetricCard';
+import StatusIndicator from '@/components/common/StatusIndicator';
 
 export default function Dashboard() {
-  const [achievementToggle, setAchievementToggle] = useState(true)
-  const [favorites, setFavorites] = useState<Record<string, boolean>>({})
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState('');
 
-  const toggleFavorite = (id: string) => {
-    setFavorites(prev => ({ ...prev, [id]: !prev[id] }))
-  }
-
-  const popularBooks = [
-    {
-      id: "pop-1",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#E2F0FF",
-      colorTo: "#C8E1FF",
-      svgType: "stacked"
-    },
-    {
-      id: "pop-2",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#FFEFE3",
-      colorTo: "#FFDFC8",
-      svgType: "open"
-    },
-    {
-      id: "pop-3",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#EAF9F2",
-      colorTo: "#C3EDDA",
-      svgType: "clock"
-    },
-    {
-      id: "pop-4",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#FFF0F5",
-      colorTo: "#FFD5E5",
-      svgType: "folder"
+  const handleQuickSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/students?q=${encodeURIComponent(searchQuery.trim())}`);
     }
-  ]
+  };
 
-  const ongoingBooks = [
-    {
-      id: "ong-1",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#F3E8FF",
-      colorTo: "#D8B4FE",
-      svgType: "stack-purple"
-    },
-    {
-      id: "ong-2",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#E0F2FE",
-      colorTo: "#7DD3FC",
-      svgType: "planet"
-    },
-    {
-      id: "ong-3",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#FEF3C7",
-      colorTo: "#FCD34D",
-      svgType: "ruler"
-    },
-    {
-      id: "ong-4",
-      title: "The book is an essent...",
-      desc: "This is just a general exampl...",
-      colorFrom: "#DBEAFE",
-      colorTo: "#93C5FD",
-      svgType: "computer"
-    }
-  ]
+  const handleChipClick = (query: string, path: string) => {
+    navigate(`${path}?q=${encodeURIComponent(query)}`);
+  };
 
-  const achievements = [
-    {
-      id: "ach-1",
-      name: "Sophia Martinez",
-      avatar: "SM",
-      avatarBg: "bg-orange-100 text-orange-500",
-      progress: 82,
-      timeLeft: "17 hours left"
-    },
-    {
-      id: "ach-2",
-      name: "Lucas Davies",
-      avatar: "LD",
-      avatarBg: "bg-blue-100 text-blue-500",
-      progress: 50,
-      timeLeft: "12 hours left"
-    }
-  ]
-
-  const bestSales = [
-    { id: "sale-1", title: "Grow green", rating: 4.8, bg: "bg-[#EAF9F2] text-[#22C55E]", icon: Layers },
-    { id: "sale-2", title: "Raise a plant", rating: 4.2, bg: "bg-[#F3E8FF] text-[#A855F7]", icon: Compass },
-    { id: "sale-3", title: "One question", rating: 4.5, bg: "bg-[#E0F2FE] text-[#0EA5E9]", icon: BookOpen },
-    { id: "sale-4", title: "Unplug day", rating: 4.9, bg: "bg-[#FFEFE3] text-[#F97316]", icon: Zap },
-    { id: "sale-5", title: "Best year", rating: 3.8, bg: "bg-[#FEF3C7] text-[#EAB308]", icon: Smile }
-  ]
-
-  const renderSVGIllustration = (type: string) => {
-    switch (type) {
-      case "stacked":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="38" width="40" height="12" rx="2" fill="#5D5FEF" />
-            <rect x="12" y="44" width="40" height="4" fill="#EBEAED" />
-            <rect x="14" y="26" width="36" height="10" rx="2" fill="#38BDF8" />
-            <rect x="14" y="31" width="36" height="3" fill="#EBEAED" />
-            <rect x="18" y="16" width="28" height="8" rx="2" fill="#FB923C" />
-            <rect x="18" y="20" width="28" height="2" fill="#EBEAED" />
-          </svg>
-        )
-      case "open":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M32 46C32 46 22 40 10 40V16C22 16 32 22 32 22C32 22 42 16 54 16V40C42 40 32 46 32 46Z" fill="#F87171" stroke="#EF4444" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M32 22V46" stroke="#EF4444" strokeWidth="2" />
-            <path d="M16 22H26M16 28H26M16 34H22M38 22H48M38 28H48M38 34H44" stroke="#FFF" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        )
-      case "clock":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="20" width="40" height="32" rx="4" fill="#34D399" />
-            <path d="M12 28H52" stroke="#10B981" strokeWidth="2" />
-            <circle cx="32" cy="38" r="8" fill="white" stroke="#10B981" strokeWidth="2" />
-            <path d="M32 34V38H35" stroke="#10B981" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        )
-      case "folder":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M8 16C8 13.7909 9.79086 12 12 12H24L28 18H52C54.2091 18 56 19.7909 56 22V48C56 50.2091 54.2091 52 52 52H12C9.79086 52 8 50.2091 8 48V16Z" fill="#F472B6" />
-            <rect x="16" y="24" width="32" height="20" rx="2" fill="white" opacity="0.8" />
-            <line x1="20" y1="30" x2="36" y2="30" stroke="#EC4899" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="20" y1="36" x2="44" y2="36" stroke="#EC4899" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-        )
-      case "stack-purple":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="16" width="10" height="36" rx="2" fill="#A78BFA" transform="rotate(-15 12 16)" />
-            <rect x="28" y="14" width="10" height="36" rx="2" fill="#818CF8" />
-            <rect x="42" y="18" width="10" height="36" rx="2" fill="#F472B6" transform="rotate(10 42 18)" />
-          </svg>
-        )
-      case "planet":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="32" cy="32" r="14" fill="#60A5FA" />
-            <ellipse cx="32" cy="32" rx="22" ry="4" fill="none" stroke="#93C5FD" strokeWidth="3" transform="rotate(-20 32 32)" />
-            <circle cx="20" cy="20" r="3" fill="#FCD34D" />
-            <circle cx="48" cy="44" r="2" fill="#FCA5A5" />
-          </svg>
-        )
-      case "ruler":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="14" y="24" width="36" height="16" rx="2" fill="#FBBF24" />
-            <line x1="20" y1="24" x2="20" y2="28" stroke="#D97706" strokeWidth="2" />
-            <line x1="26" y1="24" x2="26" y2="30" stroke="#D97706" strokeWidth="2" />
-            <line x1="32" y1="24" x2="32" y2="28" stroke="#D97706" strokeWidth="2" />
-            <line x1="38" y1="24" x2="38" y2="30" stroke="#D97706" strokeWidth="2" />
-            <line x1="44" y1="24" x2="44" y2="28" stroke="#D97706" strokeWidth="2" />
-          </svg>
-        )
-      case "computer":
-        return (
-          <svg className="w-16 h-16 drop-shadow-md" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="12" y="14" width="40" height="26" rx="3" fill="#93C5FD" stroke="#2563EB" strokeWidth="2" />
-            <rect x="16" y="18" width="32" height="18" fill="white" />
-            <path d="M22 40L16 48H48L42 40Z" fill="#3B82F6" />
-            <rect x="20" y="48" width="24" height="3" fill="#1D4ED8" />
-          </svg>
-        )
-      default:
-        return null
-    }
-  }
+  const handleExportSummary = () => {
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [
+        'Metric,Value,Status,Benchmark',
+        'Enrolled Students,2840,Active,97.3% Good Standing',
+        'Academic Faculty,142,Active,18:1 Student-Faculty Ratio',
+        'Course Offerings,186,Active,92.7% Overall Capacity',
+        'Daily Attendance,96.8%,Active,Target: >= 85%',
+        'Campus Credit Hours,42850,Active,Term Average 15.1 Credits',
+        'Dean\'s List Candidates,684,Active,GPA >= 3.75',
+      ].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', 'institutional_executive_summary_fall_2026.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      
-      {/* 2-Column Responsive Dashboard Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        {/* Left Side: Greeting, Popular and Ongoing Books (Span 2) */}
-        <div className="lg:col-span-2 space-y-6">
-          
-          {/* Greeting Banner */}
-          <div className="bg-gradient-to-r from-[#7B7DF3] via-[#8587F6] to-[#A5A6F6] rounded-[2rem] p-6 text-white relative overflow-hidden shadow-lg flex flex-col md:flex-row justify-between items-center gap-6 min-h-[160px]">
-            {/* Banner Left Clay Illustration */}
-            <div className="hidden md:block shrink-0">
-              <svg className="w-24 h-24 filter drop-shadow-lg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* A cute desk display of stack of books with glasses */}
-                <rect x="20" y="65" width="60" height="12" rx="3" fill="#FFF" fillOpacity="0.8" />
-                <rect x="25" y="48" width="50" height="15" rx="3" fill="#FFDFC8" />
-                <rect x="30" y="32" width="40" height="14" rx="3" fill="#C8E1FF" />
-                {/* Glasses */}
-                <circle cx="42" cy="22" r="8" stroke="#FFE3A8" strokeWidth="3" fill="none" />
-                <circle cx="58" cy="22" r="8" stroke="#FFE3A8" strokeWidth="3" fill="none" />
-                <line x1="50" y1="22" x2="50" y2="22" stroke="#FFE3A8" strokeWidth="3" />
-              </svg>
+    <div
+      style={{
+        width: '100%',
+        minWidth: 0,
+        maxWidth: '1800px',
+        margin: '0 auto',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '32px',
+        boxSizing: 'border-box',
+      }}
+    >
+      {/* 1. Hero / Page Header Widget */}
+      <PageHeader
+        title="Executive Academic Overview"
+        subtitle="Campus-wide student progression, faculty allocation, course section capacities, and operational metrics for Fall Term 2026."
+        badge="Fall Term 2026 • Campus Operating Normally"
+        badgeVariant="emerald"
+        actions={
+          <button
+            onClick={handleExportSummary}
+            className="rounded-xl border border-white/12 bg-white/5 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white hover:border-white/20 transition-all cursor-pointer shadow-sm"
+            style={{
+              height: '38px',
+              minHeight: '38px',
+              padding: '0 18px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxSizing: 'border-box',
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <Download style={{ width: '14px', height: '14px', flexShrink: 0 }} className="text-slate-400" />
+            <span>Export Brief</span>
+          </button>
+        }
+      />
+
+      {/* 2. Top KPI Metrics Grid Widget */}
+      <div
+        style={{
+          width: '100%',
+          minWidth: 0,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+          gap: '20px',
+          boxSizing: 'border-box',
+        }}
+      >
+        <MetricCard
+          label="Total Enrolled Students"
+          value="2,840"
+          icon={GraduationCap}
+          trend="+3.4% this academic year"
+          trendDirection="up"
+          iconTheme="indigo"
+          subtext="97.3% in Good Standing"
+        />
+        <MetricCard
+          label="Full-Time & Adjunct Faculty"
+          value="142 Staff"
+          icon={Users}
+          trend="18:1 Student-Faculty Ratio"
+          trendDirection="up"
+          iconTheme="emerald"
+          subtext="94 Tenured • 48 Adjunct"
+        />
+        <MetricCard
+          label="Active Course Offerings"
+          value="186 Courses"
+          icon={BookOpen}
+          trend="92.7% Overall Capacity"
+          trendDirection="up"
+          iconTheme="cyan"
+          subtext="Across 14 Departments"
+        />
+        <MetricCard
+          label="Campus Daily Attendance"
+          value="96.8% Rate"
+          icon={CalendarCheck}
+          trend="+1.4% vs last week"
+          trendDirection="up"
+          iconTheme="violet"
+          subtext="Excused Grace Active"
+        />
+      </div>
+
+      {/* 3. Main 2-Column Section */}
+      <div
+        style={{
+          width: '100%',
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1fr) 360px',
+          gap: '28px',
+          minWidth: 0,
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Left Column: Search & Term Progress & Recent Activity */}
+        <section
+          style={{
+            width: '100%',
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '28px',
+            boxSizing: 'border-box',
+          }}
+        >
+          {/* Quick Campus Directory Search Widget */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 backdrop-blur-md relative overflow-hidden"
+            style={{
+              width: '100%',
+              minWidth: 0,
+              padding: '28px',
+              boxSizing: 'border-box',
+              position: 'relative',
+            }}
+          >
+            <div
+              className="bg-gradient-to-l from-indigo-500/10 via-violet-500/5 to-transparent pointer-events-none"
+              style={{
+                position: 'absolute',
+                right: 0,
+                top: 0,
+                width: '384px',
+                height: '100%',
+                pointerEvents: 'none',
+              }}
+            />
+
+            <div
+              style={{
+                position: 'relative',
+                zIndex: 10,
+                width: '100%',
+                minWidth: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '18px',
+                boxSizing: 'border-box',
+              }}
+            >
+              {/* Header inside search card */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  gap: '16px',
+                  minWidth: 0,
+                  boxSizing: 'border-box',
+                }}
+              >
+                <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div
+                    className="text-indigo-400 font-bold tracking-wider"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      fontSize: '12px',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    <Search style={{ width: '14px', height: '14px' }} />
+                    <span>INSTITUTIONAL DIRECTORY DISCOVERY</span>
+                  </div>
+                  <h2 className="text-white font-extrabold text-lg truncate">
+                    Search Students, Faculty Roster, or Courses
+                  </h2>
+                </div>
+                <div
+                  className="rounded-full border border-white/10 bg-white/5 text-slate-300 font-medium hidden sm:flex items-center shrink-0"
+                  style={{
+                    height: '28px',
+                    padding: '0 12px',
+                    fontSize: '11px',
+                    gap: '6px',
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <span>Fall Term 2026 Registry</span>
+                </div>
+              </div>
+
+              {/* Search Bar Form */}
+              <form onSubmit={handleQuickSearch} style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+                <div
+                  style={{
+                    position: 'relative',
+                    display: 'flex',
+                    alignItems: 'center',
+                    width: '100%',
+                    minWidth: 0,
+                    boxSizing: 'border-box',
+                  }}
+                >
+                  <Search
+                    className="text-slate-400 pointer-events-none"
+                    style={{
+                      position: 'absolute',
+                      left: '16px',
+                      width: '18px',
+                      height: '18px',
+                    }}
+                  />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Enter student name, faculty member, course code (e.g., CS101), or document title..."
+                    className="text-slate-100 placeholder-slate-400 font-medium rounded-xl border border-slate-700/80 bg-[#121A2C] focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all shadow-inner"
+                    style={{
+                      width: '100%',
+                      height: '46px',
+                      paddingLeft: '48px',
+                      paddingRight: '150px',
+                      fontSize: '13px',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold hover:from-indigo-500 hover:to-violet-500 transition-all cursor-pointer shadow-md shadow-indigo-500/20"
+                    style={{
+                      position: 'absolute',
+                      right: '6px',
+                      height: '36px',
+                      padding: '0 16px',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span>Search</span>
+                    <ArrowUpRight style={{ width: '14px', height: '14px' }} />
+                  </button>
+                </div>
+              </form>
+
+              {/* Prompt Suggestion Chips */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  width: '100%',
+                  minWidth: 0,
+                  boxSizing: 'border-box',
+                }}
+              >
+                <span className="text-slate-400 font-semibold text-xs shrink-0">Quick Filters:</span>
+                {[
+                  { label: 'Computer Science Cohort', query: 'Computer Science', path: '/students' },
+                  { label: 'Full Course Offerings', query: 'Full', path: '/courses' },
+                  { label: 'Department Chairs', query: 'Department Chair', path: '/faculty' },
+                  { label: 'Official Transcripts', query: 'Transcripts', path: '/documents' },
+                ].map((chip) => (
+                  <button
+                    key={chip.label}
+                    onClick={() => handleChipClick(chip.query, chip.path)}
+                    className="rounded-lg border border-slate-700/80 bg-[#121A2C]/80 text-slate-300 font-medium hover:text-white hover:bg-slate-700/80 hover:border-slate-600 transition-all cursor-pointer"
+                    style={{
+                      height: '28px',
+                      padding: '0 12px',
+                      fontSize: '11px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      boxSizing: 'border-box',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    <Sparkles style={{ width: '10px', height: '10px' }} className="text-indigo-400" />
+                    <span>{chip.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Academic Term Progression Station */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 backdrop-blur-md"
+            style={{
+              width: '100%',
+              minWidth: 0,
+              padding: '28px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '24px',
+              boxSizing: 'border-box',
+            }}
+          >
+            {/* Header */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                width: '100%',
+                minWidth: 0,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div
+                  className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Calendar className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">Fall Term 2026 Progression</h2>
+                  <p className="text-xs text-slate-400">Week 8 of 16 • Midterm Evaluation Window Active</p>
+                </div>
+              </div>
+
+              <span
+                className="rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-bold"
+                style={{
+                  fontSize: '11px',
+                  padding: '4px 12px',
+                  lineHeight: 1,
+                }}
+              >
+                50% Term Complete
+              </span>
             </div>
 
-            {/* Banner Middle Text */}
-            <div className="flex-1 text-center md:text-left space-y-3 z-10">
-              <h2 className="text-xl md:text-2xl font-extrabold tracking-tight">Hi, Irham Muhammad Shidiq</h2>
-              <p className="text-xs text-white/80 leading-relaxed max-w-sm">
-                The library serves as a welcoming home for knowledge seekers and avid readers alike.
-              </p>
-              <button className="border border-white/40 text-white rounded-xl py-1.5 px-6 text-xs font-semibold hover:bg-white/10 active:scale-[0.98] transition-all bg-transparent cursor-pointer shadow-sm">
-                Learn more
+            {/* 6-Stage Progression Grid */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                gap: '10px',
+                width: '100%',
+                minWidth: 0,
+                boxSizing: 'border-box',
+              }}
+            >
+              {[
+                { name: 'ORIENTATION', date: 'Aug 24', status: 'Completed' },
+                { name: 'ADD / DROP', date: 'Sep 05', status: 'Completed' },
+                { name: 'MIDTERMS', date: 'Oct 12-16', status: 'Active' },
+                { name: 'WITHDRAWAL', date: 'Oct 28', status: 'Upcoming' },
+                { name: 'FINALS WEEK', date: 'Dec 14-18', status: 'Upcoming' },
+                { name: 'CONFERRAL', date: 'Dec 22', status: 'Upcoming' },
+              ].map((stage) => {
+                const isActive = stage.status === 'Active';
+                const isCompleted = stage.status === 'Completed';
+
+                return (
+                  <div
+                    key={stage.name}
+                    className={`rounded-xl border transition-all ${
+                      isActive
+                        ? 'border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/15'
+                        : isCompleted
+                        ? 'border-slate-800 bg-[#121A2C]/80'
+                        : 'border-slate-800/60 bg-[#0B0F19]/50 opacity-60'
+                    }`}
+                    style={{
+                      height: '70px',
+                      padding: '10px 8px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                        {stage.name}
+                      </span>
+                      {isActive && (
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className={`text-xs font-bold block ${isActive ? 'text-emerald-300' : 'text-white'}`}>
+                        {stage.date}
+                      </span>
+                      <span className="text-[10px] text-slate-400 capitalize">{stage.status}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Key Campus Instrumentation Panel */}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                gap: '12px',
+                paddingTop: '16px',
+                borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div className="rounded-xl border border-slate-800 bg-[#121A2C] p-3 text-center">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Total Credits</p>
+                <p className="text-base font-extrabold text-cyan-400 mt-0.5">42,850 Units</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#121A2C] p-3 text-center">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Dean's List Cohort</p>
+                <p className="text-base font-extrabold text-emerald-400 mt-0.5">684 Students</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#121A2C] p-3 text-center">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Classroom Occupancy</p>
+                <p className="text-base font-extrabold text-indigo-400 mt-0.5">94% Active</p>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-[#121A2C] p-3 text-center">
+                <p className="text-[10px] uppercase font-bold text-slate-400">Campus Avg GPA</p>
+                <p className="text-base font-extrabold text-amber-400 mt-0.5">3.58 / 4.0</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Institutional Activity Widget */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 backdrop-blur-md"
+            style={{
+              width: '100%',
+              minWidth: 0,
+              padding: '28px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '20px',
+              boxSizing: 'border-box',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div
+                  className="rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-white">Recent Institutional Events</h2>
+                  <p className="text-xs text-slate-400">Live operational ledger across student registration and faculty reporting</p>
+                </div>
+              </div>
+
+              <button
+                onClick={() => navigate('/students')}
+                className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer transition-colors flex items-center gap-1"
+              >
+                <span>View Full Registry</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
-            {/* Banner Right Bookshelf Illustration */}
-            <div className="hidden lg:block shrink-0">
-              <svg className="w-28 h-28 filter drop-shadow-lg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                {/* Bookshelf structure */}
-                <rect x="15" y="85" width="90" height="6" fill="#F87171" rx="2" />
-                <rect x="25" y="25" width="70" height="6" fill="#F87171" rx="2" />
-                {/* Books bottom shelf */}
-                <rect x="30" y="50" width="10" height="35" fill="#34D399" rx="1" />
-                <rect x="42" y="45" width="12" height="40" fill="#60A5FA" rx="1" />
-                <rect x="56" y="55" width="10" height="30" fill="#FB923C" rx="1" />
-                <rect x="68" y="40" width="8" height="45" fill="#A78BFA" rx="1" transform="rotate(10 68 40)" />
-                {/* Plant top shelf */}
-                <circle cx="60" cy="18" r="7" fill="#FBBF24" />
-                <path d="M55 12C55 12 48 5 54 2C60 -1 59 10 59 10" stroke="#34D399" strokeWidth="2" strokeLinecap="round" />
-                <path d="M65 12C65 12 72 5 66 2C60 -1 61 10 61 10" stroke="#34D399" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Popular Section */}
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-base font-bold text-[#1A1C20] dark:text-white">Popular</h3>
-              <div className="flex items-center gap-1 text-[11px] text-[#A0A3BD] hover:text-[#5D5FEF] transition-colors cursor-pointer font-semibold">
-                <span>VIEW ALL</span>
-                <ChevronRight className="h-3 w-3" />
-              </div>
-            </div>
-            {/* Book Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {popularBooks.map(book => (
-                <div key={book.id} className="bg-white dark:bg-slate-900 border border-[#F1EFF7] dark:border-slate-800 rounded-2xl p-3 flex flex-col gap-3 shadow-sm hover:shadow-md transition-all duration-200">
-                  {/* Book Image Container */}
-                  <div 
-                    style={{ background: `linear-gradient(135deg, ${book.colorFrom}, ${book.colorTo})` }}
-                    className="aspect-square rounded-xl flex items-center justify-center relative overflow-hidden group/img"
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {[
+                {
+                  icon: GraduationCap,
+                  title: 'New Student Matriculated: Diana Prince (STU004)',
+                  meta: 'Electrical Engineering • Full-time Cohort • Assigned Advisor: Prof. James Smith',
+                  time: '12m ago',
+                  status: 'Active',
+                  theme: 'indigo',
+                },
+                {
+                  icon: BookOpen,
+                  title: 'Course Enrollment Capacity Reached: CS405 Machine Learning',
+                  meta: 'Computer Science • Section closed at 48/50 capacity • 2 waitlist seats pending',
+                  time: '45m ago',
+                  status: 'Full',
+                  theme: 'cyan',
+                },
+                {
+                  icon: CalendarCheck,
+                  title: 'Attendance Register Certified: CS101 Lecture Hall 102',
+                  meta: 'Dr. Sarah Chen recorded 142/150 students present • Session Rate 98.2%',
+                  time: '2h ago',
+                  status: 'Verified',
+                  theme: 'emerald',
+                },
+                {
+                  icon: FileCheck2,
+                  title: 'Official Academic Transcript Sealed: Alice Johnson (STU001)',
+                  meta: 'FERPA digital seal and MD5 cryptographic signature issued by Registrar Office',
+                  time: '3h ago',
+                  status: 'Certified',
+                  theme: 'violet',
+                },
+              ].map((ev, idx) => {
+                const Icon = ev.icon;
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-800/90 bg-[#121A2C]/80 hover:border-slate-700 transition-colors"
+                    style={{
+                      padding: '14px 18px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '16px',
+                      boxSizing: 'border-box',
+                    }}
                   >
-                    {renderSVGIllustration(book.svgType)}
-                    {/* Favorite Heart Button */}
-                    <button 
-                      onClick={() => toggleFavorite(book.id)}
-                      className="absolute bottom-2.5 right-2.5 h-6.5 w-6.5 rounded-full bg-white/90 flex items-center justify-center text-slate-500 hover:text-red-500 active:scale-90 transition-all shadow-sm cursor-pointer"
-                    >
-                      <Heart className={`h-3.5 w-3.5 ${favorites[book.id] ? "fill-red-500 stroke-red-500 text-red-500" : "text-slate-400"}`} />
-                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0, flex: 1 }}>
+                      <div
+                        className="rounded-xl bg-slate-800 border border-slate-700 text-indigo-400 shrink-0"
+                        style={{
+                          width: '38px',
+                          height: '38px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        <Icon style={{ width: '16px', height: '16px' }} />
+                      </div>
+
+                      <div style={{ minWidth: 0, flex: 1, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                        <h4 className="text-xs font-bold text-white truncate">{ev.title}</h4>
+                        <p className="text-[11px] text-slate-400 truncate">{ev.meta}</p>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
+                      <span className="text-[11px] text-slate-400">{ev.time}</span>
+                      <StatusIndicator status="active" label={ev.status} size="sm" />
+                    </div>
                   </div>
-                  {/* Book Text */}
-                  <div className="space-y-0.5">
-                    <h4 className="text-[12px] font-bold text-[#1A1C20] dark:text-white truncate">{book.title}</h4>
-                    <p className="text-[10px] text-[#A0A3BD] dark:text-slate-400 truncate">{book.desc}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
+        </section>
 
-          {/* Ongoing Section */}
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-base font-bold text-[#1A1C20] dark:text-white">Ongoing</h3>
-              <div className="flex items-center gap-1 text-[11px] text-[#A0A3BD] hover:text-[#5D5FEF] transition-colors cursor-pointer font-semibold">
-                <span>VIEW ALL</span>
-                <ChevronRight className="h-3 w-3" />
-              </div>
-            </div>
-            {/* Book Cards Grid */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {ongoingBooks.map(book => (
-                <div key={book.id} className="bg-white dark:bg-slate-900 border border-[#F1EFF7] dark:border-slate-800 rounded-2xl p-3 flex flex-col gap-3 shadow-sm hover:shadow-md transition-all duration-200">
-                  {/* Book Image Container */}
-                  <div 
-                    style={{ background: `linear-gradient(135deg, ${book.colorFrom}, ${book.colorTo})` }}
-                    className="aspect-square rounded-xl flex items-center justify-center relative overflow-hidden"
+        {/* Right Column: Quick Actions + Department Breakdown + Governance */}
+        <aside
+          style={{
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '24px',
+            boxSizing: 'border-box',
+          }}
+        >
+          {/* Quick Administrative Actions Card */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 p-6 backdrop-blur-md shadow-md"
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Administrative Quick Launch
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              {[
+                { label: 'Enroll Student', icon: GraduationCap, path: '/students', theme: 'text-indigo-400' },
+                { label: 'Add Faculty', icon: Users, path: '/faculty', theme: 'text-emerald-400' },
+                { label: 'Create Course', icon: BookOpen, path: '/courses', theme: 'text-cyan-400' },
+                { label: 'Mark Attendance', icon: CalendarCheck, path: '/attendance', theme: 'text-violet-400' },
+              ].map((act) => {
+                const Icon = act.icon;
+                return (
+                  <button
+                    key={act.label}
+                    onClick={() => navigate(act.path)}
+                    className="rounded-xl border border-slate-800 bg-[#121A2C] hover:bg-slate-800 hover:border-slate-700 transition-all cursor-pointer p-3 text-left group"
+                    style={{
+                      height: '76px',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                      boxSizing: 'border-box',
+                    }}
                   >
-                    {renderSVGIllustration(book.svgType)}
-                    {/* Favorite Heart Button */}
-                    <button 
-                      onClick={() => toggleFavorite(book.id)}
-                      className="absolute bottom-2.5 right-2.5 h-6.5 w-6.5 rounded-full bg-white/90 flex items-center justify-center text-slate-500 hover:text-red-500 active:scale-90 transition-all shadow-sm cursor-pointer"
-                    >
-                      <Heart className={`h-3.5 w-3.5 ${favorites[book.id] ? "fill-red-500 stroke-red-500 text-red-500" : "text-slate-400"}`} />
-                    </button>
-                  </div>
-                  {/* Book Text */}
-                  <div className="space-y-0.5">
-                    <h4 className="text-[12px] font-bold text-[#1A1C20] dark:text-white truncate">{book.title}</h4>
-                    <p className="text-[10px] text-[#A0A3BD] dark:text-slate-400 truncate">{book.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-        </div>
-
-        {/* Right Side: Achievements and Best Sellers/Top Courses (Span 1) */}
-        <div className="space-y-6">
-          
-          {/* Unlocks Achievement Card */}
-          <div className="bg-white dark:bg-slate-900 border border-[#F1EFF7] dark:border-slate-800 rounded-[2rem] p-6 shadow-sm space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-sm font-bold text-[#1A1C20] dark:text-white">Unlocks achievement</h3>
-                <p className="text-[9px] text-[#A0A3BD] mt-0.5">Real achievement progress unlocked</p>
-              </div>
-              <Switch checked={achievementToggle} onChange={setAchievementToggle} />
-            </div>
-
-            {achievementToggle && (
-              <div className="space-y-4 pt-2">
-                {achievements.map(ach => (
-                  <div key={ach.id} className="flex items-center gap-3">
-                    {/* Avatar */}
-                    <div className={`h-9 w-9 rounded-full shrink-0 flex items-center justify-center font-bold text-xs ${ach.avatarBg} border border-white shadow-sm`}>
-                      {ach.avatar}
-                    </div>
-                    {/* Progress details */}
-                    <div className="flex-1 min-w-0 space-y-1">
-                      <div className="flex justify-between text-[11px] font-bold text-[#1A1C20] dark:text-white">
-                        <span className="truncate">{ach.name}</span>
-                        <span>{ach.progress}% Achieved</span>
-                      </div>
-                      {/* Custom Progress Bar */}
-                      <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div 
-                          style={{ width: `${ach.progress}%` }} 
-                          className="h-full bg-[#5D5FEF] rounded-full transition-all duration-500" 
-                        />
-                      </div>
-                      <p className="text-[9px] text-[#A0A3BD]">{ach.timeLeft}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Best Sales / Top Performers Card */}
-          <div className="bg-white dark:bg-slate-900 border border-[#F1EFF7] dark:border-slate-800 rounded-[2rem] p-6 shadow-sm space-y-4">
-            <div className="flex justify-between items-center">
-              <h3 className="text-sm font-bold text-[#1A1C20] dark:text-white">Best sales</h3>
-              <div className="flex items-center gap-1 text-[10px] text-[#A0A3BD] hover:text-[#5D5FEF] transition-colors cursor-pointer font-semibold">
-                <span>VIEW ALL</span>
-                <ChevronRight className="h-3 w-3" />
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              {bestSales.map(item => (
-                <div key={item.id} className="flex items-center justify-between gap-3 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded-2xl transition-colors">
-                  <div className="flex items-center gap-3">
-                    {/* Item Icon Avatar */}
-                    <div className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${item.bg}`}>
-                      <item.icon className="h-4.5 w-4.5" />
-                    </div>
-                    {/* Title & Score */}
-                    <div>
-                      <h4 className="text-xs font-bold text-[#1A1C20] dark:text-white leading-tight">{item.title}</h4>
-                      <div className="flex items-center gap-1 mt-0.5">
-                        <Star className="h-3 w-3 fill-amber-400 stroke-amber-400 text-amber-400" />
-                        <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">{item.rating}</span>
-                      </div>
-                    </div>
-                  </div>
-                  {/* Order Button */}
-                  <button className="bg-[#5D5FEF] text-white hover:bg-[#4d4fdf] text-[10px] font-bold py-1.5 px-3 rounded-lg shadow-sm shadow-[#5d5fef]/10 active:scale-95 transition-all cursor-pointer">
-                    Order
+                    <Icon className={`w-4 h-4 ${act.theme}`} />
+                    <span className="text-xs font-semibold text-white group-hover:text-indigo-300 transition-colors">
+                      {act.label}
+                    </span>
                   </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Department Breakdown Card */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 p-6 backdrop-blur-md shadow-md"
+            style={{ display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Department Cohorts
+              </h3>
+              <span className="text-[11px] text-slate-400 font-semibold">2,840 Total</span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {[
+                { name: 'Computer Science', count: 620, percent: 22, color: 'bg-blue-500' },
+                { name: 'Business & Economics', count: 520, percent: 18, color: 'bg-emerald-500' },
+                { name: 'Mathematics', count: 480, percent: 17, color: 'bg-violet-500' },
+                { name: 'Electrical Engineering', count: 410, percent: 14, color: 'bg-rose-500' },
+                { name: 'Physics & Physical Sciences', count: 350, percent: 12, color: 'bg-amber-500' },
+              ].map((dept) => (
+                <div key={dept.name} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span className="text-xs font-semibold text-slate-200 truncate">{dept.name}</span>
+                    <span className="text-xs font-bold text-white font-mono">{dept.count}</span>
+                  </div>
+                  <div
+                    className="rounded-full bg-slate-800 overflow-hidden"
+                    style={{ width: '100%', height: '5px' }}
+                  >
+                    <div className={`h-full rounded-full ${dept.color}`} style={{ width: `${dept.percent}%` }} />
+                  </div>
                 </div>
               ))}
             </div>
           </div>
 
-        </div>
+          {/* Institutional Compliance Card */}
+          <div
+            className="rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 p-6 backdrop-blur-md shadow-md"
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px', boxSizing: 'border-box' }}
+          >
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Compliance & Accreditation
+            </h3>
 
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300">FERPA Records Law</span>
+                <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Compliant
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300">Registrar Digital Seal</span>
+                <span className="text-indigo-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Certified
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300">ABET Engineering Audit</span>
+                <span className="text-cyan-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Accredited
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-300">HLC Institutional License</span>
+                <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Active 2026-30
+                </span>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
-
     </div>
-  )
+  );
 }

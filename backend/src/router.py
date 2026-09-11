@@ -1,5 +1,5 @@
 from fastapi import APIRouter,Request,Response
-from src.routes.auth_routes import auth_routes
+from backend.src.routes.employee_auth import auth_routes
 
 router = APIRouter(prefix="/api/v1")
 

@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-auth_routes = APIRouter(prefix="/auth")
+auth_routes = APIRouter(prefix="/employee/auth")
 
 @auth_routes.post("/login")
 def login():
