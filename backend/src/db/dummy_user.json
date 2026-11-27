@@ -1,0 +1,1222 @@
+[
+  {
+    "userName": "dummy_admin_01",
+    "email": "dummy.admin01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Evelyn",
+    "lastName": "Mercer",
+    "phoneNumber": "+1-555-201-0001",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-001",
+      "departmentCode": "ADMIN",
+      "designation": "Associate Dean of Academic Affairs",
+      "joiningDate": "2022-01-10",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_admin_02",
+    "email": "dummy.admin02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Nathaniel",
+    "lastName": "Brooks",
+    "phoneNumber": "+1-555-201-0002",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-002",
+      "departmentCode": "ADMIN",
+      "designation": "Vice Provost of Accreditation",
+      "joiningDate": "2021-03-14",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_admin_03",
+    "email": "dummy.admin03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Clara",
+    "lastName": "Whitmore",
+    "phoneNumber": "+1-555-201-0003",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-003",
+      "departmentCode": "ADMIN",
+      "designation": "University Registrar",
+      "joiningDate": "2020-08-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_admin_04",
+    "email": "dummy.admin04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Julian",
+    "lastName": "Hargrove",
+    "phoneNumber": "+1-555-201-0004",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-004",
+      "departmentCode": "ADMIN",
+      "designation": "Director of Institutional Compliance",
+      "joiningDate": "2023-05-12",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_admin_05",
+    "email": "dummy.admin05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Beatrice",
+    "lastName": "Caldwell",
+    "phoneNumber": "+1-555-201-0005",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-005",
+      "departmentCode": "ADMIN",
+      "designation": "Dean of Graduate Studies",
+      "joiningDate": "2019-09-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_admin_06",
+    "email": "dummy.admin06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Harrison",
+    "lastName": "Wells",
+    "phoneNumber": "+1-555-201-0006",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-006",
+      "departmentCode": "ADMIN",
+      "designation": "Director of Admissions Policy",
+      "joiningDate": "2022-07-19",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_admin_07",
+    "email": "dummy.admin07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Miriam",
+    "lastName": "Sutherland",
+    "phoneNumber": "+1-555-201-0007",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-007",
+      "departmentCode": "ADMIN",
+      "designation": "Chief Curriculum Officer",
+      "joiningDate": "2021-11-03",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_admin_08",
+    "email": "dummy.admin08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Desmond",
+    "lastName": "Kerrigan",
+    "phoneNumber": "+1-555-201-0008",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-008",
+      "departmentCode": "ADMIN",
+      "designation": "Executive Provost Advisor",
+      "joiningDate": "2024-01-15",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_admin_09",
+    "email": "dummy.admin09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Helena",
+    "lastName": "Vandenberg",
+    "phoneNumber": "+1-555-201-0009",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-009",
+      "departmentCode": "ADMIN",
+      "designation": "Director of Faculty Governance",
+      "joiningDate": "2020-02-20",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_admin_10",
+    "email": "dummy.admin10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "ADMIN",
+    "roleType": null,
+    "firstName": "Victor",
+    "lastName": "Aldridge",
+    "phoneNumber": "+1-555-201-0010",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ADM-010",
+      "departmentCode": "ADMIN",
+      "designation": "Campus Operations Administrator",
+      "joiningDate": "2023-08-28",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_teacher_01",
+    "email": "dummy.teacher01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Alistair",
+    "lastName": "Finch",
+    "phoneNumber": "+1-555-202-0001",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-001",
+      "departmentCode": "CSE",
+      "designation": "Professor of Distributed Systems",
+      "joiningDate": "2020-08-15",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_02",
+    "email": "dummy.teacher02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Priya",
+    "lastName": "Subramanian",
+    "phoneNumber": "+1-555-202-0002",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-002",
+      "departmentCode": "CSE",
+      "designation": "Associate Professor of Machine Learning",
+      "joiningDate": "2021-01-12",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_03",
+    "email": "dummy.teacher03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Mateo",
+    "lastName": "Valdez",
+    "phoneNumber": "+1-555-202-0003",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-003",
+      "departmentCode": "CSE",
+      "designation": "Assistant Professor of Compilers",
+      "joiningDate": "2022-09-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_04",
+    "email": "dummy.teacher04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Hannah",
+    "lastName": "Lindqvist",
+    "phoneNumber": "+1-555-202-0004",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-004",
+      "departmentCode": "CSE",
+      "designation": "Senior Lecturer in Algorithms",
+      "joiningDate": "2019-07-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_05",
+    "email": "dummy.teacher05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Kenji",
+    "lastName": "Takahashi",
+    "phoneNumber": "+1-555-202-0005",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-005",
+      "departmentCode": "CSE",
+      "designation": "Professor of Operating Systems",
+      "joiningDate": "2018-08-20",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_06",
+    "email": "dummy.teacher06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Nadia",
+    "lastName": "Al-Mansoor",
+    "phoneNumber": "+1-555-202-0006",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-006",
+      "departmentCode": "CSE",
+      "designation": "Associate Professor of Cryptography",
+      "joiningDate": "2021-08-18",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_07",
+    "email": "dummy.teacher07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Samuel",
+    "lastName": "Osei",
+    "phoneNumber": "+1-555-202-0007",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-007",
+      "departmentCode": "CSE",
+      "designation": "Assistant Professor of Robotics",
+      "joiningDate": "2023-01-10",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_08",
+    "email": "dummy.teacher08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Camille",
+    "lastName": "Laurent",
+    "phoneNumber": "+1-555-202-0008",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-008",
+      "departmentCode": "CSE",
+      "designation": "Visiting Lecturer in Software Design",
+      "joiningDate": "2024-09-01",
+      "employmentType": "ADJUNCT",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_09",
+    "email": "dummy.teacher09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Rohan",
+    "lastName": "Deshmukh",
+    "phoneNumber": "+1-555-202-0009",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-009",
+      "departmentCode": "CSE",
+      "designation": "Associate Professor of Database Systems",
+      "joiningDate": "2020-02-03",
+      "employmentType": "FULL_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_teacher_10",
+    "email": "dummy.teacher10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "TEACHER",
+    "firstName": "Sophia",
+    "lastName": "Kowalski",
+    "phoneNumber": "+1-555-202-0010",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-TCH-010",
+      "departmentCode": "CSE",
+      "designation": "Lecturer in Human-Computer Interaction",
+      "joiningDate": "2023-08-21",
+      "employmentType": "PART_TIME",
+      "isFaculty": true
+    }
+  },
+  {
+    "userName": "dummy_it_01",
+    "email": "dummy.it01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Lucas",
+    "lastName": "Ramirez",
+    "phoneNumber": "+1-555-203-0001",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-001",
+      "departmentCode": "IT",
+      "designation": "Cloud Infrastructure Architect",
+      "joiningDate": "2022-03-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_02",
+    "email": "dummy.it02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Zoe",
+    "lastName": "Holloway",
+    "phoneNumber": "+1-555-203-0002",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-002",
+      "departmentCode": "IT",
+      "designation": "Network Security Engineer",
+      "joiningDate": "2021-06-15",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_03",
+    "email": "dummy.it03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Ethan",
+    "lastName": "Park",
+    "phoneNumber": "+1-555-203-0003",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-003",
+      "departmentCode": "IT",
+      "designation": "PostgreSQL Database Administrator",
+      "joiningDate": "2020-11-02",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_04",
+    "email": "dummy.it04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Amina",
+    "lastName": "Diallo",
+    "phoneNumber": "+1-555-203-0004",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-004",
+      "departmentCode": "IT",
+      "designation": "Site Reliability Engineer",
+      "joiningDate": "2023-04-10",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_05",
+    "email": "dummy.it05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Owen",
+    "lastName": "Gallagher",
+    "phoneNumber": "+1-555-203-0005",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-005",
+      "departmentCode": "IT",
+      "designation": "Classroom AV Systems Specialist",
+      "joiningDate": "2022-08-22",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_06",
+    "email": "dummy.it06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Tessa",
+    "lastName": "Moreau",
+    "phoneNumber": "+1-555-203-0006",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-006",
+      "departmentCode": "IT",
+      "designation": "Identity & SSO Engineer",
+      "joiningDate": "2023-02-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_07",
+    "email": "dummy.it07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Caleb",
+    "lastName": "Thornton",
+    "phoneNumber": "+1-555-203-0007",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-007",
+      "departmentCode": "IT",
+      "designation": "Linux Systems Administrator",
+      "joiningDate": "2021-09-14",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_08",
+    "email": "dummy.it08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Yuki",
+    "lastName": "Watanabe",
+    "phoneNumber": "+1-555-203-0008",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-008",
+      "departmentCode": "IT",
+      "designation": "SOC Incident Analyst",
+      "joiningDate": "2024-03-04",
+      "employmentType": "CONTRACT",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_09",
+    "email": "dummy.it09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Gavin",
+    "lastName": "Sinclair",
+    "phoneNumber": "+1-555-203-0009",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-009",
+      "departmentCode": "IT",
+      "designation": "Campus Wi-Fi Operations Tech",
+      "joiningDate": "2022-10-11",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_it_10",
+    "email": "dummy.it10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "IT",
+    "firstName": "Leila",
+    "lastName": "Haddad",
+    "phoneNumber": "+1-555-203-0010",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-IT-010",
+      "departmentCode": "IT",
+      "designation": "Helpdesk Operations Lead",
+      "joiningDate": "2023-07-03",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_01",
+    "email": "dummy.accounts01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Margaret",
+    "lastName": "Hawthorne",
+    "phoneNumber": "+1-555-204-0001",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-001",
+      "departmentCode": "FIN",
+      "designation": "Senior Tuition Accountant",
+      "joiningDate": "2020-04-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_02",
+    "email": "dummy.accounts02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Derek",
+    "lastName": "Chambers",
+    "phoneNumber": "+1-555-204-0002",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-002",
+      "departmentCode": "FIN",
+      "designation": "Payroll Disbursement Officer",
+      "joiningDate": "2021-05-17",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_03",
+    "email": "dummy.accounts03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Simran",
+    "lastName": "Kaur",
+    "phoneNumber": "+1-555-204-0003",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-003",
+      "departmentCode": "FIN",
+      "designation": "Financial Aid Auditor",
+      "joiningDate": "2022-02-07",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_04",
+    "email": "dummy.accounts04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Trevor",
+    "lastName": "McAllister",
+    "phoneNumber": "+1-555-204-0004",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-004",
+      "departmentCode": "FIN",
+      "designation": "General Ledger Specialist",
+      "joiningDate": "2019-11-18",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_05",
+    "email": "dummy.accounts05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Fiona",
+    "lastName": "Kensington",
+    "phoneNumber": "+1-555-204-0005",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-005",
+      "departmentCode": "FIN",
+      "designation": "Scholarship Grants Controller",
+      "joiningDate": "2023-01-23",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_06",
+    "email": "dummy.accounts06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Raymond",
+    "lastName": "Castillo",
+    "phoneNumber": "+1-555-204-0006",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-006",
+      "departmentCode": "FIN",
+      "designation": "Accounts Receivable Analyst",
+      "joiningDate": "2022-09-12",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_07",
+    "email": "dummy.accounts07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Ananya",
+    "lastName": "Banerjee",
+    "phoneNumber": "+1-555-204-0007",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-007",
+      "departmentCode": "FIN",
+      "designation": "Research Budget Coordinator",
+      "joiningDate": "2021-10-04",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_08",
+    "email": "dummy.accounts08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Leonard",
+    "lastName": "Vance",
+    "phoneNumber": "+1-555-204-0008",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-008",
+      "departmentCode": "FIN",
+      "designation": "Tax & Compliance Accountant",
+      "joiningDate": "2024-02-01",
+      "employmentType": "CONTRACT",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_09",
+    "email": "dummy.accounts09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Valerie",
+    "lastName": "Cho",
+    "phoneNumber": "+1-555-204-0009",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-009",
+      "departmentCode": "FIN",
+      "designation": "Bursar Operations Clerk",
+      "joiningDate": "2023-06-15",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_accounts_10",
+    "email": "dummy.accounts10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "ACCOUNTS",
+    "firstName": "Martin",
+    "lastName": "Lindholm",
+    "phoneNumber": "+1-555-204-0010",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-ACC-010",
+      "departmentCode": "FIN",
+      "designation": "Treasury Reconciliation Analyst",
+      "joiningDate": "2022-11-28",
+      "employmentType": "PART_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_01",
+    "email": "dummy.staff01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Rebecca",
+    "lastName": "Sterling",
+    "phoneNumber": "+1-555-205-0001",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-001",
+      "departmentCode": "ADMIN",
+      "designation": "Department Academic Coordinator",
+      "joiningDate": "2021-08-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_02",
+    "email": "dummy.staff02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Gregory",
+    "lastName": "Pruitt",
+    "phoneNumber": "+1-555-205-0002",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-002",
+      "departmentCode": "ADMIN",
+      "designation": "Campus Library Archivist",
+      "joiningDate": "2020-01-20",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_03",
+    "email": "dummy.staff03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Melissa",
+    "lastName": "O'Connor",
+    "phoneNumber": "+1-555-205-0003",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-003",
+      "departmentCode": "ADMIN",
+      "designation": "Student Affairs Counselor",
+      "joiningDate": "2022-05-09",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_04",
+    "email": "dummy.staff04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Tariq",
+    "lastName": "Nasser",
+    "phoneNumber": "+1-555-205-0004",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-004",
+      "departmentCode": "CSE",
+      "designation": "Robotics Lab Technician",
+      "joiningDate": "2023-03-14",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_05",
+    "email": "dummy.staff05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Sandra",
+    "lastName": "Keller",
+    "phoneNumber": "+1-555-205-0005",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-005",
+      "departmentCode": "ADMIN",
+      "designation": "Admissions Records Officer",
+      "joiningDate": "2021-09-27",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_06",
+    "email": "dummy.staff06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Benjamin",
+    "lastName": "Fletcher",
+    "phoneNumber": "+1-555-205-0006",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-006",
+      "departmentCode": "ADMIN",
+      "designation": "Facilities & Scheduling Coordinator",
+      "joiningDate": "2020-10-05",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_07",
+    "email": "dummy.staff07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Olivia",
+    "lastName": "Fernandez",
+    "phoneNumber": "+1-555-205-0007",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-007",
+      "departmentCode": "ADMIN",
+      "designation": "Career Services Advisor",
+      "joiningDate": "2023-09-01",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_08",
+    "email": "dummy.staff08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Hector",
+    "lastName": "Dominguez",
+    "phoneNumber": "+1-555-205-0008",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-008",
+      "departmentCode": "ADMIN",
+      "designation": "Examination Proctor Coordinator",
+      "joiningDate": "2024-01-08",
+      "employmentType": "CONTRACT",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_09",
+    "email": "dummy.staff09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Grace",
+    "lastName": "Whitaker",
+    "phoneNumber": "+1-555-205-0009",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-009",
+      "departmentCode": "ADMIN",
+      "designation": "International Student Liaison",
+      "joiningDate": "2022-04-18",
+      "employmentType": "FULL_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_staff_10",
+    "email": "dummy.staff10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "EMPLOYEE",
+    "roleType": "STAFF",
+    "firstName": "Philip",
+    "lastName": "Okafor",
+    "phoneNumber": "+1-555-205-0010",
+    "isActive": true,
+    "isVerified": true,
+    "employee": {
+      "employeeCode": "DUM-STF-010",
+      "departmentCode": "CSE",
+      "designation": "Academic Events Assistant",
+      "joiningDate": "2023-10-12",
+      "employmentType": "PART_TIME",
+      "isFaculty": false
+    }
+  },
+  {
+    "userName": "dummy_student_01",
+    "email": "dummy.student01@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Liam",
+    "lastName": "Bennett",
+    "phoneNumber": "+1-555-301-0001",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-001",
+      "rollNumber": "DUM-STU-2026-001",
+      "dateOfBirth": "2005-03-18",
+      "gender": "MALE",
+      "bloodGroup": "O+",
+      "guardianName": "Thomas Bennett",
+      "guardianPhone": "+1-555-301-9001",
+      "address": "101 University Ave, Hall A"
+    }
+  },
+  {
+    "userName": "dummy_student_02",
+    "email": "dummy.student02@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Maya",
+    "lastName": "Patel",
+    "phoneNumber": "+1-555-301-0002",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-002",
+      "rollNumber": "DUM-STU-2026-002",
+      "dateOfBirth": "2005-07-22",
+      "gender": "FEMALE",
+      "bloodGroup": "A+",
+      "guardianName": "Rajesh Patel",
+      "guardianPhone": "+1-555-301-9002",
+      "address": "102 University Ave, Hall A"
+    }
+  },
+  {
+    "userName": "dummy_student_03",
+    "email": "dummy.student03@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Noah",
+    "lastName": "Zimmerman",
+    "phoneNumber": "+1-555-301-0003",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-003",
+      "rollNumber": "DUM-STU-2026-003",
+      "dateOfBirth": "2006-01-11",
+      "gender": "MALE",
+      "bloodGroup": "B+",
+      "guardianName": "Laura Zimmerman",
+      "guardianPhone": "+1-555-301-9003",
+      "address": "204 Scholars Way, Suite 4"
+    }
+  },
+  {
+    "userName": "dummy_student_04",
+    "email": "dummy.student04@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Chloe",
+    "lastName": "Nakamura",
+    "phoneNumber": "+1-555-301-0004",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-004",
+      "rollNumber": "DUM-STU-2026-004",
+      "dateOfBirth": "2005-11-04",
+      "gender": "FEMALE",
+      "bloodGroup": "AB+",
+      "guardianName": "Hiroshi Nakamura",
+      "guardianPhone": "+1-555-301-9004",
+      "address": "312 West Campus Commons"
+    }
+  },
+  {
+    "userName": "dummy_student_05",
+    "email": "dummy.student05@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Daniel",
+    "lastName": "Adebayo",
+    "phoneNumber": "+1-555-301-0005",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-005",
+      "rollNumber": "DUM-STU-2026-005",
+      "dateOfBirth": "2006-04-29",
+      "gender": "MALE",
+      "bloodGroup": "O-",
+      "guardianName": "Folake Adebayo",
+      "guardianPhone": "+1-555-301-9005",
+      "address": "118 Turing Residence Hall"
+    }
+  },
+  {
+    "userName": "dummy_student_06",
+    "email": "dummy.student06@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Sofia",
+    "lastName": "Morales",
+    "phoneNumber": "+1-555-301-0006",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-006",
+      "rollNumber": "DUM-STU-2026-006",
+      "dateOfBirth": "2005-09-15",
+      "gender": "FEMALE",
+      "bloodGroup": "A-",
+      "guardianName": "Carlos Morales",
+      "guardianPhone": "+1-555-301-9006",
+      "address": "405 Hopper Hall, Apt 2C"
+    }
+  },
+  {
+    "userName": "dummy_student_07",
+    "email": "dummy.student07@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Oliver",
+    "lastName": "Kerr",
+    "phoneNumber": "+1-555-301-0007",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-007",
+      "rollNumber": "DUM-STU-2026-007",
+      "dateOfBirth": "2006-06-08",
+      "gender": "MALE",
+      "bloodGroup": "B-",
+      "guardianName": "Fiona Kerr",
+      "guardianPhone": "+1-555-301-9007",
+      "address": "220 Euler Dorms, Room 12"
+    }
+  },
+  {
+    "userName": "dummy_student_08",
+    "email": "dummy.student08@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Zara",
+    "lastName": "Farooq",
+    "phoneNumber": "+1-555-301-0008",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-008",
+      "rollNumber": "DUM-STU-2026-008",
+      "dateOfBirth": "2005-12-01",
+      "gender": "FEMALE",
+      "bloodGroup": "O+",
+      "guardianName": "Imran Farooq",
+      "guardianPhone": "+1-555-301-9008",
+      "address": "315 Lovelace Residence"
+    }
+  },
+  {
+    "userName": "dummy_student_09",
+    "email": "dummy.student09@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Jordan",
+    "lastName": "Ellis",
+    "phoneNumber": "+1-555-301-0009",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-009",
+      "rollNumber": "DUM-STU-2026-009",
+      "dateOfBirth": "2006-02-19",
+      "gender": "OTHER",
+      "bloodGroup": "AB-",
+      "guardianName": "Morgan Ellis",
+      "guardianPhone": "+1-555-301-9009",
+      "address": "508 Campus Crescent"
+    }
+  },
+  {
+    "userName": "dummy_student_10",
+    "email": "dummy.student10@academia.edu",
+    "password": "DummyPassword123!",
+    "role": "STUDENT",
+    "roleType": null,
+    "firstName": "Aria",
+    "lastName": "Rosenberg",
+    "phoneNumber": "+1-555-301-0010",
+    "isActive": true,
+    "isVerified": true,
+    "student": {
+      "studentCode": "DUM-CS-010",
+      "rollNumber": "DUM-STU-2026-010",
+      "dateOfBirth": "2005-05-27",
+      "gender": "FEMALE",
+      "bloodGroup": "A+",
+      "guardianName": "David Rosenberg",
+      "guardianPhone": "+1-555-301-9010",
+      "address": "610 North Quad Dormitories"
+    }
+  }
+]

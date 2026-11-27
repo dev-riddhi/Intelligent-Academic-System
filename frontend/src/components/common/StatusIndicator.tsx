@@ -1,14 +1,23 @@
-interface StatusIndicatorProps {
+export interface StatusIndicatorProps {
   status:
-    | 'running'
-    | 'idle'
-    | 'completed'
-    | 'scheduled'
-    | 'failed'
-    | 'paused'
     | 'active'
+    | 'inactive'
+    | 'good standing'
+    | "dean's list"
+    | 'probation'
+    | 'graduating'
+    | 'tenured'
+    | 'chair'
+    | 'sabbatical'
+    | 'verified'
     | 'pending'
-    | 'success'
+    | 'archived'
+    | 'present'
+    | 'late'
+    | 'absent'
+    | 'excused'
+    | 'full'
+    | 'completed'
     | string;
   label?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -16,126 +25,109 @@ interface StatusIndicatorProps {
   className?: string;
 }
 
-export default function StatusIndicator({
+export function StatusIndicator({
   status,
   label,
   size = 'md',
   showLabel = true,
   className = ''
 }: StatusIndicatorProps) {
-  const normStatus = status.toLowerCase();
+  const norm = status.toLowerCase();
 
-  const getStatusConfig = () => {
-    switch (normStatus) {
-      case 'running':
-      case 'active':
-        return {
-          dot: 'bg-emerald-400',
-          pulse: 'bg-emerald-400',
-          badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/25',
-          displayLabel: label || (normStatus === 'running' ? 'Running' : 'Active')
-        };
-      case 'completed':
-      case 'success':
-      case 'synchronized':
-        return {
-          dot: 'bg-indigo-400',
-          pulse: null,
-          badge: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/25',
-          displayLabel: label || 'Completed'
-        };
-      case 'scheduled':
-      case 'pending':
-        return {
-          dot: 'bg-amber-400',
-          pulse: null,
-          badge: 'bg-amber-500/10 text-amber-400 border-amber-500/25',
-          displayLabel: label || 'Scheduled'
-        };
-      case 'failed':
-      case 'error':
-        return {
-          dot: 'bg-rose-400',
-          pulse: null,
-          badge: 'bg-rose-500/10 text-rose-400 border-rose-500/25',
-          displayLabel: label || 'Failed'
-        };
-      case 'paused':
-      case 'idle':
-      default:
-        return {
-          dot: 'bg-slate-400',
-          pulse: null,
-          badge: 'bg-slate-500/10 text-slate-300 border-slate-500/25',
-          displayLabel: label || (normStatus === 'idle' ? 'Idle' : normStatus === 'paused' ? 'Paused' : status)
-        };
+  const getConfig = () => {
+    if (
+      norm === 'active' ||
+      norm === 'good standing' ||
+      norm === 'verified' ||
+      norm === 'present' ||
+      norm === 'running' ||
+      norm === 'success' ||
+      norm === 'tenured' ||
+      norm === 'completed'
+    ) {
+      return {
+        dot: 'bg-emerald-600 dark:bg-emerald-500',
+        badge: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40',
+        displayLabel: label || (norm === 'present' ? 'Present' : norm === 'good standing' ? 'Good Standing' : norm === 'verified' ? 'Verified' : norm === 'tenured' ? 'Tenured' : 'Active')
+      };
     }
+    if (norm === "dean's list" || norm === 'honors' || norm === 'department chair' || norm === 'chair') {
+      return {
+        dot: 'bg-black dark:bg-white',
+        badge: 'bg-zinc-100 text-black border-zinc-300 dark:bg-zinc-800 dark:text-white dark:border-zinc-700',
+        displayLabel: label || (norm.includes('chair') ? 'Dept Chair' : "Dean's List")
+      };
+    }
+    if (norm === 'probation' || norm === 'failed' || norm === 'absent' || norm === 'at-risk' || norm === 'full' || norm === 'failure') {
+      return {
+        dot: 'bg-red-600 dark:bg-red-500',
+        badge: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800/40',
+        displayLabel: label || (norm === 'full' ? 'Section Full' : norm === 'absent' ? 'Absent' : 'Probation')
+      };
+    }
+    if (
+      norm === 'late' ||
+      norm === 'wrong' ||
+      norm === 'sabbatical' ||
+      norm === 'on sabbatical' ||
+      norm === 'pending' ||
+      norm === 'pending review' ||
+      norm === 'graduating' ||
+      norm === 'upcoming' ||
+      norm === 'excused'
+    ) {
+      return {
+        dot: 'bg-amber-500 dark:bg-yellow-400',
+        badge: 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-yellow-950/40 dark:text-yellow-300 dark:border-yellow-800/40',
+        displayLabel: label || (norm === 'graduating' ? 'Graduating' : norm.includes('sabbatical') ? 'Sabbatical' : norm === 'late' ? 'Late' : norm === 'excused' ? 'Excused' : 'Pending Review')
+      };
+    }
+    // Default fallback
+    return {
+      dot: 'bg-zinc-400 dark:bg-zinc-600',
+      badge: 'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-900/60 dark:text-zinc-300 dark:border-zinc-800',
+      displayLabel: label || (norm === 'inactive' ? 'Inactive' : norm === 'archived' ? 'Archived' : status)
+    };
   };
 
-  const config = getStatusConfig();
+  const config = getConfig();
 
   const dotSizes = {
-    sm: { width: '6px', height: '6px' },
-    md: { width: '8px', height: '8px' },
-    lg: { width: '10px', height: '10px' }
+    sm: { width: '5px', height: '5px' },
+    md: { width: '6px', height: '6px' },
+    lg: { width: '8px', height: '8px' }
   };
 
   const currentDotSize = dotSizes[size];
 
   return (
     <span
-      className={`shrink-0 rounded-full border font-medium transition-colors ${config.badge} ${className}`}
+      className={`shrink-0 rounded border font-medium transition-colors ${config.badge} ${className}`}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: showLabel ? (size === 'lg' ? '10px' : size === 'md' ? '8px' : '6px') : '0',
-        height: size === 'lg' ? '30px' : size === 'md' ? '26px' : '22px',
-        minHeight: size === 'lg' ? '30px' : size === 'md' ? '26px' : '22px',
-        maxHeight: size === 'lg' ? '30px' : size === 'md' ? '26px' : '22px',
-        padding: showLabel
-          ? (size === 'lg' ? '0 14px' : size === 'md' ? '0 10px' : '0 8px')
-          : (size === 'lg' ? '0 8px' : size === 'md' ? '0 6px' : '0 5px'),
-        boxSizing: 'border-box',
-        fontSize: size === 'lg' ? '13px' : size === 'md' ? '12px' : '11px',
+        gap: showLabel ? (size === 'lg' ? '8px' : size === 'md' ? '6px' : '5px') : '0',
+        height: size === 'lg' ? '26px' : size === 'md' ? '22px' : '19px',
+        minHeight: size === 'lg' ? '26px' : size === 'md' ? '22px' : '19px',
+        padding: showLabel ? (size === 'lg' ? '0 10px' : size === 'md' ? '0 8px' : '0 6px') : '0',
+        width: showLabel ? 'auto' : size === 'lg' ? '26px' : size === 'md' ? '22px' : '19px',
+        fontSize: size === 'lg' ? '12px' : size === 'md' ? '11px' : '10px',
         lineHeight: 1,
         whiteSpace: 'nowrap',
+        boxSizing: 'border-box',
       }}
-      title={config.displayLabel}
     >
       <span
+        className={`rounded-full shrink-0 ${config.dot}`}
         style={{
-          position: 'relative',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
           width: currentDotSize.width,
           height: currentDotSize.height,
-          flexShrink: 0,
         }}
-      >
-        {config.pulse && (
-          <span
-            className={`absolute inline-flex animate-ping rounded-full opacity-75 ${config.pulse}`}
-            style={{
-              width: '100%',
-              height: '100%',
-            }}
-          />
-        )}
-        <span
-          className={`relative inline-flex rounded-full ${config.dot}`}
-          style={{
-            width: currentDotSize.width,
-            height: currentDotSize.height,
-          }}
-        />
-      </span>
-      {showLabel && (
-        <span style={{ lineHeight: 1, whiteSpace: 'nowrap' }}>
-          {config.displayLabel}
-        </span>
-      )}
+      />
+      {showLabel && <span>{config.displayLabel}</span>}
     </span>
   );
 }
+
+export default StatusIndicator;

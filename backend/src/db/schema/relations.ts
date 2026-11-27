@@ -1,0 +1,342 @@
+import { relations } from "drizzle-orm";
+import {
+  users,
+  userRefreshTokens,
+  departments,
+  programs,
+  academicYears,
+  semesters,
+  batches,
+  sections,
+  classes,
+  courses,
+  subjects,
+  curriculums,
+  curriculumSubjects,
+  employees,
+  facultyAssignments,
+  timetables,
+  students,
+  studentEnrollments,
+  studentGuardians,
+  studentDocuments,
+  attendance,
+  exams,
+  examResults,
+  feePayments,
+  notifications,
+} from "./table/index";
+
+export const usersRelations = relations(users, ({ one, many }) => ({
+  employee: one(employees, {
+    fields: [users.id],
+    references: [employees.userId],
+  }),
+  student: one(students, {
+    fields: [users.id],
+    references: [students.userId],
+  }),
+  refreshTokens: many(userRefreshTokens),
+  notifications: many(notifications),
+}));
+
+export const userRefreshTokensRelations = relations(
+  userRefreshTokens,
+  ({ one }) => ({
+    user: one(users, {
+      fields: [userRefreshTokens.userId],
+      references: [users.id],
+    }),
+  })
+);
+
+export const departmentsRelations = relations(departments, ({ many }) => ({
+  programs: many(programs),
+  employees: many(employees),
+  subjects: many(subjects),
+  courses: many(courses),
+}));
+
+export const programsRelations = relations(programs, ({ one, many }) => ({
+  department: one(departments, {
+    fields: [programs.departmentId],
+    references: [departments.id],
+  }),
+  classes: many(classes),
+  courses: many(courses),
+  batches: many(batches),
+  enrollments: many(studentEnrollments),
+}));
+
+export const academicYearsRelations = relations(academicYears, ({ many }) => ({
+  classes: many(classes),
+  batches: many(batches),
+  curriculums: many(curriculums),
+  facultyAssignments: many(facultyAssignments),
+  timetables: many(timetables),
+  exams: many(exams),
+  enrollments: many(studentEnrollments),
+}));
+
+export const semestersRelations = relations(semesters, ({ many }) => ({
+  curriculumSubjects: many(curriculumSubjects),
+}));
+
+export const batchesRelations = relations(batches, ({ one, many }) => ({
+  program: one(programs, {
+    fields: [batches.programId],
+    references: [programs.id],
+  }),
+  academicYear: one(academicYears, {
+    fields: [batches.academicYearId],
+    references: [academicYears.id],
+  }),
+  sections: many(sections),
+}));
+
+export const sectionsRelations = relations(sections, ({ one }) => ({
+  batch: one(batches, {
+    fields: [sections.batchId],
+    references: [batches.id],
+  }),
+}));
+
+export const classesRelations = relations(classes, ({ one, many }) => ({
+  program: one(programs, {
+    fields: [classes.programId],
+    references: [programs.id],
+  }),
+  academicYear: one(academicYears, {
+    fields: [classes.academicYearId],
+    references: [academicYears.id],
+  }),
+  enrollments: many(studentEnrollments),
+  facultyAssignments: many(facultyAssignments),
+  timetables: many(timetables),
+  attendanceRecords: many(attendance),
+}));
+
+export const coursesRelations = relations(courses, ({ one }) => ({
+  department: one(departments, {
+    fields: [courses.departmentId],
+    references: [departments.id],
+  }),
+  program: one(programs, {
+    fields: [courses.programId],
+    references: [programs.id],
+  }),
+}));
+
+export const subjectsRelations = relations(subjects, ({ one, many }) => ({
+  department: one(departments, {
+    fields: [subjects.departmentId],
+    references: [departments.id],
+  }),
+  curriculumSubjects: many(curriculumSubjects),
+  facultyAssignments: many(facultyAssignments),
+  timetables: many(timetables),
+  exams: many(exams),
+  attendanceRecords: many(attendance),
+}));
+
+export const curriculumsRelations = relations(curriculums, ({ one, many }) => ({
+  program: one(programs, {
+    fields: [curriculums.programId],
+    references: [programs.id],
+  }),
+  academicYear: one(academicYears, {
+    fields: [curriculums.academicYearId],
+    references: [academicYears.id],
+  }),
+  curriculumSubjects: many(curriculumSubjects),
+}));
+
+export const curriculumSubjectsRelations = relations(
+  curriculumSubjects,
+  ({ one }) => ({
+    curriculum: one(curriculums, {
+      fields: [curriculumSubjects.curriculumId],
+      references: [curriculums.id],
+    }),
+    subject: one(subjects, {
+      fields: [curriculumSubjects.subjectId],
+      references: [subjects.id],
+    }),
+    semester: one(semesters, {
+      fields: [curriculumSubjects.semesterId],
+      references: [semesters.id],
+    }),
+  })
+);
+
+export const employeesRelations = relations(employees, ({ one, many }) => ({
+  user: one(users, {
+    fields: [employees.userId],
+    references: [users.id],
+  }),
+  department: one(departments, {
+    fields: [employees.departmentId],
+    references: [departments.id],
+  }),
+  facultyAssignments: many(facultyAssignments),
+  timetables: many(timetables),
+  notifications: many(notifications),
+}));
+
+export const facultyAssignmentsRelations = relations(
+  facultyAssignments,
+  ({ one }) => ({
+    employee: one(employees, {
+      fields: [facultyAssignments.employeeId],
+      references: [employees.id],
+    }),
+    subject: one(subjects, {
+      fields: [facultyAssignments.subjectId],
+      references: [subjects.id],
+    }),
+    class: one(classes, {
+      fields: [facultyAssignments.classId],
+      references: [classes.id],
+    }),
+    academicYear: one(academicYears, {
+      fields: [facultyAssignments.academicYearId],
+      references: [academicYears.id],
+    }),
+  })
+);
+
+export const timetablesRelations = relations(timetables, ({ one, many }) => ({
+  class: one(classes, {
+    fields: [timetables.classId],
+    references: [classes.id],
+  }),
+  subject: one(subjects, {
+    fields: [timetables.subjectId],
+    references: [subjects.id],
+  }),
+  faculty: one(employees, {
+    fields: [timetables.facultyId],
+    references: [employees.id],
+  }),
+  academicYear: one(academicYears, {
+    fields: [timetables.academicYearId],
+    references: [academicYears.id],
+  }),
+  attendanceRecords: many(attendance),
+}));
+
+export const studentsRelations = relations(students, ({ one, many }) => ({
+  user: one(users, {
+    fields: [students.userId],
+    references: [users.id],
+  }),
+  enrollments: many(studentEnrollments),
+  guardians: many(studentGuardians),
+  documents: many(studentDocuments),
+  attendanceRecords: many(attendance),
+  examResults: many(examResults),
+  feePayments: many(feePayments),
+  notifications: many(notifications),
+}));
+
+export const studentEnrollmentsRelations = relations(
+  studentEnrollments,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [studentEnrollments.studentId],
+      references: [students.id],
+    }),
+    program: one(programs, {
+      fields: [studentEnrollments.programId],
+      references: [programs.id],
+    }),
+    academicYear: one(academicYears, {
+      fields: [studentEnrollments.academicYearId],
+      references: [academicYears.id],
+    }),
+    class: one(classes, {
+      fields: [studentEnrollments.classId],
+      references: [classes.id],
+    }),
+  })
+);
+
+export const studentGuardiansRelations = relations(
+  studentGuardians,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [studentGuardians.studentId],
+      references: [students.id],
+    }),
+  })
+);
+
+export const studentDocumentsRelations = relations(
+  studentDocuments,
+  ({ one }) => ({
+    student: one(students, {
+      fields: [studentDocuments.studentId],
+      references: [students.id],
+    }),
+  })
+);
+
+export const attendanceRelations = relations(attendance, ({ one }) => ({
+  student: one(students, {
+    fields: [attendance.studentId],
+    references: [students.id],
+  }),
+  class: one(classes, {
+    fields: [attendance.classId],
+    references: [classes.id],
+  }),
+  subject: one(subjects, {
+    fields: [attendance.subjectId],
+    references: [subjects.id],
+  }),
+  timetable: one(timetables, {
+    fields: [attendance.timetableId],
+    references: [timetables.id],
+  }),
+}));
+
+export const examsRelations = relations(exams, ({ one, many }) => ({
+  subject: one(subjects, {
+    fields: [exams.subjectId],
+    references: [subjects.id],
+  }),
+  academicYear: one(academicYears, {
+    fields: [exams.academicYearId],
+    references: [academicYears.id],
+  }),
+  examResults: many(examResults),
+}));
+
+export const examResultsRelations = relations(examResults, ({ one }) => ({
+  exam: one(exams, {
+    fields: [examResults.examId],
+    references: [exams.id],
+  }),
+  student: one(students, {
+    fields: [examResults.studentId],
+    references: [students.id],
+  }),
+}));
+
+export const feePaymentsRelations = relations(feePayments, ({ one }) => ({
+  student: one(students, {
+    fields: [feePayments.studentId],
+    references: [students.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  student: one(students, {
+    fields: [notifications.studentId],
+    references: [students.id],
+  }),
+  employee: one(employees, {
+    fields: [notifications.employeeId],
+    references: [employees.id],
+  }),
+}));

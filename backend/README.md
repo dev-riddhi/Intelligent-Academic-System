@@ -1,18 +1,22 @@
-# Intelligent Academic System - Backend
+# Intelligent Academic System - Backend (Node.js & Hono)
 
-Welcome to the backend system for the **Intelligent Academic System**, a modern, state-of-the-art academic management platform built for universities and educational institutions.
+Welcome to the backend service for the **Intelligent Academic System**, an academic management platform designed for universities and educational institutions.
 
-The backend is developed with high-performance, modular, and asynchronous Python patterns to support identity management, role-based access control (RBAC), academic program definitions, student enrollment lifecycle, and faculty assignments.
+The backend is built with **Node.js**, **Hono**, **Drizzle ORM**, **Zod**, **dotenv**, and **uuidv7**, delivering high throughput, type-safe database queries, and structured schema validations.
 
 ---
 
 ## 🚀 Tech Stack
 
-* **Framework**: [FastAPI](https://fastapi.tiangolo.com/) (Asynchronous Python Web Framework)
-* **ORM**: [SQLAlchemy 2.0](https://www.sqlalchemy.org/) (Using modern type-annotated `Mapped` structures)
-* **Migrations**: [Alembic](https://alembic.sqlalchemy.org/)
-* **Database**: [PostgreSQL](https://www.postgresql.org/) (Leverages UUIDs for primary keys)
-* **Environment Management**: [uv](https://github.com/astral-sh/uv) (Fast Python package installer and resolver)
+* **Runtime**: [Node.js](https://nodejs.org/) (v22+ / v24+)
+* **Framework**: [Hono](https://hono.dev/) with `@hono/node-server`
+* **Validation**: [Zod](https://zod.dev/) & `@hono/zod-validator`
+* **ORM**: [Drizzle ORM](https://orm.drizzle.team/)
+* **Database Driver**: [Postgres.js](https://github.com/porsager/postgres)
+* **Migrations & Studio**: [Drizzle Kit](https://orm.drizzle.team/kit-docs/overview)
+* **Identifier Generation**: [uuidv7](https://github.com/kripod/uuidv7) (time-ordered sequential UUIDs)
+* **Authentication**: [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) & [bcryptjs](https://github.com/dcodeIO/bcrypt.js)
+* **Environment**: [dotenv](https://github.com/motdotla/dotenv)
 
 ---
 
@@ -20,74 +24,127 @@ The backend is developed with high-performance, modular, and asynchronous Python
 
 ```text
 backend/
-├── alembic/                # Alembic database migration environment
+├── drizzle/                    # Generated SQL migration files (Drizzle Kit)
 ├── src/
-│   ├── controller/         # Application request/response route controllers
-│   ├── routes/             # FastAPI routers and route handlers
-│   ├── schemas/            # Pydantic serialization/deserialization schemas
-│   ├── services/           # Core business logic handlers
-│   ├── models/             # SQLAlchemy ORM Database Models
-│   │   ├── __init__.py     # Exposes all models to Alembic and App runtime
-│   │   ├── user_and_auth/  # Users, Roles, Permissions, Tokens, Login Audit Logs
-│   │   ├── academic/       # Departments, Programs, Courses, Curriculum, Semesters
-│   │   ├── student/        # Students, Guardians, Enrollments, Uploaded Documents
-│   │   └── faculty/        # Teachers, Assigned Teaching Subjects, Attendance
-│   ├── database.py         # SQLAlchemy Base and Engine initialization
-│   └── router.py           # Application main router config
-├── main.py                 # FastAPI Application entry point
-├── pyproject.toml          # Project dependencies (via uv)
-└── DATABASE.md             # Detailed Database Schema & Relationship Diagrams
+│   ├── config/
+│   │   └── env.ts              # Zod-validated environment configuration
+│   ├── db/
+│   │   ├── index.ts            # Drizzle database client & connection pool
+│   │   └── schema/             # Drizzle ORM tables, enums, & relations
+│   │       ├── common.ts       # UUIDv7 primary key helper & timestamp mixins
+│   │       ├── enums.ts        # PostgreSQL enums
+│   │       ├── tables.ts       # All 26 schema table definitions
+│   │       ├── relations.ts    # Drizzle relational mappings
+│   │       └── index.ts        # Schema barrel export
+│   ├── middleware/
+│   │   ├── auth.middleware.ts     # JWT bearer token verification
+│   │   ├── admin.middleware.ts    # Dedicated administrator guard
+│   │   ├── employee.middleware.ts # Dedicated staff & specialization guards
+│   │   ├── student.middleware.ts  # Dedicated student guard
+│   │   ├── error.middleware.ts    # Global error handling & constraint formatting
+│   │   └── index.ts               # Middleware barrel export
+│   ├── routes/
+│   │   ├── admin/              # Institutional governance & administration (/api/v1/admin)
+│   │   ├── employee/           # Staff capabilities (teacher, IT, accounts) (/api/v1/employee)
+│   │   ├── student/            # Student portal & self-service (/api/v1/student)
+│   │   ├── auth.routes.ts      # Authentication gateway (/api/v1/auth)
+│   │   └── index.ts            # Main API v1 router mounting all sub-routes
+│   ├── services/
+│   │   ├── auth.service.ts     # Password hashing, JWT token generation & revocation
+│   │   ├── student.service.ts  # Student query & business logic
+│   │   ├── faculty.service.ts  # Faculty query & business logic
+│   │   └── academic.service.ts # Academic domain queries
+│   ├── validators/             # Zod input schemas for requests
+│   │   ├── auth.validator.ts
+│   │   ├── student.validator.ts
+│   │   ├── faculty.validator.ts
+│   │   ├── academic.validator.ts
+│   │   └── attendance.validator.ts
+│   └── index.ts                # Application entry point & Hono server bootstrap
+├── drizzle.config.ts           # Drizzle Kit configuration
+├── API.md                      # Complete API specification with JSON request/response examples
+├── package.json                # Dependencies & scripts
+├── tsconfig.json               # TypeScript compiler configuration
+├── .env                        # Local environment variables
+└── example.env                 # Example environment template
 ```
 
 ---
 
 ## 🗄️ Database Architecture
 
-The backend database maps four core modules to a relational structure with native PostgreSQL UUID mapping. 
+The system models academic workflows across six domains:
+1. **Academic**: Departments, Programs, Academic Years, Semesters, Batches, Sections, Classes, Courses, Subjects, Subject Prerequisites, Curriculums, Curriculum Subjects, Timetables.
+2. **Employee & Faculty**: Employees (staff/professors), Refresh Tokens, Faculty Assignments.
+3. **Student**: Students, Refresh Tokens, Enrollments, Guardians, Uploaded Documents, Attendance.
+4. **Examination**: Exams, Exam Results.
+5. **Finance**: Fee Payments.
+6. **Notifications**: System, Academic, and Fee Alerts.
 
-Detailed descriptions, fields, and visual entity-relationship (ER) diagrams are documented in **[DATABASE.md](DATABASE.md)**.
-
-### Core Modules:
-1. **User & Auth Module**: Handles passwords, session security, multi-role configurations, and granular route authorizations.
-2. **Academic Module**: Defines university entities including departments, degrees (e.g., B.Tech, BCA, MBA), curriculum courses, semesters, batches, and sections.
-3. **Student Module**: Manages student demographic data, parent/guardian profiles, enrollment history, and document storage paths.
-4. **Faculty Module**: Tracks teacher designations, class teaching assignments, and check-in/out attendance metrics.
+Every entity uses time-ordered **UUIDv7** (`uuidv7`) for primary keys and indexed foreign keys.
 
 ---
 
 ## 🛠️ Getting Started
 
 ### Prerequisites
-- Python 3.12+ installed
-- PostgreSQL database running
-- [uv](https://github.com/astral-sh/uv) installed
+- Node.js 22+ or 24+
+- PostgreSQL database
 
-### Installation & Run
+### 1. Install Dependencies
+```bash
+npm install
+```
 
-1. Clone the project and navigate to the backend folder:
-   ```bash
-   cd backend
-   ```
+### 2. Configure Environment
+Copy `example.env` to `.env` and fill in your connection details:
+```bash
+cp example.env .env
+```
 
-2. Create a `.env` file from the example:
-   ```bash
-   cp example.env .env
-   ```
-   *Make sure to configure your `DATABASE_URL` in `.env`.*
+Ensure `DATABASE_URL` is set:
+```env
+DATABASE_URL=postgresql://username:password@localhost:5432/academic_system
+PORT=8000
+JWT_SECRET=your_jwt_secret_key_here
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
+```
 
-3. Install dependencies:
-   ```bash
-   uv sync
-   ```
+### 3. Generate & Apply Migrations
+```bash
+# Generate SQL migrations
+npm run db:generate
 
-4. Run database migrations (or create a new revision):
-   ```bash
-   # Run existing migrations
-   .venv/bin/alembic upgrade head
-   ```
+# Push schema directly to database
+npm run db:push
 
-5. Start the FastAPI development server:
-   ```bash
-   .venv/bin/fastapi dev main.py
-   ```
-   *Access the interactive API docs at `http://127.0.0.1:8000/docs`.*
+# Or run migrations
+npm run db:migrate
+```
+
+### 4. Drizzle Studio (Visual DB Browser)
+```bash
+npm run db:studio
+```
+
+### 5. Start Development Server
+```bash
+npm run dev
+```
+
+The server starts on `http://localhost:8000`:
+- **API Base**: `http://localhost:8000/api/v1`
+- **Health Check**: `http://localhost:8000/api/v1/health`
+- **Auth**: `http://localhost:8000/api/v1/auth/login`
+- **Admin**: `http://localhost:8000/api/v1/admin/dashboard/stats`
+- **Employee**: `http://localhost:8000/api/v1/employee/dashboard`
+- **Teacher**: `http://localhost:8000/api/v1/employee/teacher/sections`
+- **Student**: `http://localhost:8000/api/v1/student/portal`
+
+---
+
+## 📖 Complete API Documentation
+
+For the full list of all available endpoints, query parameters, headers, and comprehensive JSON request & response examples, refer to:
+👉 **[API.md](API.md)**
+

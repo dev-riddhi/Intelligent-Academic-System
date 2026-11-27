@@ -1,51 +1,87 @@
 import React from 'react';
 
-interface MetricCardProps {
+export interface MetricCardProps {
   label: string;
   value: string | number;
   icon: React.ComponentType<{ className?: string }> | React.ReactNode;
   trend?: string;
   trendDirection?: 'up' | 'down' | 'neutral';
-  accentColor?: string;
-  iconTheme?: 'indigo' | 'violet' | 'cyan' | 'emerald' | 'rose' | 'amber';
+  accentTheme?: 'scholar' | 'gold' | 'emerald' | 'slate' | 'ruby';
+  iconTheme?: 'indigo' | 'violet' | 'cyan' | 'emerald' | 'rose' | 'amber' | string;
+  benchmark?: string;
   subtext?: string;
+  className?: string;
 }
 
-export default function MetricCard({
+export function MetricCard({
   label,
   value,
   icon: Icon,
   trend,
-  trendDirection = 'up',
-  accentColor = 'from-indigo-500/20 to-violet-500/20',
-  iconTheme = 'indigo',
-  subtext
+  trendDirection = 'neutral',
+  accentTheme,
+  iconTheme,
+  benchmark,
+  subtext,
+  className = ''
 }: MetricCardProps) {
-  const trendColors = {
-    up: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
-    down: 'text-rose-400 bg-rose-500/10 border-rose-500/25',
-    neutral: 'text-slate-400 bg-slate-500/10 border-slate-500/25'
+  // Map legacy iconTheme to accentTheme if accentTheme not explicitly provided
+  const resolvedTheme: 'scholar' | 'gold' | 'emerald' | 'slate' | 'ruby' =
+    accentTheme ||
+    (iconTheme === 'emerald'
+      ? 'emerald'
+      : iconTheme === 'amber'
+      ? 'gold'
+      : iconTheme === 'rose'
+      ? 'ruby'
+      : iconTheme === 'slate'
+      ? 'slate'
+      : 'scholar');
+
+  // Institutional accent tokens - adaptive to light & dark (zero neon, high contrast)
+  const themeTokens = {
+    scholar: {
+      accentBorder: 'border-l-[3px] border-l-black dark:border-l-white',
+      iconBg: 'bg-zinc-100 text-black dark:bg-zinc-800/80 dark:text-white border border-zinc-200 dark:border-zinc-700/60',
+      badgeBg: 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800/80 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/60',
+    },
+    gold: {
+      accentBorder: 'border-l-[3px] border-l-amber-600 dark:border-l-yellow-400',
+      iconBg: 'bg-amber-50 text-amber-800 dark:bg-yellow-950/40 dark:text-yellow-400 border border-amber-200 dark:border-yellow-800/40',
+      badgeBg: 'bg-amber-50 text-amber-800 dark:bg-yellow-950/40 dark:text-yellow-300 border border-amber-200 dark:border-yellow-800/40',
+    },
+    emerald: {
+      accentBorder: 'border-l-[3px] border-l-emerald-600 dark:border-l-emerald-500',
+      iconBg: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/40',
+      badgeBg: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/40',
+    },
+    slate: {
+      accentBorder: 'border-l-[3px] border-l-zinc-400 dark:border-l-zinc-500',
+      iconBg: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700/50',
+      badgeBg: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700/50',
+    },
+    ruby: {
+      accentBorder: 'border-l-[3px] border-l-red-600 dark:border-l-red-500',
+      iconBg: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800/40',
+      badgeBg: 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800/40',
+    },
   };
 
-  const iconThemeStyles = {
-    indigo: 'text-indigo-400 bg-indigo-500/15 border-indigo-500/30',
-    violet: 'text-violet-400 bg-violet-500/15 border-violet-500/30',
-    cyan: 'text-cyan-400 bg-cyan-500/15 border-cyan-500/30',
-    emerald: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30',
-    rose: 'text-rose-400 bg-rose-500/15 border-rose-500/30',
-    amber: 'text-amber-400 bg-amber-500/15 border-amber-500/30'
-  };
+  const currentTheme = themeTokens[resolvedTheme] || themeTokens.scholar;
+
+  const trendIndicator =
+    trendDirection === 'up' ? '↑' : trendDirection === 'down' ? '↓' : '';
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl border border-slate-700/60 bg-[#0E1526]/90 backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-500/40 hover:shadow-xl hover:shadow-indigo-500/10 group"
+      className={`academic-surface rounded-lg transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 ${currentTheme.accentBorder} ${className}`}
       style={{
         width: '100%',
         minWidth: 0,
-        height: '156px',
-        minHeight: '156px',
-        maxHeight: '156px',
-        padding: '22px 24px',
+        height: '148px',
+        minHeight: '148px',
+        maxHeight: '148px',
+        padding: '18px 20px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -53,29 +89,15 @@ export default function MetricCard({
         position: 'relative',
       }}
     >
-      {/* Subtle ambient gradient blob behind card */}
-      <div
-        className={`rounded-full bg-gradient-to-br ${accentColor} blur-2xl opacity-40 transition-opacity duration-300 group-hover:opacity-80 pointer-events-none`}
-        style={{
-          position: 'absolute',
-          right: '-24px',
-          top: '-24px',
-          width: '112px',
-          height: '112px',
-          borderRadius: '9999px',
-        }}
-      />
-
+      {/* Top Row: Metric Label & Icon */}
       <div
         style={{
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
-          gap: '14px',
+          gap: '12px',
           width: '100%',
           minWidth: 0,
-          position: 'relative',
-          zIndex: 10,
           boxSizing: 'border-box',
         }}
       >
@@ -88,27 +110,26 @@ export default function MetricCard({
             boxSizing: 'border-box',
           }}
         >
-          <p
-            className="text-xs font-semibold uppercase tracking-wider text-slate-400"
+          <span
+            className="text-xs font-medium text-slate-500 dark:text-slate-400"
             style={{
-              margin: 0,
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
+              lineHeight: 1.3,
             }}
           >
             {label}
-          </p>
+          </span>
           <div
             style={{
-              marginTop: '8px',
+              marginTop: '6px',
               width: '100%',
               minWidth: 0,
-              overflow: 'hidden',
             }}
           >
             <span
-              className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white"
+              className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums"
               style={{
                 display: 'block',
                 lineHeight: 1.1,
@@ -122,13 +143,14 @@ export default function MetricCard({
           </div>
         </div>
 
+        {/* Dignified Icon Seal */}
         <div
-          className={`rounded-xl border shadow-inner group-hover:scale-105 transition-all duration-300 ${iconThemeStyles[iconTheme] || iconThemeStyles.indigo}`}
+          className={`rounded-md ${currentTheme.iconBg}`}
           style={{
-            width: '46px',
-            height: '46px',
-            minWidth: '46px',
-            minHeight: '46px',
+            width: '40px',
+            height: '40px',
+            minWidth: '40px',
+            minHeight: '40px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -136,67 +158,85 @@ export default function MetricCard({
             boxSizing: 'border-box',
           }}
         >
-          {React.isValidElement(Icon) ? (
-            Icon
-          ) : Icon ? (
-            React.createElement(Icon as React.ComponentType<{ className?: string }>, { className: 'h-5 w-5' })
-          ) : null}
+          {(() => {
+            if (!Icon) return null;
+            if (React.isValidElement(Icon)) {
+              return Icon;
+            }
+            const IconComponent = Icon as React.ComponentType<{
+              className?: string;
+              style?: React.CSSProperties;
+              size?: number | string;
+            }>;
+            return (
+              <IconComponent
+                size={20}
+                style={{
+                  width: '20px',
+                  height: '20px',
+                  minWidth: '20px',
+                  minHeight: '20px',
+                  flexShrink: 0,
+                }}
+                className="w-5 h-5 shrink-0"
+              />
+            );
+          })()}
         </div>
       </div>
 
+      {/* Bottom Row: Contextual Academic Benchmarks & Trend */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '10px',
+          gap: '8px',
+          paddingTop: '10px',
+          borderTop: '1px solid var(--academic-border-subtle)',
           width: '100%',
           minWidth: 0,
-          height: '28px',
-          paddingTop: '14px',
-          borderTop: '1px solid rgba(255, 255, 255, 0.07)',
-          position: 'relative',
-          zIndex: 10,
           boxSizing: 'border-box',
         }}
       >
+        {/* Trend Indicator Badge */}
         {trend && (
-          <span
-            className={`border font-semibold ${trendColors[trendDirection]}`}
+          <div
+            className={`rounded px-1.5 py-0.5 text-[11px] font-semibold flex items-center gap-1 ${currentTheme.badgeBg}`}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              height: '22px',
-              padding: '0 8px',
-              borderRadius: '9999px',
-              fontSize: '11px',
+              height: '20px',
+              minHeight: '20px',
+              lineHeight: 1,
               flexShrink: 0,
               boxSizing: 'border-box',
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
             }}
           >
-            {trend}
-          </span>
+            {trendIndicator && <span className="text-[10px]">{trendIndicator}</span>}
+            <span className="tabular-nums">{trend}</span>
+          </div>
         )}
-        {subtext && (
+
+        {/* Academic Benchmark or Subtext */}
+        {(benchmark || subtext) && (
           <span
-            className="text-slate-400"
+            className="text-[11px] text-slate-500 dark:text-slate-400 font-mono"
             style={{
-              flex: 1,
-              minWidth: 0,
-              fontSize: '11px',
-              textAlign: 'right',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
+              textAlign: 'right',
+              flex: 1,
+              minWidth: 0,
+              lineHeight: 1.2,
             }}
+            title={benchmark || subtext}
           >
-            {subtext}
+            {benchmark || subtext}
           </span>
         )}
       </div>
     </div>
   );
 }
+
+export default MetricCard;
