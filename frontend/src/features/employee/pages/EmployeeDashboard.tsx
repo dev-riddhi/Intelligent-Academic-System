@@ -140,7 +140,7 @@ export default function EmployeeDashboard() {
                           </TableCell>
                           <TableCell>
                             <span className="text-xs text-zinc-800 dark:text-zinc-200">
-                              {s.class?.name || s.id.slice(0, 6)}
+                              {s.batch?.name || s.id.slice(0, 6)}
                             </span>
                           </TableCell>
                           <TableCell>

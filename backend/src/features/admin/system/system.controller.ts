@@ -1,16 +1,6 @@
 import { Context } from "hono";
-import { count, eq, sql } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { db } from "../../../db/index";
-import { users, attendance } from "../../../db/schema/index";
-import {
-  StudentModel,
-  EmployeeModel,
-} from "../../../models/index";
-import {
-  AcademicYearModel,
-  CourseModel,
-} from "../departments/models/index";
+import { AdminSystemModel } from "./system.model";
 
 let systemSettings: {
   institutionName: string;
@@ -52,11 +42,7 @@ export class AdminSystemController {
   static async createBackup(c: Context<AppEnv>) {
     let sizeMb = 0;
     try {
-      const result = await db.execute(
-        sql`SELECT pg_database_size(current_database())::bigint AS bytes`
-      );
-      const rawBytes = Number((result[0] as { bytes?: string | number })?.bytes ?? 0);
-      sizeMb = Number((rawBytes / (1024 * 1024)).toFixed(2));
+      sizeMb = await AdminSystemModel.getBackupSizeMb();
     } catch {
       sizeMb = 0;
     }
@@ -75,25 +61,7 @@ export class AdminSystemController {
   }
 
   static async getAccreditation(c: Context<AppEnv>) {
-    const [
-      totalFaculty,
-      totalCourses,
-      totalStudents,
-      totalUsersRes,
-      verifiedUsersRes,
-      attendanceTotalRes,
-    ] = await Promise.all([
-      EmployeeModel.countAll({ isFaculty: true }),
-      CourseModel.countAll(),
-      StudentModel.countAll(),
-      db.select({ total: count() }).from(users),
-      db.select({ total: count() }).from(users).where(eq(users.isVerified, true)),
-      db.select({ total: count() }).from(attendance),
-    ]);
-
-    const totalUsers = totalUsersRes[0]?.total ?? 0;
-    const verifiedUsers = verifiedUsersRes[0]?.total ?? 0;
-    const attendanceCount = attendanceTotalRes[0]?.total ?? 0;
+    const { totalFaculty, totalCourses, totalStudents, totalUsers, verifiedUsers, attendanceCount } = await AdminSystemModel.getAccreditationCounts();
 
     const standards = [
       {
@@ -136,12 +104,12 @@ export class AdminSystemController {
   }
 
   static async getSettings(c: Context<AppEnv>) {
-    const currentYear = await AcademicYearModel.findCurrent();
+    const currentTerm = await AdminSystemModel.getCurrentTerm();
     return c.json({
       success: true,
       data: {
         ...systemSettings,
-        currentTerm: systemSettings.currentTerm ?? currentYear?.name ?? "Unassigned",
+        currentTerm: systemSettings.currentTerm ?? currentTerm ?? "Unassigned",
       },
     });
   }

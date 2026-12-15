@@ -11,6 +11,10 @@ import {
   updateCourseSchema,
   createAcademicYearSchema,
   updateAcademicYearSchema,
+  createBatchSchema,
+  updateBatchSchema,
+  createSemesterSchema,
+  updateSemesterSchema,
 } from "./academic.validator";
 
 export const adminDepartmentsRoutes = new Hono<AppEnv>();
@@ -61,6 +65,35 @@ adminDepartmentsRoutes.patch(
   AdminDepartmentsController.updateYear
 );
 adminDepartmentsRoutes.delete("/years/:id", AdminDepartmentsController.deleteYear);
+
+// Batches
+adminDepartmentsRoutes.get("/batches", AdminDepartmentsController.listBatches);
+adminDepartmentsRoutes.post(
+  "/batches",
+  zValidator("json", createBatchSchema),
+  AdminDepartmentsController.createBatch
+);
+adminDepartmentsRoutes.get("/batches/:id", AdminDepartmentsController.getBatchById);
+adminDepartmentsRoutes.patch(
+  "/batches/:id",
+  zValidator("json", updateBatchSchema),
+  AdminDepartmentsController.updateBatch
+);
+adminDepartmentsRoutes.delete("/batches/:id", AdminDepartmentsController.deleteBatch);
+
+// Semesters
+adminDepartmentsRoutes.get("/semesters", AdminDepartmentsController.listSemesters);
+adminDepartmentsRoutes.post(
+  "/semesters",
+  zValidator("json", createSemesterSchema),
+  AdminDepartmentsController.createSemester
+);
+adminDepartmentsRoutes.patch(
+  "/semesters/:id",
+  zValidator("json", updateSemesterSchema),
+  AdminDepartmentsController.updateSemester
+);
+adminDepartmentsRoutes.delete("/semesters/:id", AdminDepartmentsController.deleteSemester);
 
 // Departments (root & :id)
 adminDepartmentsRoutes.get("/", AdminDepartmentsController.listDepartments);

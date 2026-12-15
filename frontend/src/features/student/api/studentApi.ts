@@ -33,28 +33,6 @@ export interface StudentScheduleData {
   weeklySchedule: StudentScheduleDay[];
 }
 
-export interface StudentTranscriptCourse {
-  code: string;
-  name: string;
-  credits: number;
-  grade: string;
-  points: number;
-}
-
-export interface StudentTranscriptSemester {
-  term: string;
-  termGpa: number;
-  creditsCompleted: number;
-  courses: StudentTranscriptCourse[];
-}
-
-export interface StudentTranscriptData {
-  cumulativeGpa: number;
-  totalCreditsEarned: number;
-  academicStanding: string;
-  semesters: StudentTranscriptSemester[];
-}
-
 export interface StudentAttendanceRecordItem {
   id: string;
   date: string;
@@ -114,9 +92,6 @@ export const studentApi = {
 
   getSchedule: (): Promise<ApiResponse<StudentScheduleData>> =>
     request<ApiResponse<StudentScheduleData>>('/student/schedule'),
-
-  getTranscript: (): Promise<ApiResponse<StudentTranscriptData>> =>
-    request<ApiResponse<StudentTranscriptData>>('/student/transcript'),
 
   getAttendance: (): Promise<ApiResponse<StudentAttendanceData>> =>
     request<ApiResponse<StudentAttendanceData>>('/student/attendance'),

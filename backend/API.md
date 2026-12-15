@@ -26,10 +26,9 @@ src/
 ├── index.ts                 # HTTP Server entry point
 ├── config/                  # Typed environment schema (env.ts)
 ├── db/
-│   ├── schema/              # 26 discrete Drizzle ORM tables, enums, & relations
+│   ├── schema/              # Drizzle ORM tables, enums, & relations
 │   ├── seed.ts              # Idempotent database seeder
 │   └── index.ts             # PostgreSQL connection pool & Drizzle ORM client
-├── models/                  # Drizzle ORM model classes per database table
 ├── middleware/              # Decoupled authentication, role guards & AppError handler
 │   ├── auth.middleware.ts     # Bearer JWT verification & context user hydration
 │   ├── admin.middleware.ts    # Enforces role === 'admin'
@@ -39,21 +38,22 @@ src/
 └── features/
     ├── index.ts             # Mounts /health and feature routers (/auth, /admin, /employee, /student)
     ├── auth/                # Auth gateway (routes, controller, service, validator)
-    ├── admin/               # Institutional administration feature
+    ├── admin/               # Each feature owns its routes, controller, validator, and model
     │   ├── dashboard/       # KPIs & metrics
-    │   ├── users/           # User directory, Faculty & Student CRUD services/validators
+    │   ├── users/           # User directory, Faculty & Student CRUD
     │   ├── departments/     # Departments, Programs, Courses, & Academic Years CRUD
+    │   ├── rooms/           # Buildings & room management
+    │   ├── timetable.*      # Timetable CRUD
     │   └── system/          # Backups, Accreditation & System Settings
-    ├── employee/            # Staff operational domains
+    ├── employee/            # Staff operational domains, feature-local layers
     │   ├── dashboard/       # Employee dashboard & announcements
     │   ├── teacher/         # Sections, Attendance roll call, & Exam Gradebook
     │   ├── it/              # Live DB telemetry, Security sessions, & IT Support Tickets
     │   └── accounts/        # Tuition fee receipts, Payroll, & General Ledgers
-    └── student/             # Student self-service domains
+    └── student/             # Student self-service domains, feature-local layers
         ├── portal/          # Student profile & academic standing
         ├── attendance/      # Attendance history & rate analytics
         ├── schedule/        # Weekly class timetable
-        ├── transcript/      # Semester grades & GPA summary
         ├── tuition/         # Fee statement & online settlement
         └── documents/       # Academic documents vault (GET, POST, DELETE)
 ```
@@ -690,10 +690,28 @@ Full CRUD curricular course catalog and credit management.
 ```json
 {
   "departmentId": "0192e2fb-721a-7db0-880d-13c588e1bb34",
-  "programId": "0192e2fb-721a-7db0-880d-prog00000001",
+  "batchId": null,
+  "semesterId": null,
   "name": "Distributed Systems",
   "code": "CS410",
   "credits": 4
+}
+```
+
+#### `/api/v1/admin/timetables`
+Admin timetable CRUD. `GET` lists sessions with batch, semester, subject, and teacher details. `POST` creates a session; `PATCH /:id` edits it; `DELETE /:id` removes it. `GET /teachers` and `GET /subjects` provide form choices.
+
+##### POST Body:
+```json
+{
+  "batchId": "0192e2fb-721a-7db0-880d-13c588e1bb34",
+  "semesterId": "0192e2fb-721a-7db0-880d-13c588e1bb35",
+  "subjectId": "0192e2fb-721a-7db0-880d-13c588e1bb36",
+  "facultyId": "0192e2fb-721a-7db0-880d-13c588e1bb37",
+  "dayOfWeek": "MONDAY",
+  "startTime": "09:00",
+  "endTime": "10:00",
+  "roomNumber": "B-201"
 }
 ```
 
@@ -777,7 +795,10 @@ Personalized staff dashboard with upcoming tasks, scheduled classes, and announc
 > Sub-restricted to `employeeType: "teacher"` (or admin) via `requireEmployeeType("teacher")`.
 
 #### `GET /api/v1/employee/teacher/sections`
-Lists classes and subjects assigned to this professor.
+Lists batch and semester subject assignments for this professor.
+
+#### `GET /api/v1/employee/teacher/timetable`
+Returns the authenticated teacher's weekly sessions, each linked to a batch, semester, subject, and room.
 
 ##### Response (`200 OK`)
 ```json
@@ -978,6 +999,7 @@ Student attendance records across all enrolled courses and overall compliance pe
 
 #### `GET /api/v1/student/schedule`
 Weekly class timetable with slot timings, course codes, classroom locations, and instructors.
+The schedule is derived from the student's active enrollment batch.
 
 ##### Response (`200 OK`)
 ```json
@@ -1125,13 +1147,12 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | | `semester.ts` | `semesters` | Numerical terms/semesters linked to academic years |
 | | `batch.ts` | `batches` | Cohorts linked to program & academic year |
 | | `section.ts` | `sections` | Student sections within cohorts |
-| | `class.ts` | `classes` | Class cohorts mapped to program, year, & semester |
 | | `course.ts` | `courses` | Curricular courses & credit allocations |
 | | `subject.ts` | `subjects` | Subjects with THEORY/PRACTICAL/LAB/PROJECT classification |
 | | `subject-prerequisite.ts` | `subject_prerequisites` | Composite-key prerequisite dependencies |
 | | `curriculum.ts` | `curriculums` | Program degree curricula per academic year |
 | | `curriculum-subject.ts` | `curriculum_subjects` | Subjects assigned to a curriculum & term |
-| | `timetable.ts` | `timetables` | Weekly lecture/lab room & schedule slots with day of week |
+| | `timetable.ts` | `timetables` | Weekly batch, semester, subject, and teacher schedule slots |
 | **Employee Domain** | `employee.ts` | `employees` | Employee-specific details mapped 1-to-1 to `users.id` via `user_id` (`employee_code`, `department_id`, `designation`, `joining_date`, `employment_type`, `is_faculty`) |
 | | `faculty-assignment.ts` | `faculty_assignments` | Teaching appointments per class, subject, & academic year |
 | **Student Domain** | `student.ts` | `students` | Student-specific details mapped 1-to-1 to `users.id` via `user_id` (`student_code`, `roll_number`, `date_of_birth`, `gender`, `blood_group`, `guardian_name`, `guardian_phone`, `address`) |
@@ -1165,11 +1186,9 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 
 ---
 
-### 8.3 Models Layer (`src/models/`)
+### 8.3 Feature Layering (`src/features/`)
 
-Each database table is paired with a strongly-typed model class in `src/models/` exposing clean, strongly-typed asynchronous query methods:
-- Standard methods: `findById(id)`, `findMany(options)`, `create(data)`, `update(id, data)`, `delete(id)`, `countAll(filter)`
-- Domain-specific queries: e.g. `UserModel.findByEmail()`, `EmployeeModel.findByUserId()`, `StudentModel.findByRollNumber()`, `AttendanceModel.getRate()`, `TimetableModel.findByClassId()`, `FeePaymentModel.findByTransactionId()`.
+Each admin, employee, and student feature keeps its own routes, controller, validator, and model. Routes bind endpoints and Zod validators; controllers handle HTTP input and output; models own database CRUD and query logic. Features must not import another feature's model, controller, validator, or routes. A service can coordinate small feature workflows when needed; features without that need do not require one.
 
 ---
 

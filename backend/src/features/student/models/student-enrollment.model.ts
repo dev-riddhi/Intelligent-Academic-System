@@ -13,7 +13,7 @@ export class StudentEnrollmentModel {
         student: true,
         program: true,
         academicYear: true,
-        class: true,
+        batch: true,
       },
     });
   }
@@ -25,14 +25,14 @@ export class StudentEnrollmentModel {
       with: {
         program: true,
         academicYear: true,
-        class: true,
+        batch: true,
       },
     });
   }
 
-  static async findByClassId(classId: string) {
+  static async findByBatchId(batchId: string) {
     return db.query.studentEnrollments.findMany({
-      where: eq(studentEnrollments.classId, classId),
+      where: eq(studentEnrollments.batchId, batchId),
       with: {
         student: true,
       },

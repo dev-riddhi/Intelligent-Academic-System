@@ -1,16 +1,18 @@
 import { Context } from "hono";
-import { eq, desc, and } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import {
-  AttendanceModel,
-  ExamResultModel,
-  EmployeeModel,
-} from "../../../models/index";
+import { AttendanceModel } from "./attendance.model";
+import { EmployeeModel } from "./employee.model";
 import { FacultyAssignmentModel } from "./models/index";
-import { db } from "../../../db/index";
-import { attendance } from "../../../db/schema/index";
+import { TimetableModel } from "./timetable.model";
+import { TeacherModel } from "./teacher.model";
 
 export class TeacherController {
+  static async getTimetable(c: Context<AppEnv>) {
+    const employee = await EmployeeModel.findByUserId(c.get("user").id);
+    const data = employee ? await TimetableModel.findByFacultyId(employee.id) : [];
+    return c.json({ success: true, data });
+  }
+
   static async getSections(c: Context<AppEnv>) {
     const user = c.get("user");
     const employee = await EmployeeModel.findByUserId(user.id);
@@ -25,26 +27,14 @@ export class TeacherController {
   }
 
   static async getAttendance(c: Context<AppEnv>) {
-    const { classId, date, subjectId } = c.req.valid("query" as never) as {
-      classId?: string;
+    const { batchId, semesterId, date, subjectId } = c.req.valid("query" as never) as {
+      batchId?: string;
+      semesterId?: string;
       date?: string;
       subjectId?: string;
     };
 
-    const conditions = [];
-    if (classId) conditions.push(eq(attendance.classId, classId));
-    if (date) conditions.push(eq(attendance.date, date));
-    if (subjectId) conditions.push(eq(attendance.subjectId, subjectId));
-
-    const records = await db.query.attendance.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
-      orderBy: [desc(attendance.date)],
-      limit: 50,
-      with: {
-        student: true,
-        subject: true,
-      },
-    });
+    const records = await TeacherModel.findAttendance({ batchId, semesterId, date, subjectId });
 
     return c.json({
       success: true,
@@ -62,17 +52,11 @@ export class TeacherController {
     const examId = c.req.query("examId");
 
     if (examId) {
-      const results = await ExamResultModel.findByExamId(examId);
+      const results = await TeacherModel.findGradebook(examId);
       return c.json({ success: true, data: results });
     }
 
-    const results = await db.query.examResults.findMany({
-      with: {
-        student: true,
-        exam: true,
-      },
-      limit: 50,
-    });
+    const results = await TeacherModel.findGradebook();
 
     return c.json({
       success: true,
@@ -90,7 +74,7 @@ export class TeacherController {
       isAbsent?: boolean;
     };
 
-    const result = await ExamResultModel.create({
+    const result = await TeacherModel.createGrade({
       examId: data.examId,
       studentId: data.studentId,
       marksObtained: data.marksObtained.toString(),

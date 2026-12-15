@@ -4,7 +4,6 @@ import { requireStudent } from "../../middleware/student.middleware";
 import { studentPortalRoutes } from "./portal/portal.routes";
 import { studentAttendanceRoutes } from "./attendance/attendance.routes";
 import { studentScheduleRoutes } from "./schedule/schedule.routes";
-import { studentTranscriptRoutes } from "./transcript/transcript.routes";
 import { studentTuitionRoutes } from "./tuition/tuition.routes";
 import { studentDocumentsRoutes } from "./documents/documents.routes";
 
@@ -17,6 +16,5 @@ studentRouter.use("*", requireAuth, requireStudent);
 studentRouter.route("/portal", studentPortalRoutes);
 studentRouter.route("/attendance", studentAttendanceRoutes);
 studentRouter.route("/schedule", studentScheduleRoutes);
-studentRouter.route("/transcript", studentTranscriptRoutes);
 studentRouter.route("/tuition", studentTuitionRoutes);
 studentRouter.route("/documents", studentDocumentsRoutes);

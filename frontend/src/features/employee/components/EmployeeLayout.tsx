@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   BookOpen,
   CalendarCheck,
+  Clock,
   Award,
   Terminal,
   Server,
@@ -42,6 +43,7 @@ interface EmployeeNavItem {
 const teacherNavItems: EmployeeNavItem[] = [
   { name: 'Dashboard', url: '/employee/dashboard', icon: LayoutDashboard },
   { name: 'Sections', url: '/employee/sections', icon: BookOpen },
+  { name: 'Timetable', url: '/employee/timetable', icon: Clock },
   { name: 'Attendance', url: '/employee/attendance', icon: CalendarCheck },
   { name: 'Gradebook', url: '/employee/gradebook', icon: Award },
 ];

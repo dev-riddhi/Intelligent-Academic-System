@@ -1,8 +1,6 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { UserModel } from "../../../models/user.model";
-import { FacultyService } from "./faculty.service";
-import { StudentService } from "./student.service";
+import { UserModel, FacultyModel, StudentModel } from "./models";
 
 export class AdminUsersController {
   static async listUsers(c: Context<AppEnv>) {
@@ -79,6 +77,7 @@ export class AdminUsersController {
         designation: u.employee?.designation,
         isActive: u.isActive,
         isVerified: u.isVerified,
+        assignedRoles: (u as any).userRoles?.map((ur: any) => ur.role) || [],
         createdAt: u.createdAt,
       };
     });
@@ -96,33 +95,39 @@ export class AdminUsersController {
   }
 
   static async createEmployee(c: Context<AppEnv>) {
-    const data = c.req.valid("json" as never);
-    const created = await FacultyService.createFaculty(data);
+    const data = c.req.valid("json" as never) as any;
+    const created = await FacultyModel.createFaculty(data);
+    if (Array.isArray(data.roleIds) && data.roleIds.length > 0) {
+      await UserModel.assignRolesToUser(created.userId, data.roleIds);
+    }
     return c.json({ success: true, data: created }, 201);
   }
 
   static async createStudent(c: Context<AppEnv>) {
     const data = c.req.valid("json" as never);
-    const created = await StudentService.createStudent(data);
+    const created = await StudentModel.createStudent(data);
     return c.json({ success: true, data: created }, 201);
   }
 
   static async getEmployeeById(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
-    const employee = await FacultyService.getFacultyById(id);
+    const employee = await FacultyModel.getFacultyById(id);
     return c.json({ success: true, data: employee });
   }
 
   static async updateEmployee(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
-    const data = c.req.valid("json" as never);
-    const updated = await FacultyService.updateFaculty(id, data);
+    const data = c.req.valid("json" as never) as any;
+    const updated = await FacultyModel.updateFaculty(id, data);
+    if (Array.isArray(data.roleIds)) {
+      await UserModel.assignRolesToUser(id, data.roleIds);
+    }
     return c.json({ success: true, data: updated });
   }
 
   static async deleteEmployee(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
-    await FacultyService.deleteFaculty(id);
+    await FacultyModel.deleteFaculty(id);
     return c.json({
       success: true,
       message: "Employee user deleted successfully",
@@ -131,20 +136,20 @@ export class AdminUsersController {
 
   static async getStudentById(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
-    const student = await StudentService.getStudentById(id);
+    const student = await StudentModel.getStudentById(id);
     return c.json({ success: true, data: student });
   }
 
   static async updateStudent(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
     const data = c.req.valid("json" as never);
-    const updated = await StudentService.updateStudent(id, data);
+    const updated = await StudentModel.updateStudent(id, data);
     return c.json({ success: true, data: updated });
   }
 
   static async deleteStudent(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
-    await StudentService.deleteStudent(id);
+    await StudentModel.deleteStudent(id);
     return c.json({
       success: true,
       message: "Student user deleted successfully",

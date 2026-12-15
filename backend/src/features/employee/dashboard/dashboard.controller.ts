@@ -1,13 +1,7 @@
 import { Context } from "hono";
-import { count, eq } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { EmployeeModel, NotificationModel } from "../../../models/index";
-import { db } from "../../../db/index";
-import {
-  facultyAssignments,
-  timetables,
-  feePayments,
-} from "../../../db/schema/index";
+import { EmployeeModel } from "./employee.model";
+import { NotificationModel } from "./notification.model";
 
 export class EmployeeDashboardController {
   static async getDashboard(c: Context<AppEnv>) {
@@ -26,27 +20,7 @@ export class EmployeeDashboardController {
       priority: n.type === "ALERT" || n.type === "WARNING" ? "HIGH" : "MEDIUM",
     }));
 
-    const [sessionsRes, pendingPaymentsRes] = await Promise.all([
-      employee
-        ? db
-            .select({ total: count() })
-            .from(timetables)
-            .where(eq(timetables.facultyId, employee.id))
-        : Promise.resolve([{ total: 0 }]),
-      db
-        .select({ total: count() })
-        .from(feePayments)
-        .where(eq(feePayments.status, "PENDING")),
-    ]);
-
-    const assignmentsCount = employee
-      ? (
-          await db
-            .select({ total: count() })
-            .from(facultyAssignments)
-            .where(eq(facultyAssignments.employeeId, employee.id))
-        )[0]?.total ?? 0
-      : 0;
+    const stats = await EmployeeModel.getDashboardStats(employee?.id);
 
     return c.json({
       success: true,
@@ -60,9 +34,9 @@ export class EmployeeDashboardController {
         announcements,
         quickStats: {
           activeTasks:
-            dbNotifications.filter((n) => !n.isRead).length || assignmentsCount,
-          upcomingSessions: sessionsRes[0]?.total ?? 0,
-          pendingApprovals: pendingPaymentsRes[0]?.total ?? 0,
+            dbNotifications.filter((n) => !n.isRead).length || stats.assignmentsCount,
+          upcomingSessions: stats.upcomingSessions,
+          pendingApprovals: stats.pendingApprovals,
         },
       },
     });

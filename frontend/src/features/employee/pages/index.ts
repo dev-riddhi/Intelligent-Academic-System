@@ -1,5 +1,6 @@
 export { default as EmployeeDashboard } from './EmployeeDashboard';
 export { default as TeacherSections } from './TeacherSections';
+export { default as TeacherTimetable } from './TeacherTimetable';
 export { default as TeacherAttendance } from './TeacherAttendance';
 export { default as TeacherGradebook } from './TeacherGradebook';
 export { default as ITInfrastructure } from './ITInfrastructure';

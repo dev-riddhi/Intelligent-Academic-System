@@ -119,13 +119,11 @@ describe("Student Domain Endpoints (/api/v1/student)", () => {
       expect(Array.isArray(res.body.data.weeklySchedule)).toBe(true);
     });
 
-    it("GET /api/v1/student/transcript returns GPA and semester history", async () => {
+    it("GET /api/v1/student/transcript returns 404 after removal", async () => {
       const res = await api()
         .get("/api/v1/student/transcript")
         .set("Authorization", `Bearer ${studentToken}`);
-      expect(res.status).toBe(200);
-      expect(typeof res.body.data.cumulativeGpa).toBe("number");
-      expect(Array.isArray(res.body.data.semesters)).toBe(true);
+      expect(res.status).toBe(404);
     });
   });
 

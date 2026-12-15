@@ -1,19 +1,12 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AdminUsersController } from "./users.controller";
 import { createFacultySchema, updateFacultySchema } from "./faculty.validator";
 import { createStudentSchema, updateStudentSchema } from "./student.validator";
+import { queryUsersSchema } from "./users.validator";
 
 export const adminUsersRoutes = new Hono<AppEnv>();
-
-const queryUsersSchema = z.object({
-  role: z.enum(["admin", "employee", "student"]).optional(),
-  q: z.string().optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(100).default(20),
-});
 
 // GET /admin/users
 adminUsersRoutes.get(

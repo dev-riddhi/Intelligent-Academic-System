@@ -1,7 +1,8 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AppError } from "../../../middleware/error.middleware";
-import { ExamResultModel, StudentModel } from "../../../models/index";
+import { StudentModel } from "./student.model";
+import { ExamResultModel } from "./exam-result.model";
 
 function scoreToGradePoints(marks: number, totalMarks: number): number {
   if (totalMarks <= 0) return 0;
@@ -66,7 +67,7 @@ export class StudentPortalController {
         studentCode: student.studentCode,
         status: activeEnrollment?.status || "UNENROLLED",
         degreeTrack: activeEnrollment?.program?.name ?? null,
-        academicYear: activeEnrollment?.class?.name ?? null,
+        academicYear: activeEnrollment?.academicYear?.name ?? null,
         cumulativeGpa,
         totalCreditsCompleted,
         academicAdvisor: null,

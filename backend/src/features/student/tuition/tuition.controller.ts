@@ -1,7 +1,8 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AppError } from "../../../middleware/error.middleware";
-import { FeePaymentModel, StudentModel } from "../../../models/index";
+import { StudentModel } from "./student.model";
+import { FeePaymentModel } from "./fee-payment.model";
 
 export class StudentTuitionController {
   static async getTuition(c: Context<AppEnv>) {

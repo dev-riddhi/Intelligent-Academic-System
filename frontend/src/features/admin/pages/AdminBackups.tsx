@@ -13,6 +13,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
 } from '@/components/common';
 import { adminApi, type AdminBackupItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -203,24 +204,7 @@ export default function AdminBackups() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '32px 0',
-                          gap: '8px',
-                          boxSizing: 'border-box',
-                        }}
-                        className="text-zinc-500 text-xs"
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading snapshots...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading snapshots..." />
                 ) : paginatedBackups.length === 0 ? (
                   <TableEmptyState title="No backup snapshots found" colSpan={5} />
                 ) : (

@@ -33,7 +33,7 @@ backend/
 │   │   └── schema/             # Drizzle ORM tables, enums, & relations
 │   │       ├── common.ts       # UUIDv7 primary key helper & timestamp mixins
 │   │       ├── enums.ts        # PostgreSQL enums
-│   │       ├── tables.ts       # All 26 schema table definitions
+│   │       ├── table/          # Drizzle table definitions
 │   │       ├── relations.ts    # Drizzle relational mappings
 │   │       └── index.ts        # Schema barrel export
 │   ├── middleware/
@@ -43,24 +43,14 @@ backend/
 │   │   ├── student.middleware.ts  # Dedicated student guard
 │   │   ├── error.middleware.ts    # Global error handling & constraint formatting
 │   │   └── index.ts               # Middleware barrel export
-│   ├── routes/
-│   │   ├── admin/              # Institutional governance & administration (/api/v1/admin)
-│   │   ├── employee/           # Staff capabilities (teacher, IT, accounts) (/api/v1/employee)
-│   │   ├── student/            # Student portal & self-service (/api/v1/student)
-│   │   ├── auth.routes.ts      # Authentication gateway (/api/v1/auth)
-│   │   └── index.ts            # Main API v1 router mounting all sub-routes
-│   ├── services/
-│   │   ├── auth.service.ts     # Password hashing, JWT token generation & revocation
-│   │   ├── student.service.ts  # Student query & business logic
-│   │   ├── faculty.service.ts  # Faculty query & business logic
-│   │   └── academic.service.ts # Academic domain queries
-│   ├── validators/             # Zod input schemas for requests
-│   │   ├── auth.validator.ts
-│   │   ├── student.validator.ts
-│   │   ├── faculty.validator.ts
-│   │   ├── academic.validator.ts
-│   │   └── attendance.validator.ts
-│   └── index.ts                # Application entry point & Hono server bootstrap
+│   ├── features/
+│   │   ├── admin/              # Admin feature groups; each owns routes, controller, validator, and model
+│   │   ├── employee/           # Employee feature groups; same feature-local layering
+│   │   ├── student/             # Student feature groups; same feature-local layering
+│   │   ├── auth/                # Authentication feature
+│   │   └── index.ts             # Main API v1 router mounting role groups
+│   ├── app.ts                  # Hono app & route/middleware wiring
+│   └── index.ts                # HTTP server bootstrap
 ├── drizzle.config.ts           # Drizzle Kit configuration
 ├── API.md                      # Complete API specification with JSON request/response examples
 ├── package.json                # Dependencies & scripts
@@ -74,7 +64,7 @@ backend/
 ## 🗄️ Database Architecture
 
 The system models academic workflows across six domains:
-1. **Academic**: Departments, Programs, Academic Years, Semesters, Batches, Sections, Classes, Courses, Subjects, Subject Prerequisites, Curriculums, Curriculum Subjects, Timetables.
+1. **Academic**: Departments, Programs, Academic Years, Semesters, Batches, Sections, Courses, Subjects, Subject Prerequisites, Curriculums, Curriculum Subjects, Timetables, Buildings, Rooms.
 2. **Employee & Faculty**: Employees (staff/professors), Refresh Tokens, Faculty Assignments.
 3. **Student**: Students, Refresh Tokens, Enrollments, Guardians, Uploaded Documents, Attendance.
 4. **Examination**: Exams, Exam Results.

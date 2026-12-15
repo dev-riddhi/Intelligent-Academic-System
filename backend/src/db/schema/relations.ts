@@ -8,7 +8,6 @@ import {
   semesters,
   batches,
   sections,
-  classes,
   courses,
   subjects,
   curriculums,
@@ -25,6 +24,12 @@ import {
   examResults,
   feePayments,
   notifications,
+  roles,
+  permissions,
+  rolePermissions,
+  userRoles,
+  buildings,
+  rooms,
 } from "./table/index";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -38,6 +43,7 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   }),
   refreshTokens: many(userRefreshTokens),
   notifications: many(notifications),
+  userRoles: many(userRoles),
 }));
 
 export const userRefreshTokensRelations = relations(
@@ -62,24 +68,27 @@ export const programsRelations = relations(programs, ({ one, many }) => ({
     fields: [programs.departmentId],
     references: [departments.id],
   }),
-  classes: many(classes),
-  courses: many(courses),
   batches: many(batches),
   enrollments: many(studentEnrollments),
 }));
 
 export const academicYearsRelations = relations(academicYears, ({ many }) => ({
-  classes: many(classes),
   batches: many(batches),
   curriculums: many(curriculums),
   facultyAssignments: many(facultyAssignments),
-  timetables: many(timetables),
   exams: many(exams),
   enrollments: many(studentEnrollments),
 }));
 
-export const semestersRelations = relations(semesters, ({ many }) => ({
+export const semestersRelations = relations(semesters, ({ one, many }) => ({
+  batch: one(batches, {
+    fields: [semesters.batchId],
+    references: [batches.id],
+  }),
   curriculumSubjects: many(curriculumSubjects),
+  timetables: many(timetables),
+  facultyAssignments: many(facultyAssignments),
+  attendanceRecords: many(attendance),
 }));
 
 export const batchesRelations = relations(batches, ({ one, many }) => ({
@@ -92,6 +101,10 @@ export const batchesRelations = relations(batches, ({ one, many }) => ({
     references: [academicYears.id],
   }),
   sections: many(sections),
+  semesters: many(semesters),
+  timetables: many(timetables),
+  facultyAssignments: many(facultyAssignments),
+  enrollments: many(studentEnrollments),
 }));
 
 export const sectionsRelations = relations(sections, ({ one }) => ({
@@ -101,29 +114,18 @@ export const sectionsRelations = relations(sections, ({ one }) => ({
   }),
 }));
 
-export const classesRelations = relations(classes, ({ one, many }) => ({
-  program: one(programs, {
-    fields: [classes.programId],
-    references: [programs.id],
-  }),
-  academicYear: one(academicYears, {
-    fields: [classes.academicYearId],
-    references: [academicYears.id],
-  }),
-  enrollments: many(studentEnrollments),
-  facultyAssignments: many(facultyAssignments),
-  timetables: many(timetables),
-  attendanceRecords: many(attendance),
-}));
-
 export const coursesRelations = relations(courses, ({ one }) => ({
   department: one(departments, {
     fields: [courses.departmentId],
     references: [departments.id],
   }),
-  program: one(programs, {
-    fields: [courses.programId],
-    references: [programs.id],
+  batch: one(batches, {
+    fields: [courses.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [courses.semesterId],
+    references: [semesters.id],
   }),
 }));
 
@@ -194,9 +196,13 @@ export const facultyAssignmentsRelations = relations(
       fields: [facultyAssignments.subjectId],
       references: [subjects.id],
     }),
-    class: one(classes, {
-      fields: [facultyAssignments.classId],
-      references: [classes.id],
+    batch: one(batches, {
+      fields: [facultyAssignments.batchId],
+      references: [batches.id],
+    }),
+    semester: one(semesters, {
+      fields: [facultyAssignments.semesterId],
+      references: [semesters.id],
     }),
     academicYear: one(academicYears, {
       fields: [facultyAssignments.academicYearId],
@@ -205,10 +211,14 @@ export const facultyAssignmentsRelations = relations(
   })
 );
 
-export const timetablesRelations = relations(timetables, ({ one, many }) => ({
-  class: one(classes, {
-    fields: [timetables.classId],
-    references: [classes.id],
+export const timetablesRelations = relations(timetables, ({ one }) => ({
+  batch: one(batches, {
+    fields: [timetables.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [timetables.semesterId],
+    references: [semesters.id],
   }),
   subject: one(subjects, {
     fields: [timetables.subjectId],
@@ -218,11 +228,6 @@ export const timetablesRelations = relations(timetables, ({ one, many }) => ({
     fields: [timetables.facultyId],
     references: [employees.id],
   }),
-  academicYear: one(academicYears, {
-    fields: [timetables.academicYearId],
-    references: [academicYears.id],
-  }),
-  attendanceRecords: many(attendance),
 }));
 
 export const studentsRelations = relations(students, ({ one, many }) => ({
@@ -254,9 +259,9 @@ export const studentEnrollmentsRelations = relations(
       fields: [studentEnrollments.academicYearId],
       references: [academicYears.id],
     }),
-    class: one(classes, {
-      fields: [studentEnrollments.classId],
-      references: [classes.id],
+    batch: one(batches, {
+      fields: [studentEnrollments.batchId],
+      references: [batches.id],
     }),
   })
 );
@@ -286,9 +291,13 @@ export const attendanceRelations = relations(attendance, ({ one }) => ({
     fields: [attendance.studentId],
     references: [students.id],
   }),
-  class: one(classes, {
-    fields: [attendance.classId],
-    references: [classes.id],
+  batch: one(batches, {
+    fields: [attendance.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [attendance.semesterId],
+    references: [semesters.id],
   }),
   subject: one(subjects, {
     fields: [attendance.subjectId],
@@ -338,5 +347,50 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
   employee: one(employees, {
     fields: [notifications.employeeId],
     references: [employees.id],
+  }),
+}));
+
+export const rolesRelations = relations(roles, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+  userRoles: many(userRoles),
+}));
+
+export const permissionsRelations = relations(permissions, ({ many }) => ({
+  rolePermissions: many(rolePermissions),
+}));
+
+export const rolePermissionsRelations = relations(
+  rolePermissions,
+  ({ one }) => ({
+    role: one(roles, {
+      fields: [rolePermissions.roleId],
+      references: [roles.id],
+    }),
+    permission: one(permissions, {
+      fields: [rolePermissions.permissionId],
+      references: [permissions.id],
+    }),
+  })
+);
+
+export const userRolesRelations = relations(userRoles, ({ one }) => ({
+  user: one(users, {
+    fields: [userRoles.userId],
+    references: [users.id],
+  }),
+  role: one(roles, {
+    fields: [userRoles.roleId],
+    references: [roles.id],
+  }),
+}));
+
+export const buildingsRelations = relations(buildings, ({ many }) => ({
+  rooms: many(rooms),
+}));
+
+export const roomsRelations = relations(rooms, ({ one }) => ({
+  building: one(buildings, {
+    fields: [rooms.buildingId],
+    references: [buildings.id],
   }),
 }));

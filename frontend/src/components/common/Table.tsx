@@ -178,4 +178,33 @@ export function TableEmptyState({
   );
 }
 
+export interface TableLoadingStateProps {
+  colSpan?: number;
+  message?: string;
+}
+
+export function TableLoadingState({
+  colSpan = 6,
+  message = 'Loading records...',
+}: TableLoadingStateProps) {
+  return (
+    <TableRow>
+      <TableCell colSpan={colSpan} style={{ padding: '40px 16px' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            boxSizing: 'border-box',
+          }}
+          className="text-zinc-500 text-xs"
+        >
+          <span>{message}</span>
+        </div>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 export default Table;

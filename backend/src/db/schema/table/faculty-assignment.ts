@@ -2,7 +2,8 @@ import { pgTable, boolean, uuid, uniqueIndex, index } from "drizzle-orm/pg-core"
 import { primaryUuid, timestamps } from "../common";
 import { employees } from "./employee";
 import { subjects } from "./subject";
-import { classes } from "./class";
+import { batches } from "./batch";
+import { semesters } from "./semester";
 import { academicYears } from "./academic-year";
 
 export const facultyAssignments = pgTable(
@@ -15,9 +16,12 @@ export const facultyAssignments = pgTable(
     subjectId: uuid("subject_id")
       .notNull()
       .references(() => subjects.id, { onDelete: "cascade" }),
-    classId: uuid("class_id")
+    batchId: uuid("batch_id")
       .notNull()
-      .references(() => classes.id, { onDelete: "cascade" }),
+      .references(() => batches.id, { onDelete: "cascade" }),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semesters.id, { onDelete: "cascade" }),
     academicYearId: uuid("academic_year_id")
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),
@@ -28,11 +32,13 @@ export const facultyAssignments = pgTable(
     uniqueIndex("faculty_assignments_uq_idx").on(
       table.employeeId,
       table.subjectId,
-      table.classId,
+      table.batchId,
+      table.semesterId,
       table.academicYearId
     ),
     index("faculty_assignments_employee_id_idx").on(table.employeeId),
     index("faculty_assignments_subject_id_idx").on(table.subjectId),
-    index("faculty_assignments_class_id_idx").on(table.classId),
+    index("faculty_assignments_batch_id_idx").on(table.batchId),
+    index("faculty_assignments_semester_id_idx").on(table.semesterId),
   ]
 );

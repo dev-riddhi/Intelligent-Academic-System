@@ -19,7 +19,8 @@ import {
   adminApi,
   type AdminCourseItem,
   type AdminDepartmentItem,
-  type AdminProgramItem,
+  type AdminBatchItem,
+  type AdminSemesterItem,
 } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
@@ -30,7 +31,8 @@ export default function AdminCourses() {
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<AdminCourseItem[]>([]);
   const [departments, setDepartments] = useState<AdminDepartmentItem[]>([]);
-  const [programs, setPrograms] = useState<AdminProgramItem[]>([]);
+  const [batches, setBatches] = useState<AdminBatchItem[]>([]);
+  const [semesters, setSemesters] = useState<AdminSemesterItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDept, setSelectedDept] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,7 +42,8 @@ export default function AdminCourses() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     departmentId: '',
-    programId: '',
+    batchId: '',
+    semesterId: '',
     name: '',
     code: '',
     credits: 3,
@@ -49,10 +52,11 @@ export default function AdminCourses() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [coursesRes, deptsRes, progsRes] = await Promise.allSettled([
+      const [coursesRes, deptsRes, batchesRes, semsRes] = await Promise.allSettled([
         adminApi.getCourses(),
         adminApi.getDepartments(),
-        adminApi.getPrograms(),
+        adminApi.getBatches(),
+        adminApi.getSemesters(),
       ]);
 
       if (coursesRes.status === 'fulfilled' && coursesRes.value.data) {
@@ -61,8 +65,11 @@ export default function AdminCourses() {
       if (deptsRes.status === 'fulfilled' && deptsRes.value.data) {
         setDepartments(deptsRes.value.data);
       }
-      if (progsRes.status === 'fulfilled' && progsRes.value.data) {
-        setPrograms(progsRes.value.data);
+      if (batchesRes.status === 'fulfilled' && batchesRes.value.data) {
+        setBatches(batchesRes.value.data);
+      }
+      if (semsRes.status === 'fulfilled' && semsRes.value.data) {
+        setSemesters(semsRes.value.data);
       }
     } catch (err) {
       console.error('Failed to load courses:', err);
@@ -79,7 +86,8 @@ export default function AdminCourses() {
     setEditingId(null);
     setFormData({
       departmentId: departments[0]?.id || '',
-      programId: programs[0]?.id || '',
+      batchId: '',
+      semesterId: '',
       name: '',
       code: '',
       credits: 3,
@@ -91,7 +99,8 @@ export default function AdminCourses() {
     setEditingId(c.id);
     setFormData({
       departmentId: c.departmentId || departments[0]?.id || '',
-      programId: c.programId || programs[0]?.id || '',
+      batchId: c.batchId || '',
+      semesterId: c.semesterId || '',
       name: c.name,
       code: c.code,
       credits: c.credits || 3,
@@ -105,7 +114,8 @@ export default function AdminCourses() {
       setIsSubmitting(true);
       const payload = {
         departmentId: formData.departmentId,
-        programId: formData.programId,
+        batchId: formData.batchId || null,
+        semesterId: formData.semesterId || null,
         name: formData.name.trim(),
         code: formData.code.trim(),
         credits: Number(formData.credits) || 3,
@@ -466,21 +476,42 @@ export default function AdminCourses() {
               </select>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Program</label>
-              <select
-                required
-                value={formData.programId}
-                onChange={(e) => setFormData({ ...formData, programId: e.target.value })}
-                className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              >
-                {programs.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.code})
-                  </option>
-                ))}
-              </select>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
+                <label className="text-xs font-semibold text-zinc-900 dark:text-white">Batch</label>
+                <select
+                  value={formData.batchId}
+                  onChange={(e) => setFormData({ ...formData, batchId: e.target.value, semesterId: '' })}
+                  className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
+                  style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
+                >
+                  <option value="">Select Batch (Optional)</option>
+                  {batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
+                <label className="text-xs font-semibold text-zinc-900 dark:text-white">Semester</label>
+                <select
+                  value={formData.semesterId}
+                  onChange={(e) => setFormData({ ...formData, semesterId: e.target.value })}
+                  className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
+                  style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
+                >
+                  <option value="">Select Semester (Optional)</option>
+                  {semesters
+                    .filter((s) => !formData.batchId || s.batchId === formData.batchId)
+                    .map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} (Sem {s.number})
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>

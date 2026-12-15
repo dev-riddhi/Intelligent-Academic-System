@@ -1,7 +1,7 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AppError } from "../../../middleware/error.middleware";
-import { StudentModel } from "../../../models/index";
+import { StudentModel } from "./student.model";
 import { StudentDocumentModel } from "./student-document.model";
 
 export class StudentDocumentsController {

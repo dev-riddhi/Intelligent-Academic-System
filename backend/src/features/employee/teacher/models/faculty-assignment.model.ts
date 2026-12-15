@@ -12,7 +12,8 @@ export class FacultyAssignmentModel {
       with: {
         employee: true,
         subject: true,
-        class: true,
+        batch: true,
+        semester: true,
         academicYear: true,
       },
     });
@@ -24,15 +25,16 @@ export class FacultyAssignmentModel {
       orderBy: [desc(facultyAssignments.createdAt)],
       with: {
         subject: true,
-        class: true,
+        batch: true,
+        semester: true,
         academicYear: true,
       },
     });
   }
 
-  static async findByClassId(classId: string) {
+  static async findByBatchId(batchId: string) {
     return db.query.facultyAssignments.findMany({
-      where: eq(facultyAssignments.classId, classId),
+      where: eq(facultyAssignments.batchId, batchId),
       with: {
         employee: true,
         subject: true,

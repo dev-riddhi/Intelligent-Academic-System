@@ -11,7 +11,6 @@ import {
   StudentLayout,
   StudentPortal,
   StudentSchedule,
-  StudentTranscript,
   StudentAttendance,
   StudentDocuments,
   StudentTuition,
@@ -21,6 +20,7 @@ import {
   EmployeeLayout,
   EmployeeDashboard,
   TeacherSections,
+  TeacherTimetable,
   TeacherAttendance,
   TeacherGradebook,
   ITInfrastructure,
@@ -37,7 +37,11 @@ import {
   AdminUsers,
   AdminDepartments,
   AdminPrograms,
+  AdminBatches,
+  AdminSemesters,
+  AdminRooms,
   AdminCourses,
+  AdminTimetable,
   AdminYears,
   AdminAccreditation,
   AdminSettings,
@@ -67,7 +71,6 @@ export default function App() {
         <Route index element={<Navigate to="/student/portal" replace />} />
         <Route path="portal" element={<StudentPortal />} />
         <Route path="schedule" element={<StudentSchedule />} />
-        <Route path="transcript" element={<StudentTranscript />} />
         <Route path="attendance" element={<StudentAttendance />} />
         <Route path="documents" element={<StudentDocuments />} />
         <Route path="tuition" element={<StudentTuition />} />
@@ -85,6 +88,7 @@ export default function App() {
         <Route path="dashboard" element={<EmployeeDashboard />} />
 
         <Route path="sections" element={<TeacherSections />} />
+        <Route path="timetable" element={<TeacherTimetable />} />
         <Route path="attendance" element={<TeacherAttendance />} />
         <Route path="gradebook" element={<TeacherGradebook />} />
 
@@ -110,7 +114,11 @@ export default function App() {
         <Route path="users" element={<AdminUsers />} />
         <Route path="departments" element={<AdminDepartments />} />
         <Route path="programs" element={<AdminPrograms />} />
+        <Route path="batches" element={<AdminBatches />} />
+        <Route path="semesters" element={<AdminSemesters />} />
+        <Route path="rooms" element={<AdminRooms />} />
         <Route path="courses" element={<AdminCourses />} />
+        <Route path="timetable" element={<AdminTimetable />} />
         <Route path="years" element={<AdminYears />} />
         <Route path="accreditation" element={<AdminAccreditation />} />
         <Route path="settings" element={<AdminSettings />} />

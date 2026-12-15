@@ -11,7 +11,8 @@ export class AttendanceModel {
       where: eq(attendance.id, id),
       with: {
         student: true,
-        class: true,
+        batch: true,
+        semester: true,
         subject: true,
       },
     });
@@ -24,15 +25,16 @@ export class AttendanceModel {
       limit,
       with: {
         subject: true,
-        class: true,
+        batch: true,
+        semester: true,
       },
     });
   }
 
-  static async findByClassAndDate(classId: string, dateStr: string) {
+  static async findByBatchAndDate(batchId: string, dateStr: string) {
     return db.query.attendance.findMany({
       where: and(
-        eq(attendance.classId, classId),
+        eq(attendance.batchId, batchId),
         eq(attendance.date, dateStr)
       ),
       with: {

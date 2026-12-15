@@ -87,7 +87,7 @@ export default function TeacherSections() {
                 <div className="rounded border border-zinc-200 dark:border-white/8 bg-zinc-50 dark:bg-white/5 p-3 flex flex-col gap-2 text-xs text-zinc-700 dark:text-zinc-300">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Users style={{ width: '13px', height: '13px', flexShrink: 0 }} className="text-zinc-500" />
-                    <span className="truncate">{sec.class?.name || (sec.class?.section ? `Section ${sec.class.section}` : '—')}</span>
+                    <span className="truncate">{sec.batch?.name || '—'} · {sec.semester?.name || 'Semester'}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Clock style={{ width: '13px', height: '13px', flexShrink: 0 }} className="text-zinc-500" />

@@ -1,19 +1,19 @@
 import { eq, or, desc, count } from "drizzle-orm";
-import { db } from "../../../db/index";
+import { db } from "../../../../db/index";
 import {
   students,
   users,
   studentGuardians,
-} from "../../../db/schema/index";
-import { AppError } from "../../../middleware/error.middleware";
-import { AuthService } from "../../auth/auth.service";
+} from "../../../../db/schema/index";
+import { AppError } from "../../../../middleware/error.middleware";
+import { AuthService } from "../../../auth/auth.service";
 import {
   CreateStudentInput,
   UpdateStudentInput,
   QueryStudentInput,
-} from "./student.validator";
+} from "../student.validator";
 
-export class StudentService {
+export class StudentModel {
   static async listStudents(query: QueryStudentInput) {
     const { q, page, limit } = query;
     const offset = (page - 1) * limit;
@@ -91,7 +91,7 @@ export class StudentService {
           with: {
             program: true,
             academicYear: true,
-            class: true,
+            batch: true,
           },
         },
         guardians: true,
@@ -244,3 +244,4 @@ export class StudentService {
     return result.total;
   }
 }
+

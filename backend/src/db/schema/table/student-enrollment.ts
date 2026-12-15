@@ -4,7 +4,7 @@ import { enrollmentStatusEnum } from "../enums";
 import { students } from "./student";
 import { programs } from "./program";
 import { academicYears } from "./academic-year";
-import { classes } from "./class";
+import { batches } from "./batch";
 
 export const studentEnrollments = pgTable(
   "student_enrollments",
@@ -19,7 +19,7 @@ export const studentEnrollments = pgTable(
     academicYearId: uuid("academic_year_id")
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),
-    classId: uuid("class_id").references(() => classes.id, {
+    batchId: uuid("batch_id").references(() => batches.id, {
       onDelete: "set null",
     }),
     enrollmentDate: date("enrollment_date").defaultNow().notNull(),

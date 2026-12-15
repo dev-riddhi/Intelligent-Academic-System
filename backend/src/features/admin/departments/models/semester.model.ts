@@ -18,11 +18,13 @@ export class SemesterModel {
     });
   }
 
-  static async findMany(options?: { limit?: number; offset?: number }) {
+  static async findMany(options?: { limit?: number; offset?: number; batchId?: string }) {
     return db.query.semesters.findMany({
+      where: options?.batchId ? eq(semesters.batchId, options.batchId) : undefined,
       orderBy: [asc(semesters.number)],
       limit: options?.limit,
       offset: options?.offset,
+      with: { batch: true },
     });
   }
 
@@ -34,7 +36,7 @@ export class SemesterModel {
   static async update(id: string, data: Partial<NewSemester>) {
     const [updated] = await db
       .update(semesters)
-      .set(data)
+      .set({ ...data, updatedAt: new Date() })
       .where(eq(semesters.id, id))
       .returning();
     return updated;

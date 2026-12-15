@@ -5,6 +5,9 @@ import { adminDashboardRoutes } from "./dashboard/dashboard.routes";
 import { adminUsersRoutes } from "./users/users.routes";
 import { adminDepartmentsRoutes } from "./departments/departments.routes";
 import { adminSystemRoutes } from "./system/system.routes";
+import { adminRolesRoutes } from "./roles/roles.routes";
+import { adminRoomsRoutes } from "./rooms/rooms.routes";
+import { adminTimetableRoutes } from "./timetable.routes";
 
 export const adminRouter = new Hono<AppEnv>();
 
@@ -16,3 +19,6 @@ adminRouter.route("/dashboard", adminDashboardRoutes);
 adminRouter.route("/users", adminUsersRoutes);
 adminRouter.route("/departments", adminDepartmentsRoutes);
 adminRouter.route("/system", adminSystemRoutes);
+adminRouter.route("/roles", adminRolesRoutes);
+adminRouter.route("/rooms", adminRoomsRoutes);
+adminRouter.route("/timetables", adminTimetableRoutes);

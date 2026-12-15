@@ -11,8 +11,6 @@ export class ProgramModel {
       where: eq(programs.id, id),
       with: {
         department: true,
-        classes: true,
-        courses: true,
         batches: true,
       },
     });

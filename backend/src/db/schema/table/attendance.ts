@@ -2,7 +2,8 @@ import { pgTable, varchar, date, uuid, uniqueIndex, index } from "drizzle-orm/pg
 import { primaryUuid, timestamps } from "../common";
 import { attendanceStatusEnum } from "../enums";
 import { students } from "./student";
-import { classes } from "./class";
+import { batches } from "./batch";
+import { semesters } from "./semester";
 import { subjects } from "./subject";
 import { timetables } from "./timetable";
 
@@ -13,9 +14,12 @@ export const attendance = pgTable(
     studentId: uuid("student_id")
       .notNull()
       .references(() => students.id, { onDelete: "cascade" }),
-    classId: uuid("class_id")
+    batchId: uuid("batch_id")
       .notNull()
-      .references(() => classes.id, { onDelete: "cascade" }),
+      .references(() => batches.id, { onDelete: "cascade" }),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semesters.id, { onDelete: "cascade" }),
     subjectId: uuid("subject_id")
       .notNull()
       .references(() => subjects.id, { onDelete: "cascade" }),
@@ -36,6 +40,6 @@ export const attendance = pgTable(
     ),
     index("attendance_date_status_idx").on(table.date, table.status),
     index("attendance_student_id_idx").on(table.studentId),
-    index("attendance_class_id_idx").on(table.classId),
+    index("attendance_batch_semester_idx").on(table.batchId, table.semesterId),
   ]
 );

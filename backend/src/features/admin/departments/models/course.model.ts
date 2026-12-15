@@ -11,7 +11,8 @@ export class CourseModel {
       where: eq(courses.id, id),
       with: {
         department: true,
-        program: true,
+        batch: true,
+        semester: true,
       },
     });
   }
@@ -21,20 +22,19 @@ export class CourseModel {
       where: eq(courses.code, code),
       with: {
         department: true,
-        program: true,
+        batch: true,
+        semester: true,
       },
     });
   }
 
   static async findMany(options?: {
     departmentId?: string;
-    programId?: string;
     limit?: number;
     offset?: number;
   }) {
     const conditions = [];
     if (options?.departmentId) conditions.push(eq(courses.departmentId, options.departmentId));
-    if (options?.programId) conditions.push(eq(courses.programId, options.programId));
 
     return db.query.courses.findMany({
       where: conditions.length > 0 ? and(...conditions) : undefined,
@@ -43,7 +43,8 @@ export class CourseModel {
       offset: options?.offset,
       with: {
         department: true,
-        program: true,
+        batch: true,
+        semester: true,
       },
     });
   }

@@ -10,7 +10,6 @@ export class AcademicYearModel {
     return db.query.academicYears.findFirst({
       where: eq(academicYears.id, id),
       with: {
-        classes: true,
         batches: true,
         curriculums: true,
       },

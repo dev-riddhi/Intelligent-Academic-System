@@ -10,6 +10,11 @@ export class UserModel {
     return db.query.users.findFirst({
       where: eq(users.id, id),
       with: {
+        userRoles: {
+          with: {
+            role: true,
+          },
+        },
         employee: {
           with: {
             department: true,
@@ -29,6 +34,11 @@ export class UserModel {
     return db.query.users.findFirst({
       where: eq(users.email, email.toLowerCase().trim()),
       with: {
+        userRoles: {
+          with: {
+            role: true,
+          },
+        },
         employee: {
           with: {
             department: true,
@@ -67,6 +77,11 @@ export class UserModel {
       limit: options?.limit,
       offset: options?.offset,
       with: {
+        userRoles: {
+          with: {
+            role: true,
+          },
+        },
         employee: {
           with: {
             department: true,

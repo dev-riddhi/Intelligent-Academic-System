@@ -18,6 +18,7 @@ export const createFacultySchema = z.object({
     .enum(["TEACHER", "IT", "ACCOUNTS", "STAFF"])
     .default("TEACHER"),
   isFaculty: z.boolean().default(true),
+  roleIds: z.array(z.string().uuid()).optional(),
 });
 
 export const updateFacultySchema = createFacultySchema

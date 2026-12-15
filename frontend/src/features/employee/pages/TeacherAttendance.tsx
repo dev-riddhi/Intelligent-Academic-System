@@ -34,7 +34,8 @@ export default function TeacherAttendance() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     studentId: '',
-    classId: '',
+    batchId: '',
+    semesterId: '',
     subjectId: '',
     date: new Date().toISOString().split('T')[0],
     status: 'PRESENT' as 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED',
@@ -67,7 +68,8 @@ export default function TeacherAttendance() {
           setSelectedSection(res.data[0].id);
           setFormData((prev) => ({
             ...prev,
-            classId: res.data[0].classId || res.data[0].class?.id || '',
+            batchId: res.data[0].batchId || res.data[0].batch?.id || '',
+            semesterId: res.data[0].semesterId || res.data[0].semester?.id || '',
             subjectId: res.data[0].subjectId || res.data[0].subject?.id || '',
           }));
         }
@@ -87,7 +89,8 @@ export default function TeacherAttendance() {
       setIsSubmitting(true);
       await employeeApi.recordTeacherAttendance({
         studentId: formData.studentId.trim(),
-        classId: formData.classId.trim(),
+        batchId: formData.batchId.trim(),
+        semesterId: formData.semesterId.trim(),
         subjectId: formData.subjectId.trim(),
         date: formData.date,
         status: formData.status,
@@ -181,7 +184,7 @@ export default function TeacherAttendance() {
                 >
                   {sections.map((s) => (
                     <option key={s.id} value={s.id} className="dark:bg-zinc-900">
-                      {s.subject?.code || 'Section'} - {s.class?.name || s.id.slice(0, 6)}
+                      {s.subject?.code || 'Course'} - {s.batch?.name || s.id.slice(0, 6)}
                     </option>
                   ))}
                 </select>
@@ -287,8 +290,8 @@ export default function TeacherAttendance() {
             <input type="text" required value={formData.studentId} onChange={(e) => setFormData({ ...formData, studentId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Class ID (UUID)</label>
-            <input type="text" required value={formData.classId} onChange={(e) => setFormData({ ...formData, classId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
+            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Batch ID (UUID)</label>
+            <input type="text" required aria-label="Batch ID" value={formData.batchId} onChange={(e) => setFormData({ ...formData, batchId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
             <label className="text-xs font-semibold text-zinc-900 dark:text-white">Subject ID (UUID)</label>

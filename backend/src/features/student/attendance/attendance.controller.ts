@@ -1,6 +1,7 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { AttendanceModel, StudentModel } from "../../../models/index";
+import { StudentModel } from "./student.model";
+import { AttendanceModel } from "./attendance.model";
 
 export class StudentAttendanceController {
   static async getAttendance(c: Context<AppEnv>) {

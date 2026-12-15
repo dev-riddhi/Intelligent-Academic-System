@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { z } from "zod";
 import { zValidator } from "@hono/zod-validator";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { requireIT } from "./it.middleware";
 import { ItController } from "./it.controller";
+import { createTicketSchema, updateTicketSchema } from "./it.validator";
 
 export const itRoutes = new Hono<AppEnv>();
 
@@ -20,13 +20,6 @@ itRoutes.get("/security", ItController.getSecurity);
 itRoutes.get("/tickets", ItController.getTickets);
 
 // POST /employee/it/tickets
-const createTicketSchema = z.object({
-  title: z.string().min(5),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
-  category: z.string().min(2),
-  reportedBy: z.string().optional(),
-});
-
 itRoutes.post(
   "/tickets",
   zValidator("json", createTicketSchema),
@@ -34,11 +27,6 @@ itRoutes.post(
 );
 
 // PATCH /employee/it/tickets/:id
-const updateTicketSchema = z.object({
-  status: z.enum(["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"]).optional(),
-  priority: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]).optional(),
-});
-
 itRoutes.patch(
   "/tickets/:id",
   zValidator("json", updateTicketSchema),

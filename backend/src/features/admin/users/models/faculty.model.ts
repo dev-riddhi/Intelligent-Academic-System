@@ -1,15 +1,15 @@
 import { eq, or, desc, count, and } from "drizzle-orm";
-import { db } from "../../../db/index";
-import { employees, users } from "../../../db/schema/index";
-import { AppError } from "../../../middleware/error.middleware";
-import { AuthService } from "../../auth/auth.service";
+import { db } from "../../../../db/index";
+import { employees, users } from "../../../../db/schema/index";
+import { AppError } from "../../../../middleware/error.middleware";
+import { AuthService } from "../../../auth/auth.service";
 import {
   CreateFacultyInput,
   UpdateFacultyInput,
   QueryFacultyInput,
-} from "./faculty.validator";
+} from "../faculty.validator";
 
-export class FacultyService {
+export class FacultyModel {
   static async listFaculty(query: QueryFacultyInput) {
     const { q, departmentId, page, limit } = query;
     const offset = (page - 1) * limit;
@@ -37,7 +37,8 @@ export class FacultyService {
         facultyAssignments: {
           with: {
             subject: true,
-            class: true,
+            batch: true,
+            semester: true,
           },
         },
       },
@@ -95,14 +96,16 @@ export class FacultyService {
         facultyAssignments: {
           with: {
             subject: true,
-            class: true,
+            batch: true,
+            semester: true,
             academicYear: true,
           },
         },
         timetables: {
           with: {
             subject: true,
-            class: true,
+            batch: true,
+            semester: true,
           },
         },
       },
@@ -249,3 +252,4 @@ export class FacultyService {
     return result.total;
   }
 }
+

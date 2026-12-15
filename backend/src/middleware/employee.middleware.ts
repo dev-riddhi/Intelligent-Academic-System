@@ -10,7 +10,7 @@ export const requireEmployee = async (c: Context<AppEnv>, next: Next) => {
     return c.json({ success: false, error: "Unauthorized: Session missing" }, 401);
   }
 
-  if (user.role !== "employee" && user.role !== "admin") {
+  if (user.role !== "employee") {
     return c.json(
       {
         success: false,
@@ -34,11 +34,6 @@ export const requireEmployeeType = (...allowedTypes: EmployeeType[]) => {
       return c.json({ success: false, error: "Unauthorized: Session missing" }, 401);
     }
 
-    // Admins bypass specialization constraints
-    if (user.role === "admin") {
-      return await next();
-    }
-
     if (user.role !== "employee") {
       return c.json(
         { success: false, error: "Forbidden: Employee privileges required" },
@@ -60,3 +55,6 @@ export const requireEmployeeType = (...allowedTypes: EmployeeType[]) => {
   };
 };
 
+export const requireTeacher = requireEmployeeType("teacher");
+export const requireIT = requireEmployeeType("it");
+export const requireAccounts = requireEmployeeType("accounts");

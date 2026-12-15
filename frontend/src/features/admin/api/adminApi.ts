@@ -37,6 +37,22 @@ export interface AdminUserItem {
   isActive: boolean;
   isVerified: boolean;
   department?: string;
+  assignedRoles?: AdminRoleItem[];
+}
+
+export interface AdminPermissionItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  module: string;
+}
+
+export interface AdminRoleItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  isSystem: boolean;
+  permissions?: AdminPermissionItem[];
 }
 
 export interface AdminDepartmentItem {
@@ -67,15 +83,21 @@ export interface AdminCourseItem {
   code: string;
   credits: number;
   departmentId?: string;
-  programId?: string;
+  batchId?: string | null;
+  semesterId?: string | null;
   department?: {
     name: string;
     code: string;
   };
-  program?: {
+  batch?: {
+    id: string;
     name: string;
-    code: string;
-  };
+  } | null;
+  semester?: {
+    id: string;
+    name: string;
+    number: number;
+  } | null;
 }
 
 export interface AdminAcademicYearItem {
@@ -84,6 +106,68 @@ export interface AdminAcademicYearItem {
   startDate: string;
   endDate: string;
   isCurrent: boolean;
+}
+
+export interface AdminBatchItem {
+  id: string;
+  name: string;
+  programId: string;
+  academicYearId: string;
+  program?: {
+    id: string;
+    name: string;
+    code: string;
+  };
+  academicYear?: {
+    id: string;
+    name: string;
+  };
+}
+
+export interface AdminBuildingItem {
+  id: string;
+  name: string;
+  code: string;
+  address?: string | null;
+  floors: number;
+  description?: string | null;
+  rooms?: AdminRoomItem[];
+}
+
+export interface AdminRoomItem {
+  id: string;
+  buildingId: string;
+  name: string;
+  roomNumber: string;
+  floor: number;
+  capacity: number;
+  roomType: string;
+  isActive: boolean;
+  building?: {
+    id: string;
+    name: string;
+    code: string;
+  };
+}
+
+export interface AdminSemesterItem {
+  id: string;
+  batchId?: string | null;
+  name: string;
+  number: number;
+  batch?: {
+    id: string;
+    name: string;
+  } | null;
+}
+
+export interface AdminTimetableItem {
+  id: string; batchId: string; semesterId: string; subjectId: string; facultyId: string;
+  dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null;
+  batch?: { id: string; name: string };
+  semester?: { id: string; name: string; number: number };
+  subject?: { id: string; name: string; code: string; credits: number };
+  faculty?: { id: string; designation: string; user?: { firstName: string; lastName: string } };
 }
 
 export interface AdminAccreditationStandard {
@@ -224,13 +308,13 @@ export const adminApi = {
   getCourses: (): Promise<ApiResponse<AdminCourseItem[]>> =>
     request<ApiResponse<AdminCourseItem[]>>('/admin/departments/courses'),
 
-  createCourse: (data: { departmentId: string; programId: string; name: string; code: string; credits: number }): Promise<ApiResponse<AdminCourseItem>> =>
+  createCourse: (data: { departmentId: string; batchId?: string | null; semesterId?: string | null; name: string; code: string; credits: number }): Promise<ApiResponse<AdminCourseItem>> =>
     request<ApiResponse<AdminCourseItem>>('/admin/departments/courses', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  updateCourse: (id: string, data: Partial<{ departmentId: string; programId: string; name: string; code: string; credits: number }>): Promise<ApiResponse<AdminCourseItem>> =>
+  updateCourse: (id: string, data: Partial<{ departmentId: string; batchId?: string | null; semesterId?: string | null; name: string; code: string; credits: number }>): Promise<ApiResponse<AdminCourseItem>> =>
     request<ApiResponse<AdminCourseItem>>(`/admin/departments/courses/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -261,6 +345,28 @@ export const adminApi = {
       method: 'DELETE',
     }),
 
+  getBatches: (programId?: string): Promise<ApiResponse<AdminBatchItem[]>> =>
+    request<ApiResponse<AdminBatchItem[]>>('/admin/departments/batches', {
+      params: programId ? { programId } : undefined,
+    }),
+
+  createBatch: (data: { name: string; programId: string; academicYearId: string }): Promise<ApiResponse<AdminBatchItem>> =>
+    request<ApiResponse<AdminBatchItem>>('/admin/departments/batches', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateBatch: (id: string, data: Partial<{ name: string; programId: string; academicYearId: string }>): Promise<ApiResponse<AdminBatchItem>> =>
+    request<ApiResponse<AdminBatchItem>>(`/admin/departments/batches/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteBatch: (id: string): Promise<ApiResponse<any>> =>
+    request<ApiResponse<any>>(`/admin/departments/batches/${id}`, {
+      method: 'DELETE',
+    }),
+
   getAccreditation: (): Promise<ApiResponse<AdminAccreditationData>> =>
     request<ApiResponse<AdminAccreditationData>>('/admin/system/accreditation'),
 
@@ -279,6 +385,106 @@ export const adminApi = {
   createBackup: (): Promise<ApiResponse<AdminBackupItem>> =>
     request<ApiResponse<AdminBackupItem>>('/admin/system/backups', {
       method: 'POST',
+    }),
+
+  getRoles: (): Promise<ApiResponse<AdminRoleItem[]>> =>
+    request<ApiResponse<AdminRoleItem[]>>('/admin/roles'),
+
+  getPermissions: (): Promise<ApiResponse<AdminPermissionItem[]>> =>
+    request<ApiResponse<AdminPermissionItem[]>>('/admin/roles/permissions'),
+
+  createRole: (data: { name: string; description?: string; permissionIds: string[] }): Promise<ApiResponse<AdminRoleItem>> =>
+    request<ApiResponse<AdminRoleItem>>('/admin/roles', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateRole: (id: string, data: Partial<{ name: string; description: string; permissionIds: string[] }>): Promise<ApiResponse<AdminRoleItem>> =>
+    request<ApiResponse<AdminRoleItem>>(`/admin/roles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteRole: (id: string): Promise<ApiResponse<any>> =>
+    request<ApiResponse<any>>(`/admin/roles/${id}`, {
+      method: 'DELETE',
+    }),
+
+  assignUserRoles: (userId: string, roleIds: string[]): Promise<ApiResponse<AdminRoleItem[]>> =>
+    request<ApiResponse<AdminRoleItem[]>>(`/admin/roles/users/${userId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ roleIds }),
+    }),
+
+  getBuildings: (): Promise<ApiResponse<AdminBuildingItem[]>> =>
+    request<ApiResponse<AdminBuildingItem[]>>('/admin/rooms/buildings'),
+
+  createBuilding: (data: { name: string; code: string; address?: string; floors?: number; description?: string }): Promise<ApiResponse<AdminBuildingItem>> =>
+    request<ApiResponse<AdminBuildingItem>>('/admin/rooms/buildings', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateBuilding: (id: string, data: Partial<{ name: string; code: string; address: string; floors: number; description: string }>): Promise<ApiResponse<AdminBuildingItem>> =>
+    request<ApiResponse<AdminBuildingItem>>(`/admin/rooms/buildings/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteBuilding: (id: string): Promise<ApiResponse<any>> =>
+    request<ApiResponse<any>>(`/admin/rooms/buildings/${id}`, {
+      method: 'DELETE',
+    }),
+
+  getRooms: (buildingId?: string): Promise<ApiResponse<AdminRoomItem[]>> =>
+    request<ApiResponse<AdminRoomItem[]>>('/admin/rooms', {
+      params: buildingId ? { buildingId } : undefined,
+    }),
+
+  createRoom: (data: { buildingId: string; name: string; roomNumber: string; floor?: number; capacity?: number; roomType?: string; isActive?: boolean }): Promise<ApiResponse<AdminRoomItem>> =>
+    request<ApiResponse<AdminRoomItem>>('/admin/rooms', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateRoom: (id: string, data: Partial<{ buildingId: string; name: string; roomNumber: string; floor: number; capacity: number; roomType: string; isActive: boolean }>): Promise<ApiResponse<AdminRoomItem>> =>
+    request<ApiResponse<AdminRoomItem>>(`/admin/rooms/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteRoom: (id: string): Promise<ApiResponse<any>> =>
+    request<ApiResponse<any>>(`/admin/rooms/${id}`, {
+      method: 'DELETE',
+    }),
+
+  getSemesters: (batchId?: string): Promise<ApiResponse<AdminSemesterItem[]>> =>
+    request<ApiResponse<AdminSemesterItem[]>>('/admin/departments/semesters', {
+      params: batchId ? { batchId } : undefined,
+    }),
+
+  getTimetables: (): Promise<ApiResponse<AdminTimetableItem[]>> => request('/admin/timetables'),
+  getTimetableTeachers: (): Promise<ApiResponse<Array<{ id: string; designation: string; user?: { firstName: string; lastName: string } }>>> => request('/admin/timetables/teachers'),
+  getTimetableSubjects: (): Promise<ApiResponse<Array<{ id: string; name: string; code: string; credits: number }>>> => request('/admin/timetables/subjects'),
+  createTimetable: (data: Omit<AdminTimetableItem, 'id' | 'batch' | 'semester' | 'subject' | 'faculty'>): Promise<ApiResponse<AdminTimetableItem>> => request('/admin/timetables', { method: 'POST', body: JSON.stringify(data) }),
+  updateTimetable: (id: string, data: Partial<Omit<AdminTimetableItem, 'id' | 'batch' | 'semester' | 'subject' | 'faculty'>>): Promise<ApiResponse<AdminTimetableItem>> => request(`/admin/timetables/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  deleteTimetable: (id: string): Promise<ApiResponse<{ id: string }>> => request(`/admin/timetables/${id}`, { method: 'DELETE' }),
+
+  createSemester: (data: { batchId: string; name: string; number: number }): Promise<ApiResponse<AdminSemesterItem>> =>
+    request<ApiResponse<AdminSemesterItem>>('/admin/departments/semesters', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateSemester: (id: string, data: Partial<{ batchId: string; name: string; number: number }>): Promise<ApiResponse<AdminSemesterItem>> =>
+    request<ApiResponse<AdminSemesterItem>>(`/admin/departments/semesters/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  deleteSemester: (id: string): Promise<ApiResponse<any>> =>
+    request<ApiResponse<any>>(`/admin/departments/semesters/${id}`, {
+      method: 'DELETE',
     }),
 };
 

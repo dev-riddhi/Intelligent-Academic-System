@@ -1,9 +1,7 @@
 import { Context } from "hono";
-import { eq, sum } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { FeePaymentModel, EmployeeModel } from "../../../models/index";
-import { db } from "../../../db/index";
-import { feePayments } from "../../../db/schema/index";
+import { FeePaymentModel } from "./fee-payment.model";
+import { EmployeeModel } from "./employee.model";
 
 export class AccountsController {
   static async getFees(c: Context<AppEnv>) {
@@ -71,24 +69,10 @@ export class AccountsController {
   }
 
   static async getLedgers(c: Context<AppEnv>) {
-    const [completedRes, pendingRes, refundedRes] = await Promise.all([
-      db
-        .select({ total: sum(feePayments.amount) })
-        .from(feePayments)
-        .where(eq(feePayments.status, "COMPLETED")),
-      db
-        .select({ total: sum(feePayments.amount) })
-        .from(feePayments)
-        .where(eq(feePayments.status, "PENDING")),
-      db
-        .select({ total: sum(feePayments.amount) })
-        .from(feePayments)
-        .where(eq(feePayments.status, "REFUNDED")),
-    ]);
-
-    const completed = completedRes[0]?.total ? Number(completedRes[0].total) : 0;
-    const pending = pendingRes[0]?.total ? Number(pendingRes[0].total) : 0;
-    const refunded = refundedRes[0]?.total ? Number(refundedRes[0].total) : 0;
+    const totals = await FeePaymentModel.sumByStatus();
+    const completed = totals.COMPLETED;
+    const pending = totals.PENDING;
+    const refunded = totals.REFUNDED;
     const netRevenue = completed - refunded;
 
     const fmt = (n: number) =>

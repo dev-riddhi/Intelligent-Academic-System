@@ -89,12 +89,14 @@ erDiagram
     departments ||--o{ programs : offers
     departments ||--o{ courses : contains
     departments ||--o{ subjects : manages
-    programs ||--o{ courses : belongs_to
     programs ||--o{ batches : enrolls
     programs ||--o{ curriculums : defines
     academic_years ||--o{ batches : aligns
     academic_years ||--o{ curriculums : schedules
     batches ||--o{ sections : contains
+    batches ||--o{ timetables : schedules
+    semesters ||--o{ timetables : schedules
+    employees ||--o{ timetables : teaches
 ```
 
 ### `departments`
@@ -116,7 +118,7 @@ Degrees offered by the university.
   * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
 
 ### `courses`
-Specific class offerings linked to a department/program.
+Catalog courses owned by a department, with optional batch and semester assignment.
 * **Fields**:
   * `id` (UUID, Primary Key)
   * `name` (VARCHAR, Index)
@@ -124,7 +126,8 @@ Specific class offerings linked to a department/program.
   * `credits` (INTEGER)
 * **Foreign Key Relations**:
   * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
-  * `program_id` ➔ `programs.id` (ON DELETE RESTRICT)
+  * `batch_id` ➔ `batches.id` (ON DELETE SET NULL, nullable)
+  * `semester_id` ➔ `semesters.id` (ON DELETE SET NULL, nullable)
 
 ### `subjects`
 Specific learning modules or topics in the syllabus.

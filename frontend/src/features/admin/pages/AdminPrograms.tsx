@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Loader2, Search, Pencil, Trash2, Layers } from 'lucide-react';
 import {
   Button,
   Badge,
@@ -15,7 +15,7 @@ import {
   TableEmptyState,
   Modal,
 } from '@/components/common';
-import { adminApi, type AdminProgramItem, type AdminDepartmentItem } from '../api';
+import { adminApi, type AdminProgramItem, type AdminDepartmentItem, type AdminBatchItem, type AdminAcademicYearItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
 const PAGE_SIZE = 10;
@@ -25,6 +25,13 @@ export default function AdminPrograms() {
   const [loading, setLoading] = useState(true);
   const [programs, setPrograms] = useState<AdminProgramItem[]>([]);
   const [departments, setDepartments] = useState<AdminDepartmentItem[]>([]);
+  const [batches, setBatches] = useState<AdminBatchItem[]>([]);
+  const [years, setYears] = useState<AdminAcademicYearItem[]>([]);
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+  const [batchProgramId, setBatchProgramId] = useState('');
+  const [batchYearId, setBatchYearId] = useState('');
+  const [batchName, setBatchName] = useState('');
+  const [isSavingBatch, setIsSavingBatch] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [deptFilter, setDeptFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -43,17 +50,31 @@ export default function AdminPrograms() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [progRes, deptRes] = await Promise.allSettled([
+      const [progRes, deptRes, batchRes, yearRes] = await Promise.allSettled([
         adminApi.getPrograms(),
         adminApi.getDepartments(),
+        adminApi.getBatches(),
+        adminApi.getYears(),
       ]);
       if (progRes.status === 'fulfilled' && progRes.value.data) {
         setPrograms(progRes.value.data);
+        if (progRes.value.data.length > 0 && !batchProgramId) {
+          setBatchProgramId(progRes.value.data[0].id);
+        }
       }
       if (deptRes.status === 'fulfilled' && deptRes.value.data) {
         setDepartments(deptRes.value.data);
         if (deptRes.value.data.length > 0 && !formData.departmentId) {
           setFormData((prev) => ({ ...prev, departmentId: deptRes.value.data[0].id }));
+        }
+      }
+      if (batchRes.status === 'fulfilled' && batchRes.value.data) {
+        setBatches(batchRes.value.data);
+      }
+      if (yearRes.status === 'fulfilled' && yearRes.value.data) {
+        setYears(yearRes.value.data);
+        if (yearRes.value.data.length > 0 && !batchYearId) {
+          setBatchYearId(yearRes.value.data[0].id);
         }
       }
     } catch (err) {
@@ -190,14 +211,24 @@ export default function AdminPrograms() {
         >
           Programs
         </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add Program
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <Button
+            variant="secondary"
+            size="md"
+            leftIcon={<Layers style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={() => setIsBatchModalOpen(true)}
+          >
+            Manage Batches
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={openCreateModal}
+          >
+            Add Program
+          </Button>
+        </div>
       </section>
 
       <section
@@ -450,6 +481,119 @@ export default function AdminPrograms() {
             />
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={isBatchModalOpen}
+        onClose={() => setIsBatchModalOpen(false)}
+        title="Program Batches"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!batchName.trim() || !batchProgramId || !batchYearId) return;
+              try {
+                setIsSavingBatch(true);
+                await adminApi.createBatch({
+                  name: batchName.trim(),
+                  programId: batchProgramId,
+                  academicYearId: batchYearId,
+                });
+                setBatchName('');
+                await fetchData();
+              } catch (err: any) {
+                await alertDialog({
+                  title: 'Batch Creation Failed',
+                  message: err.message || 'Could not create batch.',
+                  variant: 'danger',
+                });
+              } finally {
+                setIsSavingBatch(false);
+              }
+            }}
+            className="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-900/50"
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', boxSizing: 'border-box' }}
+          >
+            <div className="text-xs font-semibold text-zinc-900 dark:text-white">Create Batch for Program</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '12px' }}>
+              <select
+                required
+                value={batchProgramId}
+                onChange={(e) => setBatchProgramId(e.target.value)}
+                className="text-xs bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none"
+                style={{ height: '36px', padding: '6px 10px', boxSizing: 'border-box' }}
+              >
+                {programs.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.code})
+                  </option>
+                ))}
+              </select>
+              <select
+                required
+                value={batchYearId}
+                onChange={(e) => setBatchYearId(e.target.value)}
+                className="text-xs bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none"
+                style={{ height: '36px', padding: '6px 10px', boxSizing: 'border-box' }}
+              >
+                {years.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <input
+                type="text"
+                required
+                placeholder="Batch name (e.g. Batch 2026-2030)"
+                value={batchName}
+                onChange={(e) => setBatchName(e.target.value)}
+                className="text-xs text-zinc-900 dark:text-white bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-md outline-none"
+                style={{ flex: 1, minWidth: 0, height: '36px', padding: '8px 12px', boxSizing: 'border-box' }}
+              />
+              <Button type="submit" variant="primary" size="md" disabled={isSavingBatch}>
+                {isSavingBatch ? 'Creating...' : 'Add Batch'}
+              </Button>
+            </div>
+          </form>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="text-xs font-semibold text-zinc-900 dark:text-white">Existing Batches ({batches.length})</div>
+            {batches.length === 0 ? (
+              <div className="text-xs text-zinc-500">No batches created yet.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+                {batches.map((b) => (
+                  <div
+                    key={b.id}
+                    className="border border-zinc-200 dark:border-zinc-800 rounded-md"
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 12px', boxSizing: 'border-box' }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                      <div className="text-xs font-semibold text-zinc-900 dark:text-white truncate">{b.name}</div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {b.program?.name || 'Program'} • {b.academicYear?.name || 'Academic Year'}
+                      </div>
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        await adminApi.deleteBatch(b.id);
+                        await fetchData();
+                      }}
+                    >
+                      <Trash2 style={{ width: '14px', height: '14px' }} />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </Modal>
     </>
   );

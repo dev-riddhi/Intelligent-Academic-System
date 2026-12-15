@@ -12,3 +12,4 @@ export * from './PageHeader';
 export * from './MetricCard';
 export * from './StatusIndicator';
 export * from './ConfirmDialog';
+export * from './PortalShell';

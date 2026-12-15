@@ -1,19 +1,18 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { StudentModel } from "../../../models/index";
+import { StudentModel } from "./student.model";
 import { TimetableModel } from "./timetable.model";
-import { AcademicYearModel } from "../../admin/departments/models/index";
 
 export class StudentScheduleController {
   static async getSchedule(c: Context<AppEnv>) {
     const user = c.get("user");
     const [student, currentYear] = await Promise.all([
       StudentModel.findByUserId(user.id),
-      AcademicYearModel.findCurrent(),
+      TimetableModel.findCurrentAcademicYear(),
     ]);
 
     const activeEnrollment = student?.enrollments?.find(
-      (e) => e.status === "ACTIVE" && e.classId
+      (e) => e.status === "ACTIVE" && e.batchId
     );
 
     let weeklySchedule: Array<{
@@ -27,8 +26,8 @@ export class StudentScheduleController {
       }>;
     }> = [];
 
-    if (activeEnrollment?.classId) {
-      const slots = await TimetableModel.findByClassId(activeEnrollment.classId);
+    if (activeEnrollment?.batchId) {
+      const slots = await TimetableModel.findMany({ batchId: activeEnrollment.batchId });
       const grouped = new Map<
         string,
         Array<{
@@ -48,7 +47,9 @@ export class StudentScheduleController {
           course: s.subject
             ? `${s.subject.code} ${s.subject.name}`
             : "Scheduled Session",
-          instructor: s.faculty?.designation || "Assigned Faculty",
+          instructor: s.faculty?.user
+            ? `${s.faculty.user.firstName} ${s.faculty.user.lastName}`.trim()
+            : s.faculty?.designation || "Assigned Faculty",
           room: s.roomNumber || "TBA",
           type: s.subject?.subjectType || "LECTURE",
         });

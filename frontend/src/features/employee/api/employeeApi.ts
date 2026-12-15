@@ -18,19 +18,16 @@ export interface EmployeeOverviewData {
 
 export interface TeacherSectionItem {
   id: string;
-  classId?: string;
+  batchId?: string;
+  semesterId?: string;
+  batch?: { id?: string; name: string };
+  semester?: { id?: string; name: string; number: number };
   subjectId?: string;
   subject?: {
     id?: string;
     name: string;
     code: string;
     credits: number;
-  };
-  class?: {
-    id?: string;
-    name: string;
-    semester: number;
-    section: string;
   };
   academicYear?: {
     name: string;
@@ -168,10 +165,12 @@ export const employeeApi = {
   getTeacherSections: (): Promise<ApiResponse<TeacherSectionItem[]>> =>
     request<ApiResponse<TeacherSectionItem[]>>('/employee/teacher/sections'),
 
-  getTeacherAttendance: (params?: { classId?: string; subjectId?: string; date?: string }): Promise<ApiResponse<TeacherAttendanceRecord[]>> =>
+  getTeacherTimetable: (): Promise<ApiResponse<Array<{ id: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null; batch?: { name: string }; semester?: { name: string }; subject?: { name: string; code: string }; faculty?: { user?: { firstName: string; lastName: string } } }>>> => request('/employee/teacher/timetable'),
+
+  getTeacherAttendance: (params?: { batchId?: string; semesterId?: string; subjectId?: string; date?: string }): Promise<ApiResponse<TeacherAttendanceRecord[]>> =>
     request<ApiResponse<TeacherAttendanceRecord[]>>('/employee/teacher/attendance', { params }),
 
-  recordTeacherAttendance: (data: { studentId: string; classId: string; subjectId: string; date: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'; remarks?: string }): Promise<ApiResponse<any>> =>
+  recordTeacherAttendance: (data: { studentId: string; batchId: string; semesterId: string; subjectId: string; date: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'; remarks?: string }): Promise<ApiResponse<any>> =>
     request<ApiResponse<any>>('/employee/teacher/attendance', {
       method: 'POST',
       body: JSON.stringify(data),

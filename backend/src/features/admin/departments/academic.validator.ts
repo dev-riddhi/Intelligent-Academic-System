@@ -20,7 +20,8 @@ export const updateProgramSchema = createProgramSchema.partial();
 
 export const createCourseSchema = z.object({
   departmentId: z.string().uuid(),
-  programId: z.string().uuid(),
+  batchId: z.string().uuid().optional().nullable(),
+  semesterId: z.string().uuid().optional().nullable(),
   name: z.string().min(1).max(100),
   code: z.string().min(1).max(20),
   credits: z.number().int().default(3),
@@ -38,9 +39,12 @@ export const createAcademicYearSchema = z.object({
 export const updateAcademicYearSchema = createAcademicYearSchema.partial();
 
 export const createSemesterSchema = z.object({
+  batchId: z.string().uuid(),
   name: z.string().min(1).max(50),
   number: z.number().int().positive(),
 });
+
+export const updateSemesterSchema = createSemesterSchema.partial();
 
 export const createBatchSchema = z.object({
   name: z.string().min(1).max(100),
@@ -48,10 +52,4 @@ export const createBatchSchema = z.object({
   academicYearId: z.string().uuid(),
 });
 
-export const createClassSchema = z.object({
-  programId: z.string().uuid(),
-  academicYearId: z.string().uuid(),
-  name: z.string().min(1).max(50),
-  semester: z.number().int().positive(),
-  section: z.string().min(1).max(10),
-});
+export const updateBatchSchema = createBatchSchema.partial();

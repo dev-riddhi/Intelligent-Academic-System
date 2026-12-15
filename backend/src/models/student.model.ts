@@ -14,7 +14,8 @@ export class StudentModel {
         enrollments: {
           with: {
             program: true,
-            class: true,
+            batch: true,
+            academicYear: true,
           },
         },
         guardians: true,
@@ -31,7 +32,8 @@ export class StudentModel {
         enrollments: {
           with: {
             program: true,
-            class: true,
+            batch: true,
+            academicYear: true,
           },
         },
       },
@@ -69,7 +71,8 @@ export class StudentModel {
         enrollments: {
           with: {
             program: true,
-            class: true,
+            batch: true,
+            academicYear: true,
           },
         },
       },

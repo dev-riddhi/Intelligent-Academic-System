@@ -8,6 +8,7 @@ import {
   Briefcase,
   Search,
   CheckCircle2,
+  Shield,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -30,6 +31,8 @@ import {
   adminApi,
   type AdminUserItem,
   type AdminDepartmentItem,
+  type AdminRoleItem,
+  type AdminPermissionItem,
 } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
@@ -42,6 +45,7 @@ interface FormattedUser {
   department: string;
   code: string;
   status: 'Active' | 'Suspended';
+  assignedRoles?: AdminRoleItem[];
 }
 
 const PAGE_SIZE = 10;
@@ -51,6 +55,14 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<FormattedUser[]>([]);
   const [departments, setDepartments] = useState<AdminDepartmentItem[]>([]);
+  const [roles, setRoles] = useState<AdminRoleItem[]>([]);
+  const [permissions, setPermissions] = useState<AdminPermissionItem[]>([]);
+  const [selectedRoleIds, setSelectedRoleIds] = useState<string[]>([]);
+  const [isRolesModalOpen, setIsRolesModalOpen] = useState(false);
+  const [newRoleName, setNewRoleName] = useState('');
+  const [newRoleDesc, setNewRoleDesc] = useState('');
+  const [newRolePermIds, setNewRolePermIds] = useState<string[]>([]);
+  const [isSavingRole, setIsSavingRole] = useState(false);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
@@ -87,16 +99,24 @@ export default function AdminUsers() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const [usersRes, deptsRes] = await Promise.allSettled([
+      const [usersRes, deptsRes, rolesRes, permsRes] = await Promise.allSettled([
         adminApi.getUsers({
           role: roleFilter === 'All' ? undefined : roleFilter.toLowerCase(),
           q: search.trim() || undefined,
         }),
         adminApi.getDepartments(),
+        adminApi.getRoles(),
+        adminApi.getPermissions(),
       ]);
 
       if (deptsRes.status === 'fulfilled' && deptsRes.value.data) {
         setDepartments(deptsRes.value.data);
+      }
+      if (rolesRes.status === 'fulfilled' && rolesRes.value.data) {
+        setRoles(rolesRes.value.data);
+      }
+      if (permsRes.status === 'fulfilled' && permsRes.value.data) {
+        setPermissions(permsRes.value.data);
       }
 
       if (usersRes.status === 'fulfilled' && usersRes.value.data) {
@@ -130,6 +150,7 @@ export default function AdminUsers() {
             department: departmentStr,
             code: u.employeeCode || u.studentCode || u.rollNumber || '—',
             status: u.isActive !== false ? 'Active' : 'Suspended',
+            assignedRoles: u.assignedRoles || [],
           };
         });
         setUsers(formatted);
@@ -269,6 +290,7 @@ export default function AdminUsers() {
             designation: formData.designation.trim() || undefined,
             employmentType: formData.employmentType,
             roleType: formData.roleType,
+            roleIds: selectedRoleIds,
           });
         } else {
           await adminApi.updateStudent(editingUser.id, {
@@ -297,6 +319,7 @@ export default function AdminUsers() {
           employmentType: formData.employmentType,
           roleType: formData.roleType,
           isFaculty: formData.roleType === 'TEACHER',
+          roleIds: selectedRoleIds,
         });
         setToastMessage(`Registered ${formData.firstName} ${formData.lastName}`);
       } else {
@@ -373,14 +396,27 @@ export default function AdminUsers() {
         <h1 className="text-slate-900 dark:text-white font-bold tracking-tight" style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}>
           Users
         </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add User
-        </Button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          <Button
+            variant="secondary"
+            size="md"
+            leftIcon={<Shield style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={() => setIsRolesModalOpen(true)}
+          >
+            Manage Roles
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={() => {
+              setSelectedRoleIds([]);
+              openCreateModal();
+            }}
+          >
+            Add User
+          </Button>
+        </div>
       </section>
 
       <section style={{ width: '100%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', boxSizing: 'border-box' }}>
@@ -691,6 +727,44 @@ export default function AdminUsers() {
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
+                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">
+                    Assigned Roles (Multiple allowed)
+                  </label>
+                  <div
+                    className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md"
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '10px 12px', minWidth: 0, boxSizing: 'border-box' }}
+                  >
+                    {roles.length === 0 ? (
+                      <span className="text-xs text-zinc-400">No custom roles created yet. Use "Manage Roles" to create one.</span>
+                    ) : (
+                      roles.map((r) => {
+                        const checked = selectedRoleIds.includes(r.id);
+                        return (
+                          <label
+                            key={r.id}
+                            className="text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer select-none"
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 8px', borderRadius: '4px', border: '1px solid rgba(161,161,170,0.25)' }}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedRoleIds((prev) => [...prev, r.id]);
+                                } else {
+                                  setSelectedRoleIds((prev) => prev.filter((id) => id !== r.id));
+                                }
+                              }}
+                            />
+                            <span>{r.name}</span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
                   <label className="text-xs font-semibold text-zinc-900 dark:text-white">Designation</label>
                   <input
                     type="text"
@@ -823,6 +897,135 @@ export default function AdminUsers() {
             )}
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={isRolesModalOpen}
+        onClose={() => setIsRolesModalOpen(false)}
+        title="Roles & Permissions"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!newRoleName.trim()) return;
+              try {
+                setIsSavingRole(true);
+                await adminApi.createRole({
+                  name: newRoleName.trim(),
+                  description: newRoleDesc.trim() || undefined,
+                  permissionIds: newRolePermIds,
+                });
+                setNewRoleName('');
+                setNewRoleDesc('');
+                setNewRolePermIds([]);
+                await fetchUsers();
+              } catch (err: any) {
+                await alertDialog({
+                  title: 'Role Creation Failed',
+                  message: err.message || 'Could not create role.',
+                  variant: 'danger',
+                });
+              } finally {
+                setIsSavingRole(false);
+              }
+            }}
+            className="border border-zinc-200 dark:border-zinc-800 rounded-md bg-zinc-50/50 dark:bg-zinc-900/50"
+            style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px', boxSizing: 'border-box' }}
+          >
+            <div className="text-xs font-semibold text-zinc-900 dark:text-white">Create New Role</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <input
+                type="text"
+                required
+                placeholder="Role name (e.g. Exam Coordinator)"
+                value={newRoleName}
+                onChange={(e) => setNewRoleName(e.target.value)}
+                className="text-xs text-zinc-900 dark:text-white bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-md outline-none"
+                style={{ height: '36px', padding: '8px 12px', boxSizing: 'border-box' }}
+              />
+              <input
+                type="text"
+                placeholder="Description (optional)"
+                value={newRoleDesc}
+                onChange={(e) => setNewRoleDesc(e.target.value)}
+                className="text-xs text-zinc-900 dark:text-white bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-md outline-none"
+                style={{ height: '36px', padding: '8px 12px', boxSizing: 'border-box' }}
+              />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <span className="text-[11px] font-medium text-zinc-500">Permissions</span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '140px', overflowY: 'auto' }}>
+                {permissions.map((p) => {
+                  const checked = newRolePermIds.includes(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className="text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer select-none"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 8px', borderRadius: '4px', border: '1px solid rgba(161,161,170,0.25)' }}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setNewRolePermIds((prev) => [...prev, p.id]);
+                          } else {
+                            setNewRolePermIds((prev) => prev.filter((id) => id !== p.id));
+                          }
+                        }}
+                      />
+                      <span>{p.name}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <Button type="submit" variant="primary" size="sm" disabled={isSavingRole}>
+                {isSavingRole ? 'Creating...' : 'Create Role'}
+              </Button>
+            </div>
+          </form>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <div className="text-xs font-semibold text-zinc-900 dark:text-white">Existing Roles ({roles.length})</div>
+            {roles.length === 0 ? (
+              <div className="text-xs text-zinc-500">No roles defined yet.</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '220px', overflowY: 'auto' }}>
+                {roles.map((r) => (
+                  <div
+                    key={r.id}
+                    className="border border-zinc-200 dark:border-zinc-800 rounded-md"
+                    style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 12px', boxSizing: 'border-box' }}
+                  >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                      <div className="text-xs font-semibold text-zinc-900 dark:text-white truncate">{r.name}</div>
+                      <div className="text-[11px] text-zinc-500 truncate">
+                        {r.permissions && r.permissions.length > 0
+                          ? r.permissions.map((p) => p.name).join(', ')
+                          : 'No permissions'}
+                      </div>
+                    </div>
+                    {!r.isSystem && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => {
+                          await adminApi.deleteRole(r.id);
+                          await fetchUsers();
+                        }}
+                      >
+                        <Trash2 style={{ width: '14px', height: '14px' }} />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       </Modal>
     </>
   );
