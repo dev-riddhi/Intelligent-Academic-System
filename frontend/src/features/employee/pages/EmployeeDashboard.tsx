@@ -26,6 +26,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type EmployeeOverviewData } from '@/api';
 
@@ -37,7 +38,7 @@ export default function EmployeeDashboard() {
   const [sections, setSections] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [fees, setFees] = useState<any[]>([]);
-  const [, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     setIsLoading(true);
@@ -67,18 +68,7 @@ export default function EmployeeDashboard() {
   const stats = dashboard?.quickStats;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Dashboard"
         badge={employeeType.toUpperCase()}
@@ -114,41 +104,43 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Course</TableHead>
-                      <TableHead>Section</TableHead>
-                      <TableHead>Credits</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '240px', padding: '12px 16px' }}>Course</TableHead>
+                      <TableHead style={{ minWidth: '160px', padding: '12px 12px' }}>Section</TableHead>
+                      <TableHead style={{ width: '120px', padding: '12px 12px' }}>Credits</TableHead>
+                      <TableHead align="right" style={{ width: '130px', padding: '12px 16px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sections.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4}>
-                          <TableEmptyState title="No assigned sections" description="No teaching sections assigned." />
-                        </TableCell>
-                      </TableRow>
+                    {isLoading ? (
+                      <TableLoadingState colSpan={4} message="Loading assigned sections..." />
+                    ) : sections.length === 0 ? (
+                      <TableEmptyState colSpan={4} title="No assigned sections" description="No teaching sections assigned." />
                     ) : (
                       sections.map((s) => (
                         <TableRow key={s.id}>
-                          <TableCell>
-                            <span className="font-bold text-xs text-zinc-900 dark:text-white block font-mono">
-                              {s.subject?.code || '—'}
-                            </span>
-                            <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate">
-                              {s.subject?.name || '—'}
-                            </span>
+                          <TableCell style={{ width: '240px', padding: '12px 16px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="font-bold text-xs text-zinc-900 dark:text-white block font-mono truncate">
+                                {s.subject?.code || '—'}
+                              </span>
+                              <span className="text-xs text-zinc-600 dark:text-zinc-400 block truncate">
+                                {s.subject?.name || '—'}
+                              </span>
+                            </div>
                           </TableCell>
-                          <TableCell>
-                            <span className="text-xs text-zinc-800 dark:text-zinc-200">
-                              {s.class?.name || s.id.slice(0, 6)}
-                            </span>
+                          <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="text-xs text-zinc-800 dark:text-zinc-200 block truncate">
+                                {s.class?.name || s.id.slice(0, 6)}
+                              </span>
+                            </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                             <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
                               {s.subject?.credits != null ? `${s.subject.credits} Credits` : '—'}
                             </span>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '130px', padding: '12px 16px' }}>
                             <Badge variant={s.isPrimary ? 'success' : 'neutral'} size="sm">
                               {s.isPrimary ? 'Primary' : 'Co-Instructor'}
                             </Badge>
@@ -192,34 +184,36 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Ticket</TableHead>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Priority</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '160px', padding: '12px 16px' }}>Ticket</TableHead>
+                      <TableHead style={{ minWidth: '220px', padding: '12px 12px' }}>Title</TableHead>
+                      <TableHead style={{ width: '130px', padding: '12px 12px' }}>Priority</TableHead>
+                      <TableHead align="right" style={{ width: '140px', padding: '12px 16px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {tickets.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4}>
-                          <TableEmptyState title="No active tickets" description="No IT support incidents reported." />
-                        </TableCell>
-                      </TableRow>
+                    {isLoading ? (
+                      <TableLoadingState colSpan={4} message="Loading IT tickets..." />
+                    ) : tickets.length === 0 ? (
+                      <TableEmptyState colSpan={4} title="No active tickets" description="No IT support incidents reported." />
                     ) : (
                       tickets.slice(0, 5).map((t) => (
                         <TableRow key={t.id}>
-                          <TableCell>
-                            <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white">{t.id}</span>
+                          <TableCell style={{ width: '160px', padding: '12px 16px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white truncate block">{t.id}</span>
+                            </div>
                           </TableCell>
-                          <TableCell>
-                            <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">{t.title}</span>
+                          <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">{t.title}</span>
+                            </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '130px', padding: '12px 12px' }}>
                             <Badge variant={t.priority === 'CRITICAL' ? 'failure' : 'warning'} size="sm">
                               {t.priority}
                             </Badge>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '140px', padding: '12px 16px' }}>
                             <Badge variant="neutral" size="sm">
                               {t.status}
                             </Badge>
@@ -263,36 +257,38 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Transaction</TableHead>
-                      <TableHead>Student</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '180px', padding: '12px 16px' }}>Transaction</TableHead>
+                      <TableHead style={{ minWidth: '200px', padding: '12px 12px' }}>Student</TableHead>
+                      <TableHead style={{ width: '140px', padding: '12px 12px' }}>Amount</TableHead>
+                      <TableHead align="right" style={{ width: '130px', padding: '12px 16px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {fees.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4}>
-                          <TableEmptyState title="No transactions" description="No accounts receivables recorded." />
-                        </TableCell>
-                      </TableRow>
+                    {isLoading ? (
+                      <TableLoadingState colSpan={4} message="Loading tuition invoices..." />
+                    ) : fees.length === 0 ? (
+                      <TableEmptyState colSpan={4} title="No transactions" description="No accounts receivables recorded." />
                     ) : (
                       fees.slice(0, 5).map((f) => (
                         <TableRow key={f.id}>
-                          <TableCell>
-                            <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block">{f.transactionId}</span>
+                          <TableCell style={{ width: '180px', padding: '12px 16px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block truncate">{f.transactionId}</span>
+                            </div>
                           </TableCell>
-                          <TableCell>
-                            <span className="text-xs font-semibold text-zinc-900 dark:text-white">
-                              {f.student ? `${f.student.firstName} ${f.student.lastName}` : '—'}
-                            </span>
+                          <TableCell style={{ minWidth: '200px', padding: '12px 12px' }}>
+                            <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                              <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
+                                {f.student ? `${f.student.firstName} ${f.student.lastName}` : '—'}
+                              </span>
+                            </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-bold">
                               ${parseFloat(f.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                             </span>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '130px', padding: '12px 16px' }}>
                             <Badge variant={f.status === 'COMPLETED' ? 'success' : 'warning'} size="sm" hasDot>
                               {f.status}
                             </Badge>
@@ -313,14 +309,23 @@ export default function EmployeeDashboard() {
         <Card>
           <CardHeader title="Campus Notices" actions={<Badge variant="neutral">Bulletins</Badge>} />
           <CardContent>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
               {dashboard.announcements.map((a) => (
                 <div
                   key={a.id}
-                  className="rounded border border-zinc-200 dark:border-white/10 p-3 bg-zinc-50 dark:bg-white/5 flex flex-col gap-1"
+                  className="rounded border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5"
+                  style={{
+                    width: '100%',
+                    minWidth: 0,
+                    padding: '12px 14px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
+                    boxSizing: 'border-box',
+                  }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="text-xs font-bold text-zinc-900 dark:text-white">{a.title}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    <span className="text-xs font-bold text-zinc-900 dark:text-white truncate">{a.title}</span>
                     <Badge variant={a.priority === 'HIGH' ? 'warning' : 'neutral'} size="sm">
                       {a.priority}
                     </Badge>
@@ -333,6 +338,6 @@ export default function EmployeeDashboard() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </>
   );
 }

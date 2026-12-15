@@ -1,5 +1,50 @@
 import { request, tokenStorage, type ApiResponse } from '@/api/client';
 
+export type UserRole = 'admin' | 'employee' | 'student';
+
+export type EmployeeType =
+  | 'vc'
+  | 'pro_vc'
+  | 'registrar'
+  | 'coe'
+  | 'dean'
+  | 'hod'
+  | 'program_coordinator'
+  | 'teacher'
+  | 'ta_lab_instructor'
+  | 'external_examiner'
+  | 'accounts'
+  | 'it'
+  | 'librarian'
+  | 'staff';
+
+export const EMPLOYEE_TYPES: readonly EmployeeType[] = [
+  'vc',
+  'pro_vc',
+  'registrar',
+  'coe',
+  'dean',
+  'hod',
+  'program_coordinator',
+  'teacher',
+  'ta_lab_instructor',
+  'external_examiner',
+  'accounts',
+  'it',
+  'librarian',
+  'staff',
+] as const;
+
+export interface RoleScopeAssignment {
+  roleName: string;
+  schoolId?: string | null;
+  facultyId?: string | null;
+  departmentId?: string | null;
+  programId?: string | null;
+  batchId?: string | null;
+  academicYearId?: string | null;
+}
+
 export interface EmployeeUser {
   id: string;
   userName?: string;
@@ -7,12 +52,16 @@ export interface EmployeeUser {
   firstName?: string;
   lastName?: string;
   name?: string;
-  role?: 'admin' | 'employee' | 'student';
-  employeeType?: 'teacher' | 'it' | 'accounts' | 'staff';
+  role?: UserRole;
+  roleType?: string | null;
+  employeeType?: EmployeeType;
   designation?: string | null;
   isFaculty?: boolean;
   department?: string | null;
   departmentId?: string | null;
+  permissions?: string[];
+  scopes?: RoleScopeAssignment[];
+  role_assignments?: RoleScopeAssignment[];
 }
 
 export interface AuthTokens {
@@ -28,8 +77,8 @@ export interface LoginResponseData {
 export interface LoginCredentials {
   email: string;
   password: string;
-  role?: 'admin' | 'employee' | 'student';
-  employeeType?: 'teacher' | 'it' | 'accounts' | 'staff';
+  role?: UserRole;
+  employeeType?: EmployeeType;
 }
 
 export const authApi = {
@@ -69,6 +118,14 @@ export const authApi = {
 
   me: (): Promise<ApiResponse<EmployeeUser>> =>
     request<ApiResponse<EmployeeUser>>('/auth/me'),
+
+  mePermissions: (): Promise<
+    ApiResponse<{
+      permissions?: string[];
+      scopes?: RoleScopeAssignment[];
+      role_assignments?: RoleScopeAssignment[];
+    }>
+  > => request('/me/permissions'),
 };
 
 export default authApi;

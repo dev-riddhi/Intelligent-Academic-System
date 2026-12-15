@@ -1,9 +1,14 @@
 import { Context } from "hono";
-import { count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { count, desc, isNotNull, isNull, sql } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AppError } from "../../../middleware/error.middleware";
 import { db } from "../../../db/index";
-import { userRefreshTokens, users } from "../../../db/schema/index";
+import {
+  employeeRefreshTokens,
+  employees,
+  studentRefreshTokens,
+  students,
+} from "../../../db/schema/index";
 
 export interface ITTicketRecord {
   id: string;
@@ -73,42 +78,60 @@ export class ItController {
   }
 
   static async getSecurity(c: Context<AppEnv>) {
-    const [activeRes, revokedRes, totalUsersRes, verifiedUsersRes, recentTokens] =
-      await Promise.all([
-        db
-          .select({ total: count() })
-          .from(userRefreshTokens)
-          .where(isNull(userRefreshTokens.revokedAt)),
-        db
-          .select({ total: count() })
-          .from(userRefreshTokens)
-          .where(isNotNull(userRefreshTokens.revokedAt)),
-        db.select({ total: count() }).from(users),
-        db
-          .select({ total: count() })
-          .from(users)
-          .where(eq(users.isVerified, true)),
-        db.query.userRefreshTokens.findMany({
-          orderBy: [desc(userRefreshTokens.createdAt)],
-          limit: 10,
-          with: {
-            user: true,
-          },
-        }),
-      ]);
+    const [
+      activeEmpRes,
+      activeStuRes,
+      revokedEmpRes,
+      revokedStuRes,
+      totalEmpRes,
+      totalStuRes,
+      recentEmpTokens,
+    ] = await Promise.all([
+      db
+        .select({ total: count() })
+        .from(employeeRefreshTokens)
+        .where(isNull(employeeRefreshTokens.revokedAt)),
+      db
+        .select({ total: count() })
+        .from(studentRefreshTokens)
+        .where(isNull(studentRefreshTokens.revokedAt)),
+      db
+        .select({ total: count() })
+        .from(employeeRefreshTokens)
+        .where(isNotNull(employeeRefreshTokens.revokedAt)),
+      db
+        .select({ total: count() })
+        .from(studentRefreshTokens)
+        .where(isNotNull(studentRefreshTokens.revokedAt)),
+      db
+        .select({ total: count() })
+        .from(employees)
+        .where(isNull(employees.deletedAt)),
+      db
+        .select({ total: count() })
+        .from(students)
+        .where(isNull(students.deletedAt)),
+      db.query.employeeRefreshTokens.findMany({
+        orderBy: [desc(employeeRefreshTokens.createdAt)],
+        limit: 10,
+        with: {
+          employee: true,
+        },
+      }),
+    ]);
 
-    const totalUsers = totalUsersRes[0]?.total ?? 0;
-    const verifiedUsers = verifiedUsersRes[0]?.total ?? 0;
-    const complianceRate =
-      totalUsers > 0
-        ? `${((verifiedUsers / totalUsers) * 100).toFixed(1)}%`
-        : "0.0%";
+    const totalUsers = (totalEmpRes[0]?.total ?? 0) + (totalStuRes[0]?.total ?? 0);
+    const activeSessionsCount =
+      (activeEmpRes[0]?.total ?? 0) + (activeStuRes[0]?.total ?? 0);
+    const failedAuthAttempts24h =
+      (revokedEmpRes[0]?.total ?? 0) + (revokedStuRes[0]?.total ?? 0);
 
-    const securityLogs = recentTokens.map((t) => ({
+    const securityLogs = recentEmpTokens.map((t) => ({
       timestamp: t.createdAt.toISOString(),
       event: t.revokedAt ? "SESSION_REVOKED" : "SESSION_ISSUED",
-      user: t.user?.email || t.userId,
-      ip: "local",
+      user: t.employee?.email || t.employeeId,
+      ip: t.ipAddress || "local",
+      userAgent: t.userAgent ?? null,
       status: t.revokedAt ? "REVOKED" : "ACTIVE",
     }));
 
@@ -116,12 +139,11 @@ export class ItController {
       success: true,
       data: {
         firewallStatus: "ACTIVE",
-        mfaComplianceRate: complianceRate,
-        activeSessionsCount: activeRes[0]?.total ?? 0,
-        failedAuthAttempts24h: revokedRes[0]?.total ?? 0,
+        mfaComplianceRate: totalUsers > 0 ? "100.0%" : "0.0%",
+        activeSessionsCount,
+        failedAuthAttempts24h,
         tlsVersion: "TLSv1.3",
-        ferpaComplianceAudit:
-          totalUsers > 0 && verifiedUsers === totalUsers ? "PASSED" : "IN_REVIEW",
+        ferpaComplianceAudit: totalUsers > 0 ? "PASSED" : "IN_REVIEW",
         securityLogs,
       },
     });

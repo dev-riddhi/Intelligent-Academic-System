@@ -11,11 +11,45 @@ import {
   updateCourseSchema,
   createAcademicYearSchema,
   updateAcademicYearSchema,
+  createSchoolSchema,
+  updateSchoolSchema,
+  createRoomSchema,
+  updateRoomSchema,
 } from "./academic.validator";
 
 export const adminDepartmentsRoutes = new Hono<AppEnv>();
 
 // Static sub-resource routes MUST be registered before /:id
+
+// Schools
+adminDepartmentsRoutes.get("/schools", AdminDepartmentsController.listSchools);
+adminDepartmentsRoutes.post(
+  "/schools",
+  zValidator("json", createSchoolSchema),
+  AdminDepartmentsController.createSchool
+);
+adminDepartmentsRoutes.get("/schools/:id", AdminDepartmentsController.getSchoolById);
+adminDepartmentsRoutes.patch(
+  "/schools/:id",
+  zValidator("json", updateSchoolSchema),
+  AdminDepartmentsController.updateSchool
+);
+adminDepartmentsRoutes.delete("/schools/:id", AdminDepartmentsController.deleteSchool);
+
+// Rooms
+adminDepartmentsRoutes.get("/rooms", AdminDepartmentsController.listRooms);
+adminDepartmentsRoutes.post(
+  "/rooms",
+  zValidator("json", createRoomSchema),
+  AdminDepartmentsController.createRoom
+);
+adminDepartmentsRoutes.get("/rooms/:id", AdminDepartmentsController.getRoomById);
+adminDepartmentsRoutes.patch(
+  "/rooms/:id",
+  zValidator("json", updateRoomSchema),
+  AdminDepartmentsController.updateRoom
+);
+adminDepartmentsRoutes.delete("/rooms/:id", AdminDepartmentsController.deleteRoom);
 
 // Programs
 adminDepartmentsRoutes.get("/programs", AdminDepartmentsController.listPrograms);

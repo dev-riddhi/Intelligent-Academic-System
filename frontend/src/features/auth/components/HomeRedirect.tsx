@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../provider/authContext';
+import { useAuth, getEmployeeHomePath } from '../provider/authContext';
 import { tokenStorage } from '@/api/client';
 
 export function HomeRedirect() {
@@ -31,7 +31,7 @@ export function HomeRedirect() {
   }
 
   if (user.role === 'employee') {
-    return <Navigate to="/employee/dashboard" replace />;
+    return <Navigate to={getEmployeeHomePath(user.employeeType)} replace />;
   }
 
   return <Navigate to="/admin/dashboard" replace />;

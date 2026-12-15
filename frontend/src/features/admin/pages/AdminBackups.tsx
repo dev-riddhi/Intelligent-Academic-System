@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { RefreshCw, Loader2, Search } from 'lucide-react';
+import { RefreshCw, Loader2 } from 'lucide-react';
 import {
+  PageHeader,
   Button,
   Badge,
   Card,
@@ -13,6 +14,10 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
+  SearchInput,
+  Select,
+  Pagination,
 } from '@/components/common';
 import { adminApi, type AdminBackupItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -96,47 +101,33 @@ export default function AdminBackups() {
     return filteredBackups.slice(start, start + PAGE_SIZE);
   }, [filteredBackups, currentPage]);
 
-  const startIndex = filteredBackups.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(currentPage * PAGE_SIZE, filteredBackups.length);
+  const statusFilterOptions = [
+    { value: 'All', label: 'All Statuses' },
+    { value: 'VERIFIED', label: 'Verified' },
+  ];
 
   return (
     <>
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1
-          className="text-slate-900 dark:text-white font-bold tracking-tight"
-          style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}
-        >
-          Backups
-        </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={
-            creating ? (
-              <Loader2 style={{ width: '14px', height: '14px', flexShrink: 0 }} className="animate-spin" />
-            ) : (
-              <RefreshCw style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-            )
-          }
-          onClick={handleCreateSnapshot}
-          disabled={creating}
-        >
-          {creating ? 'Creating...' : 'Create Snapshot'}
-        </Button>
-      </section>
+      <PageHeader
+        title="Backups"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={
+              creating ? (
+                <Loader2 style={{ width: '14px', height: '14px', flexShrink: 0 }} className="animate-spin" />
+              ) : (
+                <RefreshCw style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+              )
+            }
+            onClick={handleCreateSnapshot}
+            disabled={creating}
+          >
+            {creating ? 'Creating...' : 'Create Snapshot'}
+          </Button>
+        }
+      />
 
       <section
         style={{
@@ -149,43 +140,21 @@ export default function AdminBackups() {
           boxSizing: 'border-box',
         }}
       >
-        <div
-          className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus-within:border-black dark:focus-within:border-white transition-colors"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            width: '100%',
-            maxWidth: '320px',
-            minWidth: 0,
-            height: '36px',
-            padding: '8px 14px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Search
-            className="text-zinc-400 pointer-events-none"
-            style={{ width: '14px', height: '14px', flexShrink: 0 }}
-          />
-          <input
-            type="text"
+        <div style={{ width: '100%', maxWidth: '320px', minWidth: 0, boxSizing: 'border-box' }}>
+          <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={() => setSearchTerm('')}
             placeholder="Search snapshot ID or type..."
-            className="text-xs text-zinc-900 dark:text-white placeholder-zinc-400 bg-transparent outline-none"
-            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
           />
         </div>
 
-        <select
+        <Select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded outline-none cursor-pointer"
-          style={{ height: '36px', padding: '6px 12px', minWidth: '140px', boxSizing: 'border-box' }}
-        >
-          <option value="All">All Statuses</option>
-          <option value="VERIFIED">Verified</option>
-        </select>
+          onChange={setStatusFilter}
+          options={statusFilterOptions}
+          style={{ minWidth: '150px' }}
+        />
       </section>
 
       <Card>
@@ -203,42 +172,29 @@ export default function AdminBackups() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '32px 0',
-                          gap: '8px',
-                          boxSizing: 'border-box',
-                        }}
-                        className="text-zinc-500 text-xs"
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading snapshots...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading snapshots..." />
                 ) : paginatedBackups.length === 0 ? (
                   <TableEmptyState title="No backup snapshots found" colSpan={5} />
                 ) : (
                   paginatedBackups.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white truncate block">
-                          {s.id}
-                        </span>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white truncate block">
+                            {s.id}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400 truncate block">
-                          {s.timestamp || s.createdAt
-                            ? new Date(s.timestamp || s.createdAt!).toLocaleString()
-                            : '—'}
-                        </span>
+                      <TableCell style={{ width: '200px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400 truncate block">
+                            {s.timestamp || s.createdAt
+                              ? new Date(s.timestamp || s.createdAt!).toLocaleString()
+                              : '—'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
                           {s.sizeMb
                             ? `${s.sizeMb.toFixed(1)} MB`
@@ -247,12 +203,14 @@ export default function AdminBackups() {
                               : '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
-                          {s.type ? s.type.replace(/_/g, ' ') : 'Database Snapshot'}
-                        </span>
+                      <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
+                            {s.type ? s.type.replace(/_/g, ' ') : 'Database Snapshot'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <Badge
                           variant={s.status.toUpperCase() === 'VERIFIED' ? 'success' : 'neutral'}
                           size="sm"
@@ -270,43 +228,13 @@ export default function AdminBackups() {
         </CardContent>
       </Card>
 
-      <section
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Showing {startIndex}–{endIndex} of {filteredBackups.length}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box' }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </Button>
-          <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400" style={{ padding: '0 8px' }}>
-            {currentPage} / {totalPages}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage >= totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </Button>
-        </div>
-      </section>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredBackups.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
     </>
   );
 }

@@ -16,3 +16,7 @@ export const timestamps = {
     .notNull()
     .$onUpdate(() => new Date()),
 };
+
+export const softDelete = {
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+};

@@ -15,6 +15,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type AccountsPayrollItem } from '../api';
 
@@ -41,18 +42,7 @@ export default function AccountsPayroll() {
   const totalBeneficiaries = payroll.reduce((sum, item) => sum + (item.beneficiariesCount || 0), 0);
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Payroll"
         badge={isLoading ? 'Loading...' : `${payroll.length} Cycles`}
@@ -106,7 +96,7 @@ export default function AccountsPayroll() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="720px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '180px', padding: '12px 16px' }}>Pay Period</TableHead>
@@ -118,29 +108,31 @@ export default function AccountsPayroll() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading payroll cycles...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading payroll cycles..." />
                 ) : payroll.length === 0 ? (
                   <TableEmptyState title="No payroll records" description="No disbursement cycles recorded." colSpan={5} />
                 ) : (
                   payroll.map((p, idx) => (
                     <TableRow key={idx}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white block">{p.payPeriod}</span>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white block truncate">{p.payPeriod}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-700 dark:text-zinc-300 font-mono">{p.disbursementDate}</span>
+                      <TableCell style={{ width: '150px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-700 dark:text-zinc-300 font-mono block truncate">{p.disbursementDate}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white">{p.totalGrossDisbursed}</span>
+                      <TableCell style={{ width: '150px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block truncate">{p.totalGrossDisbursed}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '130px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">{p.beneficiariesCount} Staff</span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <Badge variant="success" size="sm" hasDot>
                           {p.status}
                         </Badge>
@@ -153,6 +145,6 @@ export default function AccountsPayroll() {
           </TableContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, isNull } from "drizzle-orm";
 import { db } from "../db/index";
 import { examResults } from "../db/schema/index";
 
@@ -8,7 +8,7 @@ export type NewExamResult = typeof examResults.$inferInsert;
 export class ExamResultModel {
   static async findById(id: string) {
     return db.query.examResults.findFirst({
-      where: eq(examResults.id, id),
+      where: and(eq(examResults.id, id), isNull(examResults.deletedAt)),
       with: {
         exam: {
           with: {
@@ -22,7 +22,10 @@ export class ExamResultModel {
 
   static async findByStudentId(studentId: string) {
     return db.query.examResults.findMany({
-      where: eq(examResults.studentId, studentId),
+      where: and(
+        eq(examResults.studentId, studentId),
+        isNull(examResults.deletedAt)
+      ),
       orderBy: [desc(examResults.createdAt)],
       with: {
         exam: {
@@ -36,7 +39,10 @@ export class ExamResultModel {
 
   static async findByExamId(examId: string) {
     return db.query.examResults.findMany({
-      where: eq(examResults.examId, examId),
+      where: and(
+        eq(examResults.examId, examId),
+        isNull(examResults.deletedAt)
+      ),
       with: {
         student: true,
       },
@@ -63,8 +69,9 @@ export class ExamResultModel {
 
   static async delete(id: string) {
     const [deleted] = await db
-      .delete(examResults)
-      .where(eq(examResults.id, id))
+      .update(examResults)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(examResults.id, id), isNull(examResults.deletedAt)))
       .returning({ id: examResults.id });
     return deleted;
   }

@@ -1,4 +1,4 @@
-import { eq, desc, count, and } from "drizzle-orm";
+import { eq, desc, count, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index";
 import { employees } from "../db/schema/index";
 
@@ -8,31 +8,62 @@ export type NewEmployee = typeof employees.$inferInsert;
 export class EmployeeModel {
   static async findById(id: string) {
     return db.query.employees.findFirst({
-      where: eq(employees.id, id),
+      where: and(eq(employees.id, id), isNull(employees.deletedAt)),
       with: {
-        user: true,
         department: true,
         facultyAssignments: true,
         timetables: true,
+        employeeRoles: {
+          with: {
+            role: {
+              with: {
+                rolePermissions: {
+                  with: { permission: true },
+                },
+              },
+            },
+            department: true,
+          },
+        },
+      },
+    });
+  }
+
+  static async findByEmail(email: string) {
+    return db.query.employees.findFirst({
+      where: and(
+        sql`lower(${employees.email}) = ${email.trim().toLowerCase()}`,
+        isNull(employees.deletedAt)
+      ),
+      with: {
+        department: true,
+        employeeRoles: {
+          with: {
+            role: {
+              with: {
+                rolePermissions: {
+                  with: { permission: true },
+                },
+              },
+            },
+            department: true,
+          },
+        },
       },
     });
   }
 
   static async findByUserId(userId: string) {
-    return db.query.employees.findFirst({
-      where: eq(employees.userId, userId),
-      with: {
-        user: true,
-        department: true,
-      },
-    });
+    return this.findById(userId);
   }
 
   static async findByEmployeeCode(code: string) {
     return db.query.employees.findFirst({
-      where: eq(employees.employeeCode, code.trim()),
+      where: and(
+        eq(employees.employeeCode, code.trim()),
+        isNull(employees.deletedAt)
+      ),
       with: {
-        user: true,
         department: true,
       },
     });
@@ -44,17 +75,18 @@ export class EmployeeModel {
     limit?: number;
     offset?: number;
   }) {
-    const conditions = [];
-    if (options?.departmentId) conditions.push(eq(employees.departmentId, options.departmentId));
-    if (options?.isFaculty !== undefined) conditions.push(eq(employees.isFaculty, options.isFaculty));
+    const conditions = [isNull(employees.deletedAt)];
+    if (options?.departmentId)
+      conditions.push(eq(employees.departmentId, options.departmentId));
+    if (options?.isFaculty !== undefined)
+      conditions.push(eq(employees.isFaculty, options.isFaculty));
 
     return db.query.employees.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
+      where: and(...conditions),
       orderBy: [desc(employees.createdAt)],
       limit: options?.limit,
       offset: options?.offset,
       with: {
-        user: true,
         department: true,
       },
     });
@@ -74,31 +106,24 @@ export class EmployeeModel {
     return updated;
   }
 
-  static async updateByUserId(userId: string, data: Partial<NewEmployee>) {
-    const [updated] = await db
-      .update(employees)
-      .set(data)
-      .where(eq(employees.userId, userId))
-      .returning();
-    return updated;
-  }
-
   static async delete(id: string) {
     const [deleted] = await db
-      .delete(employees)
-      .where(eq(employees.id, id))
+      .update(employees)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(and(eq(employees.id, id), isNull(employees.deletedAt)))
       .returning({ id: employees.id });
     return deleted;
   }
 
   static async countAll(filter?: { isFaculty?: boolean }) {
-    const conditions = [];
-    if (filter?.isFaculty !== undefined) conditions.push(eq(employees.isFaculty, filter.isFaculty));
+    const conditions = [isNull(employees.deletedAt)];
+    if (filter?.isFaculty !== undefined)
+      conditions.push(eq(employees.isFaculty, filter.isFaculty));
 
     const [result] = await db
       .select({ total: count() })
       .from(employees)
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
+      .where(and(...conditions));
     return result.total;
   }
 }

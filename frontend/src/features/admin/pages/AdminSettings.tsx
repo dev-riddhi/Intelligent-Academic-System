@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Save, CheckCircle2, Loader2 } from 'lucide-react';
-import { Button, Card, CardContent } from '@/components/common';
+import { PageHeader, Button, Card, CardContent, Input } from '@/components/common';
 import { adminApi, type AdminSettingsData } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
@@ -16,7 +16,6 @@ export default function AdminSettings() {
     gradingScale: '',
     attendanceMandatePercent: 0,
     ferpaStrictPolicy: false,
-    allowSelfRegistration: false,
   });
 
   useEffect(() => {
@@ -82,27 +81,7 @@ export default function AdminSettings() {
         </div>
       )}
 
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1
-          className="text-slate-900 dark:text-white font-bold tracking-tight"
-          style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}
-        >
-          Settings
-        </h1>
-      </section>
+      <PageHeader title="Settings" />
 
       <Card>
         <CardContent>
@@ -142,67 +121,39 @@ export default function AdminSettings() {
                   boxSizing: 'border-box',
                 }}
               >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Institution Name</label>
-                  <input
-                    type="text"
-                    value={settings.institutionName || ''}
-                    onChange={(e) => setSettings({ ...settings, institutionName: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded outline-none focus:border-black dark:focus:border-white transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Institution Code</label>
-                  <input
-                    type="text"
-                    value={settings.institutionCode || ''}
-                    onChange={(e) => setSettings({ ...settings, institutionCode: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded outline-none focus:border-black dark:focus:border-white transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Active Academic Term</label>
-                  <input
-                    type="text"
-                    value={settings.currentTerm || ''}
-                    onChange={(e) => setSettings({ ...settings, currentTerm: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded outline-none focus:border-black dark:focus:border-white transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Grading Scale</label>
-                  <input
-                    type="text"
-                    value={settings.gradingScale || ''}
-                    onChange={(e) => setSettings({ ...settings, gradingScale: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded outline-none focus:border-black dark:focus:border-white transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Attendance Mandate Rate (%)</label>
-                  <input
-                    type="number"
-                    min="50"
-                    max="100"
-                    value={settings.attendanceMandatePercent ?? ''}
-                    onChange={(e) =>
-                      setSettings({
-                        ...settings,
-                        attendanceMandatePercent: parseInt(e.target.value, 10) || 0,
-                      })
-                    }
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded outline-none focus:border-black dark:focus:border-white transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
+                <Input
+                  label="Institution Name"
+                  value={settings.institutionName || ''}
+                  onChange={(e) => setSettings({ ...settings, institutionName: e.target.value })}
+                />
+                <Input
+                  label="Institution Code"
+                  value={settings.institutionCode || ''}
+                  onChange={(e) => setSettings({ ...settings, institutionCode: e.target.value })}
+                />
+                <Input
+                  label="Active Academic Term"
+                  value={settings.currentTerm || ''}
+                  onChange={(e) => setSettings({ ...settings, currentTerm: e.target.value })}
+                />
+                <Input
+                  label="Grading Scale"
+                  value={settings.gradingScale || ''}
+                  onChange={(e) => setSettings({ ...settings, gradingScale: e.target.value })}
+                />
+                <Input
+                  label="Attendance Mandate Rate (%)"
+                  type="number"
+                  min="50"
+                  max="100"
+                  value={settings.attendanceMandatePercent ?? ''}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      attendanceMandatePercent: parseInt(e.target.value, 10) || 0,
+                    })
+                  }
+                />
 
                 <div
                   style={{
@@ -226,21 +177,6 @@ export default function AdminSettings() {
                     />
                     <span className="text-xs font-medium text-zinc-900 dark:text-white">
                       Enforce Strict FERPA Policy
-                    </span>
-                  </label>
-
-                  <label
-                    className="cursor-pointer"
-                    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={settings.allowSelfRegistration || false}
-                      onChange={(e) => setSettings({ ...settings, allowSelfRegistration: e.target.checked })}
-                      className="rounded border-zinc-300 dark:border-zinc-700"
-                    />
-                    <span className="text-xs font-medium text-zinc-900 dark:text-white">
-                      Allow Public Student Self-Registration
                     </span>
                   </label>
                 </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileQuestion } from 'lucide-react';
+import { FileQuestion, Loader2 } from 'lucide-react';
 
 export interface TableContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -172,6 +172,46 @@ export function TableEmptyState({
           <h4 className="text-xs font-semibold text-zinc-900 dark:text-white">{title}</h4>
           {description && <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{description}</p>}
           {action && <div style={{ marginTop: '6px' }}>{action}</div>}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+export interface TableLoadingStateProps {
+  message?: string;
+  colSpan?: number;
+}
+
+export function TableLoadingState({
+  message = 'Loading records...',
+  colSpan = 5,
+}: TableLoadingStateProps) {
+  return (
+    <tr>
+      <td
+        colSpan={colSpan}
+        style={{
+          padding: '36px 16px',
+          textAlign: 'center',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          className="text-zinc-500 dark:text-zinc-400 text-xs font-sans"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            boxSizing: 'border-box',
+          }}
+        >
+          <Loader2
+            style={{ width: '16px', height: '16px', flexShrink: 0 }}
+            className="animate-spin text-zinc-400"
+          />
+          <span>{message}</span>
         </div>
       </td>
     </tr>

@@ -6,7 +6,8 @@ import {
   programs,
   courses,
   academicYears,
-  users,
+  employees,
+  students,
 } from "../src/db/schema/index";
 import { api, loginAdmin, loginAs } from "./helpers/testClient";
 
@@ -54,10 +55,10 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
   afterAll(async () => {
     if (createdStuUserId) {
-      await db.delete(users).where(eq(users.id, createdStuUserId)).catch(() => {});
+      await db.delete(students).where(eq(students.id, createdStuUserId)).catch(() => {});
     }
     if (createdEmpUserId) {
-      await db.delete(users).where(eq(users.id, createdEmpUserId)).catch(() => {});
+      await db.delete(employees).where(eq(employees.id, createdEmpUserId)).catch(() => {});
     }
     if (createdCourseId) {
       await db.delete(courses).where(eq(courses.id, createdCourseId)).catch(() => {});
@@ -317,7 +318,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         });
 
       expect(empRes.status).toBe(201);
-      expect(empRes.body.data.user.passwordHash).toBeUndefined();
+      expect(empRes.body.data.passwordHash).toBeUndefined();
       const empId = empRes.body.data.id;
       const empUserId = empRes.body.data.userId;
       createdEmpUserId = empUserId;
@@ -353,9 +354,8 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         .delete(`/api/v1/admin/users/employee/${empUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delRes.status).toBe(200);
-      createdEmpUserId = null;
 
-      // Verify 404 after delete
+      // Verify 404 after soft delete
       const afterDel = await api()
         .get(`/api/v1/admin/users/employee/${empId}`)
         .set("Authorization", `Bearer ${adminToken}`);
@@ -384,7 +384,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         });
 
       expect(stuRes.status).toBe(201);
-      expect(stuRes.body.data.user.passwordHash).toBeUndefined();
+      expect(stuRes.body.data.passwordHash).toBeUndefined();
       const stuId = stuRes.body.data.id;
       const stuUserId = stuRes.body.data.userId;
       createdStuUserId = stuUserId;
@@ -394,6 +394,12 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body.data.rollNumber).toBe(`ADM-ROLL-${suffix}`);
+      expect(getRes.body.data.guardians?.[0]).toMatchObject({
+        fullName: "Parent Tester",
+        relationship: "Parent/Guardian",
+        phone: "+1-555-017-3800",
+        isPrimary: true,
+      });
 
       const patchRes = await api()
         .patch(`/api/v1/admin/users/student/${stuId}`)
@@ -406,7 +412,6 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         .delete(`/api/v1/admin/users/student/${stuUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delRes.status).toBe(200);
-      createdStuUserId = null;
 
       const afterDel = await api()
         .get(`/api/v1/admin/users/student/${stuId}`)

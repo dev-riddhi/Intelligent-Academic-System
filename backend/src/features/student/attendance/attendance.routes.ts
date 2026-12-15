@@ -4,5 +4,12 @@ import { StudentAttendanceController } from "./attendance.controller";
 
 export const studentAttendanceRoutes = new Hono<AppEnv>();
 
-// GET /student/attendance
 studentAttendanceRoutes.get("/", StudentAttendanceController.getAttendance);
+studentAttendanceRoutes.get(
+  "/semesters",
+  StudentAttendanceController.getAllSemestersDetail
+);
+studentAttendanceRoutes.get(
+  "/semesters/:semester",
+  StudentAttendanceController.getSemesterDetail
+);

@@ -16,7 +16,10 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
+  Select,
 } from '@/components/common';
 import { employeeApi, type AccountsFeeItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -84,19 +87,17 @@ export default function AccountsFees() {
   const totalCollected = fees.reduce((sum, item) => sum + (parseFloat(item.amount) || 0), 0);
   const settledCount = fees.filter((f) => f.status === 'COMPLETED').length;
 
+  const paymentMethodOptions = [
+    { value: 'ONLINE', label: 'Online' },
+    { value: 'CREDIT_CARD', label: 'Credit Card' },
+    { value: 'DEBIT_CARD', label: 'Debit Card' },
+    { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+    { value: 'UPI', label: 'UPI' },
+    { value: 'CASH', label: 'Cash' },
+  ];
+
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Tuition & Fees"
         badge={isLoading ? 'Loading...' : `${settledCount} Settled`}
@@ -105,7 +106,7 @@ export default function AccountsFees() {
           <Button
             variant="primary"
             size="md"
-            leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
+            leftIcon={<Plus style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
             onClick={() => {
               setFormData((prev) => ({ ...prev, transactionId: `TXN-${Date.now().toString().slice(-6)}` }));
               setIsModalOpen(true);
@@ -140,7 +141,7 @@ export default function AccountsFees() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="820px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '180px', padding: '12px 16px' }}>Transaction</TableHead>
@@ -153,40 +154,44 @@ export default function AccountsFees() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading fee records...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={6} message="Loading fee records..." />
                 ) : fees.length === 0 ? (
                   <TableEmptyState colSpan={6} title="No fee records" description="No accounts receivables recorded." />
                 ) : (
                   fees.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block">{r.transactionId}</span>
-                        <span className="text-[11px] text-zinc-500 truncate block">{r.remarks || '—'}</span>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block truncate">{r.transactionId}</span>
+                          <span className="text-[11px] text-zinc-500 truncate block">{r.remarks || '—'}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white block">
-                          {r.student ? `${r.student.firstName} ${r.student.lastName}` : '—'}
-                        </span>
-                        <span className="font-mono text-[11px] text-zinc-500">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
+                      <TableCell style={{ width: '180px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white block truncate">
+                            {r.student ? `${r.student.firstName} ${r.student.lastName}` : '—'}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-500 block truncate">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
                           ${parseFloat(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">{r.paymentMethod}</span>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 truncate block">{r.paymentMethod}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
-                          {r.paymentDate ? new Date(r.paymentDate).toLocaleDateString() : '—'}
-                        </span>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-600 dark:text-zinc-400 font-mono truncate block">
+                            {r.paymentDate ? new Date(r.paymentDate).toLocaleDateString() : '—'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <Badge variant={r.status === 'COMPLETED' ? 'success' : 'warning'} size="sm" hasDot>
                           {r.status}
                         </Badge>
@@ -215,35 +220,44 @@ export default function AccountsFees() {
         }
       >
         <form id="fee-form" onSubmit={handleRecordFee} className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Student ID (UUID)</label>
-            <input type="text" required value={formData.studentId} onChange={(e) => setFormData({ ...formData, studentId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Transaction ID</label>
-            <input type="text" required minLength={5} value={formData.transactionId} onChange={(e) => setFormData({ ...formData, transactionId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Amount</label>
-            <input type="number" step="0.01" min="0.01" required value={formData.amount} onChange={(e) => setFormData({ ...formData, amount: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Payment Method</label>
-            <select value={formData.paymentMethod} onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }}>
-              <option value="ONLINE">Online</option>
-              <option value="CREDIT_CARD">Credit Card</option>
-              <option value="DEBIT_CARD">Debit Card</option>
-              <option value="BANK_TRANSFER">Bank Transfer</option>
-              <option value="UPI">UPI</option>
-              <option value="CASH">Cash</option>
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Remarks</label>
-            <input type="text" value={formData.remarks} onChange={(e) => setFormData({ ...formData, remarks: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
+          <Input
+            label="Student ID (UUID)"
+            required
+            value={formData.studentId}
+            onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
+          />
+          <Input
+            label="Transaction ID"
+            required
+            minLength={5}
+            value={formData.transactionId}
+            onChange={(e) => setFormData({ ...formData, transactionId: e.target.value })}
+          />
+          <Input
+            label="Amount"
+            type="number"
+            step="0.01"
+            min="0.01"
+            required
+            value={formData.amount}
+            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+          />
+          <Select
+            label="Payment Method"
+            fullWidth
+            value={formData.paymentMethod}
+            onChange={(val) => setFormData({ ...formData, paymentMethod: val })}
+            options={paymentMethodOptions}
+          />
+          <div className="md:col-span-2" style={{ minWidth: 0, boxSizing: 'border-box' }}>
+            <Input
+              label="Remarks"
+              value={formData.remarks}
+              onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+            />
           </div>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

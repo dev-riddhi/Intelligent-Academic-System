@@ -8,7 +8,7 @@ import {
   Moon,
   AlertCircle,
 } from 'lucide-react';
-import { useAuth, type EmployeeType } from '../provider';
+import { useAuth } from '../provider';
 import { useTheme } from '@/provider/themeProvider';
 import { Button, Input } from '@/components/common';
 
@@ -19,7 +19,7 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [employeeType] = useState<EmployeeType>('teacher');
+  const [portalMode, setPortalMode] = useState<'employee' | 'student'>('employee');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -34,7 +34,7 @@ export default function Login() {
     setErrorMessage(null);
 
     try {
-      const res = await login(email, password, employeeType);
+      const res = await login(email, password);
       if (res.success) {
         navigate(res.redirectPath, { replace: true });
       }
@@ -64,6 +64,7 @@ export default function Login() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
+        gap: '16px',
         padding: '32px 16px',
         boxSizing: 'border-box',
         backgroundColor: 'var(--academic-canvas)',
@@ -74,10 +75,11 @@ export default function Login() {
         style={{
           width: '100%',
           maxWidth: '420px',
+          minWidth: 0,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          marginBottom: '16px',
+          gap: '12px',
           padding: '0 2px',
           boxSizing: 'border-box',
         }}
@@ -88,6 +90,8 @@ export default function Login() {
             alignItems: 'center',
             gap: '10px',
             minWidth: 0,
+            flex: 1,
+            overflow: 'hidden',
             boxSizing: 'border-box',
           }}
         >
@@ -119,9 +123,9 @@ export default function Login() {
           title="Toggle Theme"
         >
           {theme === 'dark' ? (
-            <Sun style={{ width: '14px', height: '14px' }} />
+            <Sun style={{ width: '14px', height: '14px', flexShrink: 0 }} />
           ) : (
-            <Moon style={{ width: '14px', height: '14px' }} />
+            <Moon style={{ width: '14px', height: '14px', flexShrink: 0 }} />
           )}
         </Button>
       </header>
@@ -132,6 +136,7 @@ export default function Login() {
         style={{
           width: '100%',
           maxWidth: '420px',
+          minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
           padding: '28px 24px',
@@ -140,10 +145,57 @@ export default function Login() {
         }}
       >
         {/* Header info */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-          <h1 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">
+        <div
+          style={{
+            width: '100%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            minWidth: 0,
+            overflow: 'hidden',
+            boxSizing: 'border-box',
+          }}
+        >
+          <h1 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight truncate">
             Sign In
           </h1>
+          <div
+            className="rounded border border-zinc-200 dark:border-white/10 bg-zinc-100 dark:bg-zinc-900"
+            style={{
+              display: 'inline-grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '2px',
+              padding: '2px',
+              flexShrink: 0,
+              boxSizing: 'border-box',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setPortalMode('employee')}
+              className={`rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                portalMode === 'employee'
+                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                  : 'text-zinc-500 hover:text-black dark:text-zinc-400 dark:hover:text-white'
+              }`}
+              style={{ padding: '4px 10px', boxSizing: 'border-box' }}
+            >
+              Staff / Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => setPortalMode('student')}
+              className={`rounded text-[11px] font-semibold transition-colors cursor-pointer ${
+                portalMode === 'student'
+                  ? 'bg-black text-white dark:bg-white dark:text-black shadow-xs'
+                  : 'text-zinc-500 hover:text-black dark:text-zinc-400 dark:hover:text-white'
+              }`}
+              style={{ padding: '4px 10px', boxSizing: 'border-box' }}
+            >
+              Student
+            </button>
+          </div>
         </div>
 
         {/* Error Banner */}
@@ -151,8 +203,9 @@ export default function Login() {
           <div
             className="rounded border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/25 text-rose-700 dark:text-rose-300"
             style={{
+              width: '100%',
               display: 'flex',
-              alignItems: 'flex-start',
+              alignItems: 'center',
               gap: '8px',
               padding: '8px 12px',
               boxSizing: 'border-box',
@@ -161,8 +214,8 @@ export default function Login() {
               minWidth: 0,
             }}
           >
-            <AlertCircle style={{ width: '14px', height: '14px', flexShrink: 0, marginTop: '2px' }} />
-            <span style={{ wordBreak: 'break-word', flex: 1 }}>{errorMessage}</span>
+            <AlertCircle style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+            <span style={{ wordBreak: 'break-word', minWidth: 0, flex: 1 }}>{errorMessage}</span>
           </div>
         )}
 
@@ -172,8 +225,9 @@ export default function Login() {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px',
+            gap: '16px',
             width: '100%',
+            minWidth: 0,
             boxSizing: 'border-box',
           }}
         >
@@ -187,7 +241,7 @@ export default function Login() {
             leftIcon={
               <Mail
                 className="text-zinc-400 dark:text-zinc-500"
-                style={{ width: '14px', height: '14px' }}
+                style={{ width: '14px', height: '14px', flexShrink: 0 }}
               />
             }
           />
@@ -202,7 +256,7 @@ export default function Login() {
             leftIcon={
               <Lock
                 className="text-zinc-400 dark:text-zinc-500"
-                style={{ width: '14px', height: '14px' }}
+                style={{ width: '14px', height: '14px', flexShrink: 0 }}
               />
             }
           />
@@ -213,8 +267,7 @@ export default function Login() {
             size="md"
             fullWidth
             isLoading={isLoading}
-            rightIcon={<ArrowRight style={{ width: '14px', height: '14px' }} />}
-            style={{ marginTop: '4px' }}
+            rightIcon={<ArrowRight style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
           >
             {isLoading ? 'Verifying...' : 'Sign In'}
           </Button>

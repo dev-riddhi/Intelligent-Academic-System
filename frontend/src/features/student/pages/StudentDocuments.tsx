@@ -7,15 +7,25 @@ import {
   Card,
   CardHeader,
   CardContent,
+  CardFooter,
+  Modal,
+  Input,
+  Select,
 } from '@/components/common';
 import { studentApi, type StudentDocumentItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
 export default function StudentDocuments() {
-  const { alert: alertDialog, prompt: promptDialog, confirm: confirmDialog } = useDialog();
+  const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [documents, setDocuments] = useState<StudentDocumentItem[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    documentName: '',
+    documentType: 'PDF',
+    filePath: '',
+  });
 
   const fetchDocuments = async () => {
     try {
@@ -35,29 +45,38 @@ export default function StudentDocuments() {
     fetchDocuments();
   }, []);
 
-  const handleUpload = async () => {
-    const docName = await promptDialog({
-      title: 'Upload Academic Document',
-      message: 'Enter the document title or identifier to register:',
-      placeholder: 'Document title',
-      confirmText: 'Upload',
-      variant: 'primary',
+  const handleOpenUpload = () => {
+    setFormData({
+      documentName: '',
+      documentType: 'PDF',
+      filePath: '',
     });
-    if (!docName || !docName.trim()) return;
+    setIsModalOpen(true);
+  };
+
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const docName = formData.documentName.trim();
+    if (!docName) return;
+
+    const resolvedPath =
+      formData.filePath.trim() ||
+      `/uploads/documents/${encodeURIComponent(docName.toLowerCase().replace(/\s+/g, '_'))}.${formData.documentType.toLowerCase() === 'image' ? 'png' : 'pdf'}`;
 
     try {
       setUploading(true);
       await studentApi.uploadDocument({
-        documentName: docName.trim(),
-        documentType: 'PDF',
-        filePath: `/uploads/documents/${encodeURIComponent(docName.trim())}.pdf`,
+        documentName: docName,
+        documentType: formData.documentType,
+        filePath: resolvedPath,
       });
+      setIsModalOpen(false);
       await fetchDocuments();
-    } catch (err) {
+    } catch (err: any) {
       console.error('Document upload failed:', err);
       await alertDialog({
         title: 'Upload Error',
-        message: 'Failed to register academic document.',
+        message: err?.message || 'Failed to register academic document.',
         variant: 'danger',
       });
     } finally {
@@ -87,19 +106,16 @@ export default function StudentDocuments() {
     }
   };
 
+  const docTypeOptions = [
+    { value: 'PDF', label: 'PDF Document' },
+    { value: 'CERTIFICATE', label: 'Certificate' },
+    { value: 'ID_CARD', label: 'Identity Card' },
+    { value: 'IMAGE', label: 'Image Scan' },
+    { value: 'OTHER', label: 'Other' },
+  ];
+
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Documents"
         badge={`${documents.length} Files`}
@@ -108,18 +124,17 @@ export default function StudentDocuments() {
           <Button
             variant="primary"
             size="md"
-            leftIcon={<Upload style={{ width: '13px', height: '13px' }} />}
-            onClick={handleUpload}
-            disabled={uploading}
+            leftIcon={<Upload style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
+            onClick={handleOpenUpload}
           >
-            {uploading ? 'Uploading...' : 'Upload Document'}
+            Upload Document
           </Button>
         }
       />
 
       <Card>
         <CardHeader
-          title="Records"
+          title="Document Vault"
           actions={<Badge variant="neutral">{documents.length} Files</Badge>}
         />
 
@@ -167,21 +182,8 @@ export default function StudentDocuments() {
               }}
             >
               {documents.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="academic-surface rounded-lg border border-zinc-200 dark:border-white/10 hover:border-black dark:hover:border-white transition-colors"
-                  style={{
-                    width: '100%',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '14px',
-                    boxSizing: 'border-box',
-                    minWidth: 0,
-                  }}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
+                <Card key={doc.id} className="hover:border-black dark:hover:border-white hover:-translate-y-0.5 transition-all">
+                  <CardContent style={{ flex: 1, gap: '8px', padding: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
                       <Badge variant="neutral" size="sm">
                         {doc.documentType || 'PDF'}
@@ -194,9 +196,11 @@ export default function StudentDocuments() {
                         {doc.verificationStatus ? doc.verificationStatus.replace(/_/g, ' ') : 'Verified'}
                       </Badge>
                     </div>
-                    <h4 className="text-xs font-bold text-zinc-900 dark:text-white leading-snug truncate" title={doc.documentName}>
-                      {doc.documentName}
-                    </h4>
+                    <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                      <h4 className="text-xs font-bold text-zinc-900 dark:text-white leading-snug truncate" title={doc.documentName}>
+                        {doc.documentName}
+                      </h4>
+                    </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
                       <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate" style={{ minWidth: 0 }}>
                         {doc.filePath || 'Repository'}
@@ -205,19 +209,9 @@ export default function StudentDocuments() {
                         {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : '—'}
                       </span>
                     </div>
-                  </div>
+                  </CardContent>
 
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      width: '100%',
-                      paddingTop: '10px',
-                      borderTop: '1px solid var(--academic-border)',
-                      boxSizing: 'border-box',
-                      minWidth: 0,
-                    }}
-                  >
+                  <CardFooter style={{ justifyContent: 'flex-end', padding: '10px 16px' }}>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -227,13 +221,55 @@ export default function StudentDocuments() {
                     >
                       Delete
                     </Button>
-                  </div>
-                </div>
+                  </CardFooter>
+                </Card>
               ))}
             </div>
           )}
         </CardContent>
       </Card>
-    </div>
+
+      <Modal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title="Upload Academic Document"
+        maxWidth="480px"
+        footer={
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', gap: '8px', boxSizing: 'border-box' }}>
+            <Button variant="secondary" size="md" onClick={() => setIsModalOpen(false)}>Cancel</Button>
+            <Button type="submit" form="student-doc-form" variant="primary" size="md" disabled={uploading}>
+              {uploading ? 'Uploading...' : 'Register Document'}
+            </Button>
+          </div>
+        }
+      >
+        <form
+          id="student-doc-form"
+          onSubmit={handleUploadSubmit}
+          style={{ width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}
+        >
+          <Input
+            label="Document Title"
+            required
+            placeholder="e.g. Fellowship Award Letter"
+            value={formData.documentName}
+            onChange={(e) => setFormData({ ...formData, documentName: e.target.value })}
+          />
+          <Select
+            label="Document Type"
+            fullWidth
+            value={formData.documentType}
+            onChange={(val) => setFormData({ ...formData, documentType: val })}
+            options={docTypeOptions}
+          />
+          <Input
+            label="File Path (optional)"
+            placeholder="/uploads/documents/file.pdf"
+            value={formData.filePath}
+            onChange={(e) => setFormData({ ...formData, filePath: e.target.value })}
+          />
+        </form>
+      </Modal>
+    </>
   );
 }

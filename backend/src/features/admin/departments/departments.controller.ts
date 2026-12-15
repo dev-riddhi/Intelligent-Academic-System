@@ -129,4 +129,62 @@ export class AdminDepartmentsController {
       message: "Academic year deleted successfully",
     });
   }
+
+  // Schools
+  static async listSchools(c: Context<AppEnv>) {
+    const data = await AcademicService.listSchools();
+    return c.json({ success: true, data });
+  }
+
+  static async getSchoolById(c: Context<AppEnv>) {
+    const data = await AcademicService.getSchoolById(c.req.param("id")!);
+    return c.json({ success: true, data });
+  }
+
+  static async createSchool(c: Context<AppEnv>) {
+    const data = await AcademicService.createSchool(c.req.valid("json" as never));
+    return c.json({ success: true, data }, 201);
+  }
+
+  static async updateSchool(c: Context<AppEnv>) {
+    const data = await AcademicService.updateSchool(
+      c.req.param("id")!,
+      c.req.valid("json" as never)
+    );
+    return c.json({ success: true, data });
+  }
+
+  static async deleteSchool(c: Context<AppEnv>) {
+    await AcademicService.deleteSchool(c.req.param("id")!);
+    return c.json({ success: true, message: "School deleted successfully" });
+  }
+
+  // Rooms
+  static async listRooms(c: Context<AppEnv>) {
+    const data = await AcademicService.listRooms();
+    return c.json({ success: true, data });
+  }
+
+  static async getRoomById(c: Context<AppEnv>) {
+    const data = await AcademicService.getRoomById(c.req.param("id")!);
+    return c.json({ success: true, data });
+  }
+
+  static async createRoom(c: Context<AppEnv>) {
+    const data = await AcademicService.createRoom(c.req.valid("json" as never));
+    return c.json({ success: true, data }, 201);
+  }
+
+  static async updateRoom(c: Context<AppEnv>) {
+    const data = await AcademicService.updateRoom(
+      c.req.param("id")!,
+      c.req.valid("json" as never)
+    );
+    return c.json({ success: true, data });
+  }
+
+  static async deleteRoom(c: Context<AppEnv>) {
+    await AcademicService.deleteRoom(c.req.param("id")!);
+    return c.json({ success: true, message: "Room deleted successfully" });
+  }
 }

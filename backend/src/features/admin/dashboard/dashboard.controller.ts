@@ -1,5 +1,5 @@
 import { Context } from "hono";
-import { count, eq, sql, sum } from "drizzle-orm";
+import { count, eq, sql, sum, and, isNull } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { db } from "../../../db/index";
 import {
@@ -82,7 +82,12 @@ export class AdminDashboardController {
       db
         .select({ total: sum(feePayments.amount) })
         .from(feePayments)
-        .where(eq(feePayments.status, "COMPLETED")),
+        .where(
+          and(
+            eq(feePayments.status, "COMPLETED"),
+            isNull(feePayments.deletedAt)
+          )
+        ),
     ]);
 
     const totalEnrollments = totalEnrollmentsRes[0]?.total ?? 0;

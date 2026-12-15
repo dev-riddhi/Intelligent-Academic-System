@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
+  PageHeader,
   Button,
   Badge,
   Card,
@@ -13,7 +14,12 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
+  SearchInput,
+  Select,
+  Pagination,
 } from '@/components/common';
 import { adminApi, type AdminAcademicYearItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -150,40 +156,27 @@ export default function AdminYears() {
     return filteredYears.slice(start, start + PAGE_SIZE);
   }, [filteredYears, currentPage]);
 
-  const startIndex = filteredYears.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(currentPage * PAGE_SIZE, filteredYears.length);
+  const yearFilterOptions = [
+    { value: 'All', label: 'All Years' },
+    { value: 'Current', label: 'Current' },
+    { value: 'Past', label: 'Inactive' },
+  ];
 
   return (
     <>
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1
-          className="text-slate-900 dark:text-white font-bold tracking-tight"
-          style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}
-        >
-          Academic Years
-        </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add Year
-        </Button>
-      </section>
+      <PageHeader
+        title="Academic Years"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={openCreateModal}
+          >
+            Add Year
+          </Button>
+        }
+      />
 
       <section
         style={{
@@ -196,41 +189,21 @@ export default function AdminYears() {
           boxSizing: 'border-box',
         }}
       >
-        <div
-          className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus-within:border-black dark:focus-within:border-white transition-colors"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            width: '100%',
-            maxWidth: '320px',
-            minWidth: 0,
-            height: '36px',
-            padding: '8px 14px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Search className="text-zinc-400 pointer-events-none" style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-          <input
-            type="text"
+        <div style={{ width: '100%', maxWidth: '320px', minWidth: 0, boxSizing: 'border-box' }}>
+          <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={() => setSearchTerm('')}
             placeholder="Search academic year..."
-            className="text-xs text-zinc-900 dark:text-white placeholder-zinc-400 bg-transparent outline-none"
-            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
           />
         </div>
 
-        <select
+        <Select
           value={currentFilter}
-          onChange={(e) => setCurrentFilter(e.target.value)}
-          className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded outline-none cursor-pointer"
-          style={{ height: '36px', padding: '6px 12px', minWidth: '140px', boxSizing: 'border-box' }}
-        >
-          <option value="All">All Years</option>
-          <option value="Current">Current</option>
-          <option value="Past">Inactive</option>
-        </select>
+          onChange={setCurrentFilter}
+          options={yearFilterOptions}
+          style={{ minWidth: '150px' }}
+        />
       </section>
 
       <Card>
@@ -248,43 +221,35 @@ export default function AdminYears() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: '8px', boxSizing: 'border-box' }}
-                        className="text-zinc-500 text-xs"
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading academic years...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading academic years..." />
                 ) : paginatedYears.length === 0 ? (
                   <TableEmptyState title="No academic years found" colSpan={5} />
                 ) : (
                   paginatedYears.map((y) => (
                     <TableRow key={y.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
-                          {y.name}
-                        </span>
+                      <TableCell style={{ minWidth: '200px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
+                            {y.name}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                           {y.startDate?.slice(0, 10) || '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                           {y.endDate?.slice(0, 10) || '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <Badge variant={y.isCurrent ? 'success' : 'neutral'} size="sm" hasDot>
                           {y.isCurrent ? 'Current' : 'Inactive'}
                         </Badge>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                           <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(y)} title="Edit Year">
                             <Pencil style={{ width: '14px', height: '14px', flexShrink: 0 }} />
@@ -309,33 +274,13 @@ export default function AdminYears() {
         </CardContent>
       </Card>
 
-      <section
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Showing {startIndex}–{endIndex} of {filteredYears.length}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box' }}>
-          <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>
-            Previous
-          </Button>
-          <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400" style={{ padding: '0 8px' }}>
-            {currentPage} / {totalPages}
-          </span>
-          <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>
-            Next
-          </Button>
-        </div>
-      </section>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredYears.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <Modal
         isOpen={isModalOpen}
@@ -359,20 +304,15 @@ export default function AdminYears() {
           style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}
         >
           <div className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Name</label>
-              <input
-                type="text"
-                required
-                placeholder="Academic year name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="Name"
+              required
+              placeholder="Academic year name"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            />
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '24px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '20px' }}>
               <label className="cursor-pointer" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <input
                   type="checkbox"
@@ -383,29 +323,21 @@ export default function AdminYears() {
               </label>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Start Date</label>
-              <input
-                type="date"
-                required
-                value={formData.startDate}
-                onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="Start Date"
+              type="date"
+              required
+              value={formData.startDate}
+              onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
+            />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">End Date</label>
-              <input
-                type="date"
-                required
-                value={formData.endDate}
-                onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="End Date"
+              type="date"
+              required
+              value={formData.endDate}
+              onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
+            />
           </div>
         </form>
       </Modal>

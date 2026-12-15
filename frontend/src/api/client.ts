@@ -59,16 +59,66 @@ export const tokenStorage = {
 // Fetch Request Client & Token Refresh Queue
 // ==========================================
 
-let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
+let refreshPromise: Promise<string> | null = null;
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
+function notifyAuthExpired() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('academia:auth-expired'));
+  }
 }
 
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb) => cb(token));
-  refreshSubscribers = [];
+async function refreshAccessToken(): Promise<string> {
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  const refreshToken = tokenStorage.getRefreshToken();
+  if (!refreshToken) {
+    tokenStorage.clearTokens();
+    notifyAuthExpired();
+    throw new ApiError(401, 'Session expired. Please log in again.');
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const refreshRes = await fetch(`${apiUrl}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+
+      if (!refreshRes.ok) {
+        tokenStorage.clearTokens();
+        notifyAuthExpired();
+        throw new ApiError(401, 'Session expired. Please log in again.');
+      }
+
+      const resData: ApiResponse<{ accessToken: string; refreshToken?: string }> = await refreshRes.json();
+      const newAccessToken = resData?.data?.accessToken;
+      if (!newAccessToken) {
+        tokenStorage.clearTokens();
+        notifyAuthExpired();
+        throw new ApiError(401, 'Session expired. Please log in again.');
+      }
+
+      tokenStorage.setAccessToken(newAccessToken);
+      if (resData.data.refreshToken) {
+        tokenStorage.setRefreshToken(resData.data.refreshToken);
+      }
+      return newAccessToken;
+    } catch (err) {
+      tokenStorage.clearTokens();
+      notifyAuthExpired();
+      if (err instanceof ApiError) {
+        throw err;
+      }
+      throw new ApiError(401, 'Session expired. Please log in again.');
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
 }
 
 export interface RequestOptions extends RequestInit {
@@ -114,44 +164,26 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   }
 
   // Token refresh interceptor for 401 Unauthorized
-  if (response.status === 401 && !skipAuth && tokenStorage.getRefreshToken()) {
-    if (!isRefreshing) {
-      isRefreshing = true;
-      try {
-        const refreshRes = await fetch(`${apiUrl}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: tokenStorage.getRefreshToken() }),
-        });
-
-        if (refreshRes.ok) {
-          const resData: ApiResponse<{ accessToken: string; refreshToken: string }> = await refreshRes.json();
-          tokenStorage.setAccessToken(resData.data.accessToken);
-          tokenStorage.setRefreshToken(resData.data.refreshToken);
-          isRefreshing = false;
-          onRefreshed(resData.data.accessToken);
-        } else {
-          isRefreshing = false;
-          tokenStorage.clearTokens();
-          throw new ApiError(401, 'Session expired. Please log in again.');
-        }
-      } catch (err) {
-        isRefreshing = false;
-        tokenStorage.clearTokens();
-        throw err;
-      }
-    }
-
-    const retryToken = await new Promise<string>((resolve) => {
-      subscribeTokenRefresh((newToken) => resolve(newToken));
-    });
+  if (response.status === 401 && !skipAuth) {
+    const retryToken = await refreshAccessToken();
 
     const retryHeaders = new Headers(headers);
     retryHeaders.set('Authorization', `Bearer ${retryToken}`);
-    const retryRes = await fetch(fullUrl, {
-      ...fetchOptions,
-      headers: retryHeaders,
-    });
+
+    let retryRes: Response;
+    try {
+      retryRes = await fetch(fullUrl, {
+        ...fetchOptions,
+        headers: retryHeaders,
+      });
+    } catch {
+      throw new ApiError(502, 'Server unreachable (Bad Gateway). Ensure backend service is running.');
+    }
+
+    if (retryRes.status === 401) {
+      tokenStorage.clearTokens();
+      notifyAuthExpired();
+    }
 
     return handleResponse<T>(retryRes);
   }

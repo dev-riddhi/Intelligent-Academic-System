@@ -1,9 +1,12 @@
 export { default as AdminDashboard } from './AdminDashboard';
 export { default as AdminUsers } from './AdminUsers';
+export { default as AdminRoles } from './AdminRoles';
+export { default as AdminEmployeeAttendance } from './AdminEmployeeAttendance';
 export { default as AdminDepartments } from './AdminDepartments';
+export { default as AdminInstitutes } from './AdminInstitutes';
+export { default as AdminRooms } from './AdminRooms';
 export { default as AdminPrograms } from './AdminPrograms';
 export { default as AdminCourses } from './AdminCourses';
 export { default as AdminYears } from './AdminYears';
-export { default as AdminAccreditation } from './AdminAccreditation';
 export { default as AdminSettings } from './AdminSettings';
 export { default as AdminBackups } from './AdminBackups';

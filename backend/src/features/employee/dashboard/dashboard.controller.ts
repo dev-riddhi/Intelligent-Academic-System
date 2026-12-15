@@ -1,5 +1,5 @@
 import { Context } from "hono";
-import { count, eq } from "drizzle-orm";
+import { count, eq, and, isNull } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { EmployeeModel, NotificationModel } from "../../../models/index";
 import { db } from "../../../db/index";
@@ -14,9 +14,11 @@ export class EmployeeDashboardController {
     const user = c.get("user");
     const employee = await EmployeeModel.findByUserId(user.id);
 
-    const dbNotifications = employee
-      ? await NotificationModel.findByEmployeeId(employee.id, 10)
-      : [];
+    const dbNotifications = await NotificationModel.findForEmployee(
+      user.id,
+      employee?.id,
+      10
+    );
 
     const announcements = dbNotifications.map((n) => ({
       id: n.id,
@@ -36,7 +38,9 @@ export class EmployeeDashboardController {
       db
         .select({ total: count() })
         .from(feePayments)
-        .where(eq(feePayments.status, "PENDING")),
+        .where(
+          and(eq(feePayments.status, "PENDING"), isNull(feePayments.deletedAt))
+        ),
     ]);
 
     const assignmentsCount = employee

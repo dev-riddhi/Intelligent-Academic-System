@@ -1,4 +1,4 @@
-import { eq, desc, count } from "drizzle-orm";
+import { eq, desc, count, and, isNull, sql } from "drizzle-orm";
 import { db } from "../db/index";
 import { students } from "../db/schema/index";
 
@@ -8,13 +8,19 @@ export type NewStudent = typeof students.$inferInsert;
 export class StudentModel {
   static async findById(id: string) {
     return db.query.students.findFirst({
-      where: eq(students.id, id),
+      where: and(eq(students.id, id), isNull(students.deletedAt)),
       with: {
-        user: true,
+        program: true,
         enrollments: {
           with: {
             program: true,
-            class: true,
+            semester: true,
+            class: {
+              with: {
+                semesterRef: true,
+                sectionRef: true,
+              },
+            },
           },
         },
         guardians: true,
@@ -23,52 +29,58 @@ export class StudentModel {
     });
   }
 
-  static async findByUserId(userId: string) {
+  static async findByEmail(email: string) {
     return db.query.students.findFirst({
-      where: eq(students.userId, userId),
+      where: and(
+        sql`lower(${students.email}) = ${email.trim().toLowerCase()}`,
+        isNull(students.deletedAt)
+      ),
       with: {
-        user: true,
-        enrollments: {
-          with: {
-            program: true,
-            class: true,
-          },
-        },
+        program: true,
       },
     });
   }
 
+  static async findByUserId(userId: string) {
+    return this.findById(userId);
+  }
+
   static async findByStudentCode(studentCode: string) {
     return db.query.students.findFirst({
-      where: eq(students.studentCode, studentCode.trim()),
+      where: and(
+        eq(students.studentCode, studentCode.trim()),
+        isNull(students.deletedAt)
+      ),
       with: {
-        user: true,
+        program: true,
       },
     });
   }
 
   static async findByRollNumber(rollNumber: string) {
     return db.query.students.findFirst({
-      where: eq(students.rollNumber, rollNumber.trim()),
+      where: and(
+        eq(students.rollNumber, rollNumber.trim()),
+        isNull(students.deletedAt)
+      ),
       with: {
-        user: true,
+        program: true,
       },
     });
   }
 
-  static async findMany(options?: {
-    limit?: number;
-    offset?: number;
-  }) {
+  static async findMany(options?: { limit?: number; offset?: number }) {
     return db.query.students.findMany({
+      where: isNull(students.deletedAt),
       orderBy: [desc(students.createdAt)],
       limit: options?.limit,
       offset: options?.offset,
       with: {
-        user: true,
+        program: true,
         enrollments: {
           with: {
             program: true,
+            semester: true,
             class: true,
           },
         },
@@ -90,25 +102,20 @@ export class StudentModel {
     return updated;
   }
 
-  static async updateByUserId(userId: string, data: Partial<NewStudent>) {
-    const [updated] = await db
-      .update(students)
-      .set(data)
-      .where(eq(students.userId, userId))
-      .returning();
-    return updated;
-  }
-
   static async delete(id: string) {
     const [deleted] = await db
-      .delete(students)
-      .where(eq(students.id, id))
+      .update(students)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(and(eq(students.id, id), isNull(students.deletedAt)))
       .returning({ id: students.id });
     return deleted;
   }
 
   static async countAll() {
-    const [result] = await db.select({ total: count() }).from(students);
+    const [result] = await db
+      .select({ total: count() })
+      .from(students)
+      .where(isNull(students.deletedAt));
     return result.total;
   }
 }

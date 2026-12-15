@@ -1,4 +1,4 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, isNull } from "drizzle-orm";
 import { db } from "../db/index";
 import { feePayments } from "../db/schema/index";
 
@@ -8,7 +8,7 @@ export type NewFeePayment = typeof feePayments.$inferInsert;
 export class FeePaymentModel {
   static async findById(id: string) {
     return db.query.feePayments.findFirst({
-      where: eq(feePayments.id, id),
+      where: and(eq(feePayments.id, id), isNull(feePayments.deletedAt)),
       with: {
         student: true,
       },
@@ -17,7 +17,10 @@ export class FeePaymentModel {
 
   static async findByTransactionId(txId: string) {
     return db.query.feePayments.findFirst({
-      where: eq(feePayments.transactionId, txId),
+      where: and(
+        eq(feePayments.transactionId, txId),
+        isNull(feePayments.deletedAt)
+      ),
       with: {
         student: true,
       },
@@ -26,7 +29,10 @@ export class FeePaymentModel {
 
   static async findByStudentId(studentId: string) {
     return db.query.feePayments.findMany({
-      where: eq(feePayments.studentId, studentId),
+      where: and(
+        eq(feePayments.studentId, studentId),
+        isNull(feePayments.deletedAt)
+      ),
       orderBy: [desc(feePayments.paymentDate)],
     });
   }
@@ -36,11 +42,11 @@ export class FeePaymentModel {
     limit?: number;
     offset?: number;
   }) {
-    const conditions = [];
+    const conditions = [isNull(feePayments.deletedAt)];
     if (options?.status) conditions.push(eq(feePayments.status, options.status));
 
     return db.query.feePayments.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
+      where: and(...conditions),
       orderBy: [desc(feePayments.paymentDate)],
       limit: options?.limit,
       offset: options?.offset,
@@ -59,8 +65,17 @@ export class FeePaymentModel {
     const [updated] = await db
       .update(feePayments)
       .set(data)
-      .where(eq(feePayments.id, id))
+      .where(and(eq(feePayments.id, id), isNull(feePayments.deletedAt)))
       .returning();
     return updated;
+  }
+
+  static async delete(id: string) {
+    const [deleted] = await db
+      .update(feePayments)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(feePayments.id, id), isNull(feePayments.deletedAt)))
+      .returning({ id: feePayments.id });
+    return deleted;
   }
 }

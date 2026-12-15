@@ -61,3 +61,22 @@ adminUsersRoutes.patch(
 
 // DELETE /admin/users/student/:id
 adminUsersRoutes.delete("/student/:id", AdminUsersController.deleteStudent);
+
+// RBAC Role & Scoped Assignment Management
+const assignRoleSchema = z.object({
+  userId: z.string().uuid(),
+  roleId: z.string().uuid(),
+  schoolId: z.string().uuid().optional(),
+  departmentId: z.string().uuid().optional(),
+  programId: z.string().uuid().optional(),
+  batchId: z.string().uuid().optional(),
+  academicYearId: z.string().uuid().optional(),
+});
+
+adminUsersRoutes.get("/roles", AdminUsersController.listRoles);
+adminUsersRoutes.post(
+  "/user-roles",
+  zValidator("json", assignRoleSchema),
+  AdminUsersController.assignUserRole
+);
+adminUsersRoutes.delete("/user-roles/:id", AdminUsersController.revokeUserRole);

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { CalendarCheck, CheckCircle2, Clock, Plus, Search } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, Clock, Plus } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
@@ -15,8 +15,12 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Button,
   Modal,
+  Input,
+  SearchInput,
+  Select,
 } from '@/components/common';
 import { employeeApi, type TeacherAttendanceRecord, type TeacherSectionItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -117,19 +121,20 @@ export default function TeacherAttendance() {
   const presentCount = records.filter((r) => r.status === 'PRESENT').length;
   const rate = records.length > 0 ? `${Math.round((presentCount / records.length) * 100)}%` : '0%';
 
+  const sectionOptions = sections.map((s) => ({
+    value: s.id,
+    label: `${s.subject?.code || 'Section'} - ${s.class?.name || s.id.slice(0, 6)}`,
+  }));
+
+  const statusOptions = [
+    { value: 'PRESENT', label: 'Present' },
+    { value: 'ABSENT', label: 'Absent' },
+    { value: 'LATE', label: 'Late' },
+    { value: 'EXCUSED', label: 'Excused' },
+  ];
+
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Roll Call"
         badge={isLoading ? 'Loading...' : `Rate: ${rate}`}
@@ -138,7 +143,7 @@ export default function TeacherAttendance() {
           <Button
             variant="primary"
             size="md"
-            leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
+            leftIcon={<Plus style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
             onClick={() => setIsModalOpen(true)}
           >
             Record Attendance
@@ -166,58 +171,42 @@ export default function TeacherAttendance() {
         <CardHeader
           title="Class Roll Call"
           actions={
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
+              <Input
                 type="date"
+                inputSize="sm"
+                fullWidth={false}
                 value={sessionDate}
                 onChange={(e) => setSessionDate(e.target.value)}
-                className="rounded border border-zinc-200 dark:border-white/10 bg-transparent text-xs p-1 text-zinc-800 dark:text-zinc-200"
               />
               {sections.length > 0 && (
-                <select
+                <Select
+                  size="sm"
                   value={selectedSection}
-                  onChange={(e) => setSelectedSection(e.target.value)}
-                  className="rounded border border-zinc-200 dark:border-white/10 bg-transparent text-xs p-1 text-zinc-800 dark:text-zinc-200"
-                >
-                  {sections.map((s) => (
-                    <option key={s.id} value={s.id} className="dark:bg-zinc-900">
-                      {s.subject?.code || 'Section'} - {s.class?.name || s.id.slice(0, 6)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedSection}
+                  options={sectionOptions}
+                  style={{ minWidth: '170px' }}
+                />
               )}
             </div>
           }
         />
 
-        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--academic-border)' }}>
-          <div
-            className="rounded border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              maxWidth: '300px',
-              height: '32px',
-              padding: '0 12px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <Search style={{ width: '14px', height: '14px', flexShrink: 0 }} className="text-zinc-400" />
-            <input
-              type="text"
+        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--academic-border)', boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', maxWidth: '300px', minWidth: 0, boxSizing: 'border-box' }}>
+            <SearchInput
               placeholder="Search scholar..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-transparent text-xs w-full text-zinc-900 dark:text-white outline-none"
+              onClear={() => setSearchQuery('')}
+              inputSize="sm"
             />
           </div>
         </div>
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="700px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '200px', padding: '12px 16px' }}>Student</TableHead>
@@ -229,31 +218,35 @@ export default function TeacherAttendance() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading roll call records...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading roll call records..." />
                 ) : filteredRecords.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No attendance entries" description="No roll call entries found for selected criteria." />
                 ) : (
                   filteredRecords.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white block">
-                          {r.student ? `${r.student.firstName} ${r.student.lastName}` : 'Scholar'}
-                        </span>
+                      <TableCell style={{ width: '200px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
+                            {r.student ? `${r.student.firstName} ${r.student.lastName}` : '—'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400 truncate block">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-800 dark:text-zinc-200 font-mono">{r.subject?.code || '—'}</span>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-800 dark:text-zinc-200 font-mono truncate block">{r.subject?.code || '—'}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{r.date}</span>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400 truncate block">{r.date}</span>
+                        </div>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
                         <Badge variant={r.status === 'PRESENT' ? 'success' : r.status === 'LATE' ? 'warning' : 'failure'} size="sm" hasDot>
                           {r.status}
                         </Badge>
@@ -282,37 +275,45 @@ export default function TeacherAttendance() {
         }
       >
         <form id="attendance-form" onSubmit={handleRecordAttendance} className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Student ID (UUID)</label>
-            <input type="text" required value={formData.studentId} onChange={(e) => setFormData({ ...formData, studentId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Class ID (UUID)</label>
-            <input type="text" required value={formData.classId} onChange={(e) => setFormData({ ...formData, classId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Subject ID (UUID)</label>
-            <input type="text" required value={formData.subjectId} onChange={(e) => setFormData({ ...formData, subjectId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Date</label>
-            <input type="date" required value={formData.date} onChange={(e) => setFormData({ ...formData, date: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Status</label>
-            <select value={formData.status} onChange={(e) => setFormData({ ...formData, status: e.target.value as any })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }}>
-              <option value="PRESENT">Present</option>
-              <option value="ABSENT">Absent</option>
-              <option value="LATE">Late</option>
-              <option value="EXCUSED">Excused</option>
-            </select>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Remarks</label>
-            <input type="text" value={formData.remarks} onChange={(e) => setFormData({ ...formData, remarks: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
+          <Input
+            label="Student ID (UUID)"
+            required
+            value={formData.studentId}
+            onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
+          />
+          <Input
+            label="Class ID (UUID)"
+            required
+            value={formData.classId}
+            onChange={(e) => setFormData({ ...formData, classId: e.target.value })}
+          />
+          <Input
+            label="Subject ID (UUID)"
+            required
+            value={formData.subjectId}
+            onChange={(e) => setFormData({ ...formData, subjectId: e.target.value })}
+          />
+          <Input
+            label="Date"
+            type="date"
+            required
+            value={formData.date}
+            onChange={(e) => setFormData({ ...formData, date: e.target.value })}
+          />
+          <Select
+            label="Status"
+            fullWidth
+            value={formData.status}
+            onChange={(val) => setFormData({ ...formData, status: val as any })}
+            options={statusOptions}
+          />
+          <Input
+            label="Remarks"
+            value={formData.remarks}
+            onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+          />
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

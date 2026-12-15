@@ -15,6 +15,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Button,
 } from '@/components/common';
 import { employeeApi, type ITInfrastructureData } from '@/api';
@@ -52,18 +53,7 @@ export default function ITInfrastructure() {
   };
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Infrastructure"
         badge={isLoading ? 'Loading...' : `${data?.database?.status || 'Active'}`}
@@ -72,7 +62,7 @@ export default function ITInfrastructure() {
           <Button
             variant="primary"
             size="sm"
-            leftIcon={<RefreshCw style={{ width: '13px', height: '13px' }} />}
+            leftIcon={<RefreshCw style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
             onClick={fetchData}
           >
             Probe
@@ -139,34 +129,28 @@ export default function ITInfrastructure() {
             <Table minWidth="650px">
               <TableHeader>
                 <TableRow isHeader>
-                  <TableHead>Service Name</TableHead>
-                  <TableHead>Latency</TableHead>
-                  <TableHead align="right">Status</TableHead>
+                  <TableHead style={{ minWidth: '240px', padding: '12px 16px' }}>Service Name</TableHead>
+                  <TableHead style={{ width: '140px', padding: '12px 12px' }}>Latency</TableHead>
+                  <TableHead align="right" style={{ width: '140px', padding: '12px 16px' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={3} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading service telemetry...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={3} message="Loading service telemetry..." />
                 ) : !data?.services || data.services.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <TableEmptyState title="No active services" description="No running services probed." />
-                    </TableCell>
-                  </TableRow>
+                  <TableEmptyState colSpan={3} title="No active services" description="No running services probed." />
                 ) : (
                   data.services.map((s, idx) => (
                     <TableRow key={idx}>
-                      <TableCell>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white block">{s.name}</span>
+                      <TableCell style={{ minWidth: '240px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white block truncate">{s.name}</span>
+                        </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{s.latencyMs} ms</span>
                       </TableCell>
-                      <TableCell align="right">
+                      <TableCell align="right" style={{ width: '140px', padding: '12px 16px' }}>
                         <Badge variant={s.status === 'HEALTHY' ? 'success' : 'warning'} size="sm" hasDot>
                           {s.status}
                         </Badge>
@@ -179,6 +163,6 @@ export default function ITInfrastructure() {
           </TableContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

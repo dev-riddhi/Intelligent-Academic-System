@@ -6,13 +6,13 @@ import {
   programs,
   academicYears,
   classes,
+  courses,
   subjects,
   exams,
   students,
   employees,
   facultyAssignments,
-  users,
-  attendance,
+  studentAttendance,
   examResults,
   feePayments,
 } from "../src/db/schema/index";
@@ -23,6 +23,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   const suffix = Date.now();
   let adminToken = "";
   let teacherToken = "";
+  let teacherUserId = "";
   let itToken = "";
   let accountsToken = "";
   let studentToken = "";
@@ -32,6 +33,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   let programId = "";
   let yearId = "";
   let classId = "";
+  let courseId = "";
   let subjectId = "";
   let examId = "";
   let assignmentId = "";
@@ -49,13 +51,11 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       "teacher"
     );
     teacherToken = teacher.accessToken;
+    teacherUserId = teacher.user.id;
 
     const teacherEmp = await db.query.employees.findFirst({
-      where: eq(employees.userId, teacher.user.id),
+      where: eq(employees.id, teacher.user.id),
     });
-
-    const it = await loginAs("it@academia.edu", "SecurePassword123!", "employee", "it");
-    itToken = it.accessToken;
 
     const accounts = await loginAs(
       "accounts@academia.edu",
@@ -77,6 +77,27 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       })
       .returning();
     deptId = d.id;
+
+    const itEmail = `it.vitest.${suffix}@academia.edu`;
+    await api()
+      .post("/api/v1/admin/users/employee")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        userName: `it_vitest_${suffix}`,
+        email: itEmail,
+        password: "SecurePassword123!",
+        firstName: "IT",
+        lastName: "Vitest",
+        employeeCode: `IT-VIT-${suffix}`,
+        departmentId: deptId,
+        designation: "IT Systems Administrator",
+        joiningDate: "2026-01-01",
+        employmentType: "FULL_TIME",
+        roleType: "IT",
+        isFaculty: false,
+      });
+    const it = await loginAs(itEmail, "SecurePassword123!", "employee", "it");
+    itToken = it.accessToken;
 
     const [p] = await db
       .insert(programs)
@@ -138,26 +159,29 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       .returning();
     examId = ex.id;
 
-    const pwHash = await bcrypt.hash("TestPass123!", 10);
-    const [u] = await db
-      .insert(users)
+    const [crs] = await db
+      .insert(courses)
       .values({
-        userName: `emp_test_stu_${suffix}`,
-        email: `emp.test.stu.${suffix}@academia.edu`,
-        passwordHash: pwHash,
-        role: "STUDENT",
-        firstName: "Fixture",
-        lastName: "Student",
+        departmentId: deptId,
+        programId,
+        name: `Test Course ${suffix}`,
+        code: `CRS${suffix.toString().slice(-4)}`,
+        credits: 3,
       })
       .returning();
-    testStudentUserId = u.id;
+    courseId = crs.id;
 
+    const pwHash = await bcrypt.hash("TestPass123!", 10);
     const [st] = await db
       .insert(students)
       .values({
-        userId: testStudentUserId,
+        email: `emp.test.stu.${suffix}@academia.edu`,
+        passwordHash: pwHash,
+        name: "Fixture Student",
         studentCode: `FS-${suffix}`,
         rollNumber: `FR-${suffix}`,
+        programId,
+        batch: "2026",
         dateOfBirth: "2005-05-05",
         gender: "OTHER",
       })
@@ -183,10 +207,10 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
     if (assignmentId) await db.delete(facultyAssignments).where(eq(facultyAssignments.id, assignmentId)).catch(() => {});
     await db.delete(feePayments).where(eq(feePayments.studentId, testStudentId)).catch(() => {});
     await db.delete(examResults).where(eq(examResults.studentId, testStudentId)).catch(() => {});
-    await db.delete(attendance).where(eq(attendance.studentId, testStudentId)).catch(() => {});
+    await db.delete(studentAttendance).where(eq(studentAttendance.studentId, testStudentId)).catch(() => {});
     if (testStudentId) await db.delete(students).where(eq(students.id, testStudentId)).catch(() => {});
-    if (testStudentUserId) await db.delete(users).where(eq(users.id, testStudentUserId)).catch(() => {});
     if (examId) await db.delete(exams).where(eq(exams.id, examId)).catch(() => {});
+    if (courseId) await db.delete(courses).where(eq(courses.id, courseId)).catch(() => {});
     if (subjectId) await db.delete(subjects).where(eq(subjects.id, subjectId)).catch(() => {});
     if (classId) await db.delete(classes).where(eq(classes.id, classId)).catch(() => {});
     if (yearId) await db.delete(academicYears).where(eq(academicYears.id, yearId)).catch(() => {});
@@ -259,8 +283,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
         .set("Authorization", `Bearer ${teacherToken}`)
         .send({
           studentId: testStudentId,
-          classId,
-          subjectId,
+          courseId,
           date: "2026-11-26",
           status: "PRESENT",
           remarks: "Vitest verified",
@@ -268,9 +291,10 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
 
       expect(postRes.status).toBe(201);
       expect(postRes.body.data.status).toBe("PRESENT");
+      expect(postRes.body.data.markedByEmployeeId).toBe(teacherUserId);
 
       const getRes = await api()
-        .get(`/api/v1/employee/teacher/attendance?classId=${classId}&date=2026-11-26`)
+        .get(`/api/v1/employee/teacher/attendance?courseId=${courseId}&date=2026-11-26`)
         .set("Authorization", `Bearer ${teacherToken}`);
       expect(getRes.status).toBe(200);
       expect(
@@ -292,6 +316,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
 
       expect(postRes.status).toBe(201);
       expect(postRes.body.data.grade).toBe("A");
+      expect(postRes.body.data.gradedBy).toBe(teacherUserId);
 
       const getRes = await api()
         .get(`/api/v1/employee/teacher/gradebook?examId=${examId}`)
@@ -322,6 +347,10 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       expect(res.status).toBe(200);
       expect(res.body.data.firewallStatus).toBe("ACTIVE");
       expect(typeof res.body.data.activeSessionsCount).toBe("number");
+      if (res.body.data.securityLogs.length > 0) {
+        expect("ip" in res.body.data.securityLogs[0]).toBe(true);
+        expect("userAgent" in res.body.data.securityLogs[0]).toBe(true);
+      }
     });
 
     it("GET, POST, PATCH /tickets manages IT support tickets", async () => {

@@ -6,24 +6,30 @@ import { StudentTuitionController } from "./tuition.controller";
 
 export const studentTuitionRoutes = new Hono<AppEnv>();
 
-// GET /student/tuition
-studentTuitionRoutes.get("/", StudentTuitionController.getTuition);
-
-// POST /student/tuition/pay
-const makePaymentSchema = z.object({
+const payTuitionSchema = z.object({
   amount: z.number().positive(),
   paymentMethod: z.enum([
+    "CASH",
     "CREDIT_CARD",
     "DEBIT_CARD",
+    "BANK_TRANSFER",
     "UPI",
     "ONLINE",
-    "BANK_TRANSFER",
   ]),
+  semester: z.number().int().positive().optional(),
+  academicYearId: z.string().uuid().optional(),
+  semesterId: z.string().uuid().optional(),
+  feeId: z.string().uuid().optional(),
   remarks: z.string().optional(),
 });
 
+studentTuitionRoutes.get("/", StudentTuitionController.getTuition);
+studentTuitionRoutes.get(
+  "/history",
+  StudentTuitionController.getPaymentHistory
+);
 studentTuitionRoutes.post(
   "/pay",
-  zValidator("json", makePaymentSchema),
+  zValidator("json", payTuitionSchema),
   StudentTuitionController.payTuition
 );

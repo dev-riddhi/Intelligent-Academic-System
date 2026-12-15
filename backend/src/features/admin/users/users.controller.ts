@@ -1,6 +1,10 @@
 import { Context } from "hono";
+import { eq } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { UserModel } from "../../../models/user.model";
+import { AppError } from "../../../middleware/error.middleware";
+import { db } from "../../../db/index";
+import { employeeRoles } from "../../../db/schema/index";
+import { EmployeeModel, StudentModel } from "../../../models/index";
 import { FacultyService } from "./faculty.service";
 import { StudentService } from "./student.service";
 
@@ -14,78 +18,68 @@ export class AdminUsersController {
     };
 
     const offset = (page - 1) * limit;
-    const dbRole = role
-      ? (role.toUpperCase() as "ADMIN" | "EMPLOYEE" | "STUDENT")
-      : undefined;
 
-    let items = await UserModel.findMany({
-      role: dbRole,
-      limit: q ? undefined : limit,
-      offset: q ? undefined : offset,
-    });
+    const [emps, stus] = await Promise.all([
+      role === "student" ? Promise.resolve([]) : EmployeeModel.findMany(),
+      role === "employee" || role === "admin"
+        ? Promise.resolve([])
+        : StudentModel.findMany(),
+    ]);
 
-    let totalUsers: number;
+    let combined = [
+      ...emps.map((e) => ({
+        id: e.id,
+        userId: e.id,
+        userName: e.email.split("@")[0],
+        email: e.email,
+        name: e.name,
+        role: "employee" as const,
+        subRole: e.designation || "Staff",
+        department: e.department?.name || "Administration",
+        employeeCode: e.employeeCode,
+        studentCode: undefined as string | undefined,
+        rollNumber: undefined as string | undefined,
+        designation: e.designation,
+        isActive: e.isActive,
+        createdAt: e.createdAt,
+      })),
+      ...stus.map((s) => ({
+        id: s.id,
+        userId: s.id,
+        userName: s.email.split("@")[0],
+        email: s.email,
+        name: s.name,
+        role: "student" as const,
+        subRole: "Scholar",
+        department: s.program?.name || "Undergraduate Studies",
+        employeeCode: undefined as string | undefined,
+        studentCode: s.studentCode,
+        rollNumber: s.rollNumber,
+        designation: undefined as string | undefined,
+        isActive: s.isActive,
+        createdAt: s.createdAt,
+      })),
+    ];
+
     if (q) {
       const qLower = q.toLowerCase();
-      items = items.filter(
+      combined = combined.filter(
         (u) =>
-          u.firstName.toLowerCase().includes(qLower) ||
-          u.lastName.toLowerCase().includes(qLower) ||
+          u.name.toLowerCase().includes(qLower) ||
           u.email.toLowerCase().includes(qLower) ||
-          u.userName.toLowerCase().includes(qLower) ||
-          (u.employee?.employeeCode &&
-            u.employee.employeeCode.toLowerCase().includes(qLower)) ||
-          (u.employee?.designation &&
-            u.employee.designation.toLowerCase().includes(qLower)) ||
-          (u.student?.studentCode &&
-            u.student.studentCode.toLowerCase().includes(qLower)) ||
-          (u.student?.rollNumber &&
-            u.student.rollNumber.toLowerCase().includes(qLower))
+          (u.employeeCode && u.employeeCode.toLowerCase().includes(qLower)) ||
+          (u.designation && u.designation.toLowerCase().includes(qLower)) ||
+          (u.studentCode && u.studentCode.toLowerCase().includes(qLower)) ||
+          (u.rollNumber && u.rollNumber.toLowerCase().includes(qLower))
       );
-      totalUsers = items.length;
-      items = items.slice(offset, offset + limit);
-    } else {
-      totalUsers = await UserModel.countAll(dbRole ? { role: dbRole } : undefined);
     }
 
-    const data = items.map((u) => {
-      const roleStr = u.role.toLowerCase();
-      let subRole = u.roleType ? u.roleType.toLowerCase() : "";
-      if (!subRole) {
-        if (roleStr === "admin") subRole = "Administrator";
-        else if (roleStr === "student") subRole = "Scholar";
-        else subRole = u.employee?.designation || "Staff";
-      }
-
-      const departmentName =
-        u.employee?.department?.name ||
-        (roleStr === "student" ? "Undergraduate Studies" : "Administration");
-
-      return {
-        id: u.id,
-        userId: u.id,
-        userName: u.userName,
-        email: u.email,
-        firstName: u.firstName,
-        lastName: u.lastName,
-        name: `${u.firstName} ${u.lastName}`.trim() || u.userName,
-        role: roleStr,
-        roleType: u.roleType,
-        subRole,
-        department: departmentName,
-        employeeCode: u.employee?.employeeCode,
-        studentCode: u.student?.studentCode,
-        rollNumber: u.student?.rollNumber,
-        designation: u.employee?.designation,
-        isActive: u.isActive,
-        isVerified: u.isVerified,
-        createdAt: u.createdAt,
-      };
-    });
+    const totalUsers = combined.length;
+    const paged = combined.slice(offset, offset + limit);
 
     return c.json({
       success: true,
-      data,
+      data: paged,
       pagination: {
         page,
         limit,
@@ -149,5 +143,51 @@ export class AdminUsersController {
       success: true,
       message: "Student user deleted successfully",
     });
+  }
+
+  static async listRoles(c: Context<AppEnv>) {
+    const allRoles = await db.query.roles.findMany({
+      with: {
+        rolePermissions: {
+          with: {
+            permission: true,
+          },
+        },
+      },
+    });
+    return c.json({ success: true, data: allRoles });
+  }
+
+  static async assignUserRole(c: Context<AppEnv>) {
+    const data = c.req.valid("json" as never) as {
+      userId: string;
+      roleId: string;
+      departmentId?: string;
+    };
+
+    const [created] = await db
+      .insert(employeeRoles)
+      .values({
+        employeeId: data.userId,
+        roleId: data.roleId,
+        departmentId: data.departmentId ?? null,
+      })
+      .returning();
+
+    return c.json({ success: true, data: created }, 201);
+  }
+
+  static async revokeUserRole(c: Context<AppEnv>) {
+    const id = c.req.param("id")!;
+    const [deleted] = await db
+      .delete(employeeRoles)
+      .where(eq(employeeRoles.id, id))
+      .returning();
+
+    if (!deleted) {
+      throw new AppError(404, "Employee role assignment not found");
+    }
+
+    return c.json({ success: true, data: deleted });
   }
 }

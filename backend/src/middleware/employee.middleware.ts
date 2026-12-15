@@ -60,3 +60,44 @@ export const requireEmployeeType = (...allowedTypes: EmployeeType[]) => {
   };
 };
 
+/**
+ * Middleware enforcing fine-grained RBAC permissions (loaded from user_roles + role_permissions).
+ * Admins and VC/Pro-VC executive heads bypass granular permission checks.
+ */
+export const requirePermission = (...permissionCodes: string[]) => {
+  return async (c: Context<AppEnv>, next: Next) => {
+    const user = c.get("user");
+    if (!user) {
+      return c.json(
+        { success: false, error: "Unauthorized: Session missing" },
+        401
+      );
+    }
+
+    if (
+      user.role === "admin" ||
+      user.employeeType === "vc" ||
+      user.employeeType === "pro_vc"
+    ) {
+      return await next();
+    }
+
+    const userPermissions = user.permissions ?? [];
+    const hasPermission = permissionCodes.some((code) =>
+      userPermissions.includes(code)
+    );
+
+    if (!hasPermission) {
+      return c.json(
+        {
+          success: false,
+          error: `Forbidden: Missing required permission [${permissionCodes.join(", ")}]`,
+        },
+        403
+      );
+    }
+
+    await next();
+  };
+};
+

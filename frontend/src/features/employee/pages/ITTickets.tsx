@@ -15,7 +15,10 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
+  Select,
 } from '@/components/common';
 import { employeeApi, type ITTicketItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -91,19 +94,22 @@ export default function ITTickets() {
 
   const openCount = tickets.filter((t) => t.status !== 'RESOLVED' && t.status !== 'CLOSED').length;
 
+  const statusOptions = [
+    { value: 'OPEN', label: 'OPEN' },
+    { value: 'IN_PROGRESS', label: 'IN_PROGRESS' },
+    { value: 'RESOLVED', label: 'RESOLVED' },
+    { value: 'CLOSED', label: 'CLOSED' },
+  ];
+
+  const priorityOptions = [
+    { value: 'LOW', label: 'LOW' },
+    { value: 'MEDIUM', label: 'MEDIUM' },
+    { value: 'HIGH', label: 'HIGH' },
+    { value: 'CRITICAL', label: 'CRITICAL' },
+  ];
+
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="IT Tickets"
         badge={isLoading ? 'Loading...' : `${openCount} Open`}
@@ -112,7 +118,7 @@ export default function ITTickets() {
           <Button
             variant="primary"
             size="md"
-            leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
+            leftIcon={<Plus style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
             onClick={() => setIsModalOpen(true)}
           >
             New Ticket
@@ -128,7 +134,7 @@ export default function ITTickets() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="770px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '140px', padding: '12px 16px' }}>Ticket</TableHead>
@@ -140,26 +146,28 @@ export default function ITTickets() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading tickets...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading tickets..." />
                 ) : tickets.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No active tickets" description="No service incidents reported." />
                 ) : (
                   tickets.map((t) => (
                     <TableRow key={t.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white">{t.id}</span>
+                      <TableCell style={{ width: '140px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white truncate block">{t.id}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs font-semibold text-zinc-900 dark:text-white">{t.title}</span>
+                      <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">{t.title}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-700 dark:text-zinc-300">{t.reportedBy || 'Staff'}</span>
+                      <TableCell style={{ width: '150px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">{t.reportedBy || 'Staff'}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <Badge
                           variant={t.priority === 'CRITICAL' ? 'failure' : t.priority === 'HIGH' ? 'warning' : 'neutral'}
                           size="sm"
@@ -167,17 +175,13 @@ export default function ITTickets() {
                           {t.priority}
                         </Badge>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
-                        <select
+                      <TableCell align="right" style={{ width: '150px', padding: '12px 16px' }}>
+                        <Select
+                          size="sm"
                           value={t.status}
-                          onChange={(e) => handleStatusChange(t.id, e.target.value as any)}
-                          className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-2 py-1 text-zinc-900 dark:text-white outline-none cursor-pointer"
-                        >
-                          <option value="OPEN">OPEN</option>
-                          <option value="IN_PROGRESS">IN_PROGRESS</option>
-                          <option value="RESOLVED">RESOLVED</option>
-                          <option value="CLOSED">CLOSED</option>
-                        </select>
+                          onChange={(val) => handleStatusChange(t.id, val as any)}
+                          options={statusOptions}
+                        />
                       </TableCell>
                     </TableRow>
                   ))
@@ -202,28 +206,31 @@ export default function ITTickets() {
           </div>
         }
       >
-        <form id="ticket-form" onSubmit={handleCreateTicket} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Title</label>
-            <input type="text" minLength={5} required value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2" style={{ gap: '16px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Priority</label>
-              <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }}>
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-                <option value="CRITICAL">CRITICAL</option>
-              </select>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Category</label>
-              <input type="text" required value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-            </div>
+        <form id="ticket-form" onSubmit={handleCreateTicket} style={{ width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
+          <Input
+            label="Title"
+            minLength={5}
+            required
+            value={formData.title}
+            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
+            <Select
+              label="Priority"
+              fullWidth
+              value={formData.priority}
+              onChange={(val) => setFormData({ ...formData, priority: val as any })}
+              options={priorityOptions}
+            />
+            <Input
+              label="Category"
+              required
+              value={formData.category}
+              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+            />
           </div>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

@@ -1,46 +1,72 @@
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db, client } from "./index";
-import { departments, employees, students, users } from "./schema/index";
+import {
+  departments,
+  programs,
+  employees,
+  students,
+  permissions,
+  roles,
+  rolePermissions,
+  employeeRoles,
+} from "./schema/index";
 import { env } from "../config/env";
 
-export async function seedDatabase() {
-  console.log("🌱 Starting Comprehensive Database Seed...");
+export async function cleanDatabase() {
+  console.log("🧹 Removing all existing seed/database records...");
+  const tables = await client<{ tablename: string }[]>`
+    SELECT tablename
+    FROM pg_tables
+    WHERE schemaname = 'public'
+      AND tablename NOT LIKE '__drizzle%'
+  `;
+  const names = tables.map((t) => `"${t.tablename}"`).join(", ");
+  if (names) {
+    await client.unsafe(`TRUNCATE TABLE ${names} RESTART IDENTITY CASCADE`);
+    console.log(`🗑️  Truncated ${tables.length} tables.`);
+  }
+}
+
+export async function seedDatabase(options?: { clean?: boolean }) {
+  console.log("🌱 Starting Dynamic RBAC & Academic Seed...");
 
   try {
+    if (options?.clean) {
+      await cleanDatabase();
+    }
+
     // ----------------------------------------------------
-    // 1. Ensure Standard Academic Departments Exist
+    // 1. Seed Top-Level Departments
     // ----------------------------------------------------
     const defaultDepts = [
       {
-        name: "Academic Affairs & Administration",
-        code: "ADMIN",
-        description: "Office of the Dean, Provost, and Institutional Administration",
-      },
-      {
         name: "Computer Science & Engineering",
         code: "CSE",
-        description: "Department of Algorithms, Artificial Intelligence, and Software Systems",
+        description: "Department of Algorithms, AI, and Software Systems",
       },
       {
-        name: "Information Technology & Infrastructure",
-        code: "IT",
-        description: "Department of Cloud Architecture, Systems Operations, and Cyber Infrastructure",
+        name: "Electrical & Electronic Engineering",
+        code: "EEE",
+        description: "Department of Power Systems and Embedded Electronics",
       },
       {
-        name: "Office of the University Bursar",
-        code: "FIN",
-        description: "Financial Ledgers, Tuition Accounts, and Payroll Administration",
+        name: "Business Administration",
+        code: "BBA",
+        description: "Department of Management, Finance, and Marketing",
+      },
+      {
+        name: "Central Administration & Finance",
+        code: "ADMIN",
+        description: "Registrar, Exam Controller, Accounts, and IT Administration",
       },
     ];
 
     const deptMap = new Map<string, string>();
-
     for (const d of defaultDepts) {
       let existing = await db.query.departments.findFirst({
         where: eq(departments.code, d.code),
       });
-
       if (!existing) {
         const [created] = await db.insert(departments).values(d).returning();
         existing = created;
@@ -50,248 +76,322 @@ export async function seedDatabase() {
     }
 
     // ----------------------------------------------------
-    // 2. Hash Default Passwords
+    // 2. Seed Programs Under Departments
+    // ----------------------------------------------------
+    const defaultPrograms = [
+      {
+        name: "B.Sc. in Computer Science & Engineering",
+        code: "BSC-CSE",
+        departmentId: deptMap.get("CSE")!,
+        durationYears: 4,
+        totalFee: "480000.00",
+        semesterFee: "60000.00",
+      },
+      {
+        name: "B.Sc. in Electrical & Electronic Engineering",
+        code: "BSC-EEE",
+        departmentId: deptMap.get("EEE")!,
+        durationYears: 4,
+        totalFee: "460000.00",
+        semesterFee: "57500.00",
+      },
+      {
+        name: "Bachelor of Business Administration",
+        code: "BBA-GEN",
+        departmentId: deptMap.get("BBA")!,
+        durationYears: 4,
+        totalFee: "400000.00",
+        semesterFee: "50000.00",
+      },
+    ];
+
+    const programMap = new Map<string, string>();
+    for (const p of defaultPrograms) {
+      let existing = await db.query.programs.findFirst({
+        where: eq(programs.code, p.code),
+      });
+      if (!existing) {
+        const [created] = await db.insert(programs).values(p).returning();
+        existing = created;
+        console.log(`📘 Created program '${existing.name}' (${existing.code})`);
+      }
+      programMap.set(p.code, existing.id);
+    }
+
+    // ----------------------------------------------------
+    // 3. Seed System Permissions
+    // ----------------------------------------------------
+    const systemPermissions = [
+      { key: "routine:create", module: "routine", description: "Create class routine drafts" },
+      { key: "routine:approve", module: "routine", description: "Approve department class routines" },
+      { key: "exam_routine:manage", module: "exam", description: "Create and publish exam schedules" },
+      { key: "question:create", module: "exam", description: "Draft exam question papers" },
+      { key: "question:moderate", module: "exam", description: "Moderate and review exam question papers" },
+      { key: "result:publish", module: "exam", description: "Verify and publish final exam results" },
+      { key: "employee:manage", module: "hr", description: "Create, update, and deactivate employees" },
+      { key: "student:manage", module: "academics", description: "Manage student admissions and records" },
+      { key: "attendance:mark", module: "attendance", description: "Mark student course attendance" },
+      { key: "attendance:manage", module: "attendance", description: "Manage employee attendance" },
+      { key: "fee:manage", module: "finance", description: "Manage fee invoices, waivers, and payments" },
+      { key: "rbac:manage", module: "rbac", description: "Create roles and assign permissions" },
+    ];
+
+    const permMap = new Map<string, string>();
+    for (const perm of systemPermissions) {
+      let existing = await db.query.permissions.findFirst({
+        where: eq(permissions.key, perm.key),
+      });
+      if (!existing) {
+        const [created] = await db.insert(permissions).values(perm).returning();
+        existing = created;
+      }
+      permMap.set(perm.key, existing.id);
+    }
+    console.log(`🔑 Seeded ${permMap.size} system permissions.`);
+
+    // ----------------------------------------------------
+    // 4. Seed Dynamic Roles & Role-Permission Mappings
+    // ----------------------------------------------------
+    const dynamicRoles: Array<{
+      name: string;
+      description: string;
+      isSystem: boolean;
+      permissionKeys: string[];
+    }> = [
+      {
+        name: "Super Admin",
+        description: "Full global system and RBAC administration",
+        isSystem: true,
+        permissionKeys: systemPermissions.map((p) => p.key),
+      },
+      {
+        name: "Registrar",
+        description: "Manages student admissions, enrollments, and academic records",
+        isSystem: true,
+        permissionKeys: ["student:manage", "attendance:manage"],
+      },
+      {
+        name: "Exam Controller",
+        description: "Oversees exam schedules, question approval, and result publication",
+        isSystem: true,
+        permissionKeys: ["exam_routine:manage", "question:moderate", "result:publish"],
+      },
+      {
+        name: "Accounts Officer",
+        description: "Manages tuition invoices, waivers, and fee payments",
+        isSystem: true,
+        permissionKeys: ["fee:manage"],
+      },
+      {
+        name: "CSE Head",
+        description: "Head of Department for CSE (department-scoped)",
+        isSystem: false,
+        permissionKeys: ["routine:approve", "question:moderate", "employee:manage", "student:manage"],
+      },
+      {
+        name: "Faculty",
+        description: "Course instructor for teaching, attendance, and question drafting",
+        isSystem: false,
+        permissionKeys: ["routine:create", "question:create", "attendance:mark"],
+      },
+    ];
+
+    const roleMap = new Map<string, string>();
+    for (const r of dynamicRoles) {
+      let existing = await db.query.roles.findFirst({
+        where: eq(roles.name, r.name),
+      });
+      if (!existing) {
+        const [created] = await db
+          .insert(roles)
+          .values({
+            name: r.name,
+            description: r.description,
+            isSystem: r.isSystem,
+          })
+          .returning();
+        existing = created;
+      }
+      roleMap.set(r.name, existing.id);
+
+      for (const pk of r.permissionKeys) {
+        const pid = permMap.get(pk);
+        if (pid) {
+          await db
+            .insert(rolePermissions)
+            .values({ roleId: existing.id, permissionId: pid })
+            .onConflictDoNothing();
+        }
+      }
+    }
+    console.log(`🛡️  Seeded ${roleMap.size} dynamic roles with permissions.`);
+
+    // ----------------------------------------------------
+    // 5. Seed Employees & Assign Scoped Roles
     // ----------------------------------------------------
     const adminPasswordHash = await bcrypt.hash(env.ADMIN_PASSWORD, 12);
     const standardPasswordHash = await bcrypt.hash("SecurePassword123!", 12);
 
-    // ----------------------------------------------------
-    // 3. Seed / Upsert Administrator
-    // ----------------------------------------------------
-    const adminEmail = env.ADMIN_EMAIL.toLowerCase().trim();
-    let adminUser = await db.query.users.findFirst({
-      where: eq(users.email, adminEmail),
-      with: { employee: true },
-    });
-
-    if (adminUser) {
-      console.log(`ℹ️  Admin user '${adminEmail}' already exists. Updating...`);
-      const [updated] = await db
-        .update(users)
-        .set({
-          userName: env.ADMIN_USERNAME,
-          passwordHash: adminPasswordHash,
-          role: "ADMIN",
-          firstName: env.ADMIN_FIRST_NAME,
-          lastName: env.ADMIN_LAST_NAME,
-          isActive: true,
-          isVerified: true,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, adminUser.id))
-        .returning();
-
-      if (!adminUser.employee) {
-        await db.insert(employees).values({
-          userId: updated.id,
-          employeeCode: "EMP-ADMIN-001",
-          departmentId: deptMap.get("ADMIN")!,
-          designation: "Dean of Academic Affairs & Chief Administrator",
-          joiningDate: "2024-01-01",
-          employmentType: "FULL_TIME",
-          isFaculty: true,
-        });
-      }
-    } else {
-      console.log(`🚀 Creating new Admin account '${adminEmail}'...`);
-      const [newAdmin] = await db
-        .insert(users)
-        .values({
-          userName: env.ADMIN_USERNAME,
-          email: adminEmail,
-          passwordHash: adminPasswordHash,
-          role: "ADMIN",
-          firstName: env.ADMIN_FIRST_NAME,
-          lastName: env.ADMIN_LAST_NAME,
-          phoneNumber: "+1-555-0100",
-          isActive: true,
-          isVerified: true,
-        })
-        .returning();
-
-      await db.insert(employees).values({
-        userId: newAdmin.id,
+    const sampleEmployees = [
+      {
+        email: env.ADMIN_EMAIL.toLowerCase().trim(),
+        passwordHash: adminPasswordHash,
+        name: `${env.ADMIN_FIRST_NAME} ${env.ADMIN_LAST_NAME}`,
+        phone: "+1-555-0100",
         employeeCode: "EMP-ADMIN-001",
-        departmentId: deptMap.get("ADMIN")!,
-        designation: "Dean of Academic Affairs & Chief Administrator",
-        joiningDate: "2024-01-01",
-        employmentType: "FULL_TIME",
-        isFaculty: true,
-      });
-    }
-
-    // ----------------------------------------------------
-    // 4. Seed Standard Employees (Faculty, IT, Accounts)
-    // ----------------------------------------------------
-    const presetEmployees = [
-      {
-        userName: "sarah_chen",
-        email: "teacher@academia.edu",
-        firstName: "Sarah",
-        lastName: "Chen",
-        role: "EMPLOYEE" as const,
-        roleType: "TEACHER" as const,
-        phoneNumber: "+1-555-014-9921",
-        employeeCode: "FAC-2022-014",
-        departmentCode: "CSE",
-        designation: "Associate Professor of Computer Science",
-        joiningDate: "2022-08-15",
-        isFaculty: true,
-      },
-      {
-        userName: "marcus_vance",
-        email: "it@academia.edu",
-        firstName: "Marcus",
-        lastName: "Vance",
-        role: "EMPLOYEE" as const,
-        roleType: "IT" as const,
-        phoneNumber: "+1-555-019-2831",
-        employeeCode: "EMP-5042-TECH",
-        departmentCode: "IT",
-        designation: "Lead Systems Administrator",
-        joiningDate: "2023-03-01",
+        departmentCode: null,
+        designation: "System Administrator",
         isFaculty: false,
+        roles: [{ roleName: "Super Admin", departmentCode: null }],
       },
       {
-        userName: "eleanor_sterling",
+        email: "registrar@academia.edu",
+        passwordHash: standardPasswordHash,
+        name: "Farhan Siddiqui",
+        phone: "+1-555-0101",
+        employeeCode: "EMP-REG-001",
+        departmentCode: "ADMIN",
+        designation: "University Registrar",
+        isFaculty: false,
+        roles: [{ roleName: "Registrar", departmentCode: null }],
+      },
+      {
+        email: "coe@academia.edu",
+        passwordHash: standardPasswordHash,
+        name: "Meera Nair",
+        phone: "+1-555-0102",
+        employeeCode: "EMP-COE-001",
+        departmentCode: "ADMIN",
+        designation: "Controller of Examinations",
+        isFaculty: false,
+        roles: [{ roleName: "Exam Controller", departmentCode: null }],
+      },
+      {
         email: "accounts@academia.edu",
-        firstName: "Eleanor",
-        lastName: "Sterling",
-        role: "EMPLOYEE" as const,
-        roleType: "ACCOUNTS" as const,
-        phoneNumber: "+1-555-018-7712",
-        employeeCode: "EMP-3011-BURS",
-        departmentCode: "FIN",
-        designation: "Bursar & Financial Controller",
-        joiningDate: "2021-06-10",
+        passwordHash: standardPasswordHash,
+        name: "Eleanor Sterling",
+        phone: "+1-555-0103",
+        employeeCode: "EMP-ACC-001",
+        departmentCode: "ADMIN",
+        designation: "Accounts Officer",
         isFaculty: false,
+        roles: [{ roleName: "Accounts Officer", departmentCode: null }],
+      },
+      {
+        email: "hod.cse@academia.edu",
+        passwordHash: standardPasswordHash,
+        name: "Ananya Sen",
+        phone: "+1-555-0104",
+        employeeCode: "FAC-HOD-CSE",
+        departmentCode: "CSE",
+        designation: "Head of Department, CSE",
+        isFaculty: true,
+        roles: [
+          { roleName: "CSE Head", departmentCode: "CSE" },
+          { roleName: "Faculty", departmentCode: "CSE" },
+        ],
+      },
+      {
+        email: "teacher@academia.edu",
+        passwordHash: standardPasswordHash,
+        name: "Sarah Chen",
+        phone: "+1-555-0105",
+        employeeCode: "FAC-CSE-014",
+        departmentCode: "CSE",
+        designation: "Associate Professor",
+        isFaculty: true,
+        roles: [{ roleName: "Faculty", departmentCode: "CSE" }],
       },
     ];
 
-    for (const emp of presetEmployees) {
-      const existing = await db.query.users.findFirst({
-        where: eq(users.email, emp.email),
-        with: { employee: true },
+    for (const emp of sampleEmployees) {
+      let existing = await db.query.employees.findFirst({
+        where: eq(employees.email, emp.email),
       });
-
       if (!existing) {
-        console.log(`👤 Seeding employee account '${emp.email}'...`);
-        const [newUser] = await db
-          .insert(users)
+        const [created] = await db
+          .insert(employees)
           .values({
-            userName: emp.userName,
             email: emp.email,
-            passwordHash: standardPasswordHash,
-            role: emp.role,
-            roleType: emp.roleType,
-            firstName: emp.firstName,
-            lastName: emp.lastName,
-            phoneNumber: emp.phoneNumber,
-            isActive: true,
-            isVerified: true,
+            passwordHash: emp.passwordHash,
+            name: emp.name,
+            phone: emp.phone,
+            employeeCode: emp.employeeCode,
+            departmentId: emp.departmentCode ? deptMap.get(emp.departmentCode)! : null,
+            designation: emp.designation,
+            joiningDate: "2024-01-01",
+            isFaculty: emp.isFaculty,
           })
           .returning();
+        existing = created;
+        console.log(`👤 Seeded employee '${existing.email}'`);
+      }
 
-        await db.insert(employees).values({
-          userId: newUser.id,
-          employeeCode: emp.employeeCode,
-          departmentId: deptMap.get(emp.departmentCode)!,
-          designation: emp.designation,
-          joiningDate: emp.joiningDate,
-          employmentType: "FULL_TIME",
-          isFaculty: emp.isFaculty,
-        });
+      for (const r of emp.roles) {
+        const roleId = roleMap.get(r.roleName);
+        if (!roleId) continue;
+        await db
+          .insert(employeeRoles)
+          .values({
+            employeeId: existing.id,
+            roleId,
+            departmentId: r.departmentCode ? deptMap.get(r.departmentCode)! : null,
+          })
+          .onConflictDoNothing();
       }
     }
 
     // ----------------------------------------------------
-    // 5. Seed Standard Students
+    // 6. Seed Students
     // ----------------------------------------------------
-    const presetStudents = [
+    const sampleStudents = [
       {
-        userName: "alice_johnson",
         email: "student@academia.edu",
-        firstName: "Alice",
-        lastName: "Johnson",
-        phoneNumber: "+1-555-012-3456",
+        name: "Alice Johnson",
+        phone: "+1-555-0201",
         studentCode: "CS-001",
         rollNumber: "STU-2024-001",
-        dateOfBirth: "2005-04-12",
-        gender: "FEMALE" as const,
-        bloodGroup: "A+",
-        guardianName: "Robert Johnson",
-        guardianPhone: "+1-555-012-3400",
-        address: "742 Evergreen Terrace, Springfield",
+        programCode: "BSC-CSE",
+        batch: "2024",
       },
       {
-        userName: "david_kim",
-        email: "david.kim@university.edu",
-        firstName: "David",
-        lastName: "Kim",
-        phoneNumber: "+1-555-017-3829",
-        studentCode: "CS-042",
-        rollNumber: "STU-2026-042",
-        dateOfBirth: "2006-09-22",
-        gender: "MALE" as const,
-        bloodGroup: "O+",
-        guardianName: "Joon-ho Kim",
-        guardianPhone: "+1-555-017-3800",
-        address: "402 Campus View Drive, Apt 3B",
+        email: "bob.eee@academia.edu",
+        name: "Bob Rahman",
+        phone: "+1-555-0202",
+        studentCode: "EE-001",
+        rollNumber: "STU-2024-002",
+        programCode: "BSC-EEE",
+        batch: "2024",
       },
     ];
 
-    for (const stu of presetStudents) {
-      const existing = await db.query.users.findFirst({
-        where: eq(users.email, stu.email),
-        with: { student: true },
+    for (const stu of sampleStudents) {
+      const existing = await db.query.students.findFirst({
+        where: eq(students.email, stu.email),
       });
-
       if (!existing) {
-        console.log(`🎓 Seeding student account '${stu.email}'...`);
-        const [newUser] = await db
-          .insert(users)
-          .values({
-            userName: stu.userName,
-            email: stu.email,
-            passwordHash: standardPasswordHash,
-            role: "STUDENT",
-            firstName: stu.firstName,
-            lastName: stu.lastName,
-            phoneNumber: stu.phoneNumber,
-            isActive: true,
-            isVerified: true,
-          })
-          .returning();
-
         await db.insert(students).values({
-          userId: newUser.id,
+          email: stu.email,
+          passwordHash: standardPasswordHash,
+          name: stu.name,
+          phone: stu.phone,
           studentCode: stu.studentCode,
           rollNumber: stu.rollNumber,
-          dateOfBirth: stu.dateOfBirth,
-          gender: stu.gender,
-          bloodGroup: stu.bloodGroup,
-          guardianName: stu.guardianName,
-          guardianPhone: stu.guardianPhone,
-          address: stu.address,
+          programId: programMap.get(stu.programCode)!,
+          batch: stu.batch,
         });
+        console.log(`🎓 Seeded student '${stu.email}'`);
       }
     }
 
-    console.log("✨ Comprehensive seeding completed successfully!");
+    console.log("✅ Dynamic RBAC & Academic Seed Completed!");
   } catch (error) {
-    console.error("❌ Error while seeding database:", error);
-    process.exit(1);
+    console.error("❌ Database Seed Failed:", error);
+    process.exitCode = 1;
   } finally {
     await client.end();
   }
 }
 
-// Auto-run if executed directly via CLI
-if (import.meta.url.endsWith(process.argv[1]) || process.argv[1]?.includes("seed")) {
-  seedDatabase()
-    .then(() => process.exit(0))
-    .catch((err) => {
-      console.error(err);
-      process.exit(1);
-    });
-}
+const shouldClean = process.argv.includes("--clean");
+seedDatabase({ clean: shouldClean });

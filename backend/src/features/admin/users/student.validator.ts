@@ -14,6 +14,8 @@ export const createStudentSchema = z.object({
   bloodGroup: z.string().max(10).optional(),
   guardianName: z.string().max(100).optional(),
   guardianPhone: z.string().max(20).optional(),
+  guardianRelationship: z.string().max(50).optional(),
+  guardianEmail: z.string().email().optional(),
   address: z.string().optional(),
 });
 

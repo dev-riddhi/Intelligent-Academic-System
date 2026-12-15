@@ -1,4 +1,5 @@
-import { pgTable, varchar, integer, uuid, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, varchar, integer, uuid, uniqueIndex, index, check } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 import { departments } from "./department";
 import { programs } from "./program";
@@ -23,5 +24,6 @@ export const courses = pgTable(
     index("courses_name_idx").on(table.name),
     index("courses_department_id_idx").on(table.departmentId),
     index("courses_program_id_idx").on(table.programId),
+    check("courses_credits_positive_check", sql`${table.credits} > 0`),
   ]
 );

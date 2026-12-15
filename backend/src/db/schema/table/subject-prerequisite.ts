@@ -1,4 +1,5 @@
-import { pgTable, uuid, primaryKey } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, uuid, primaryKey, check } from "drizzle-orm/pg-core";
 import { subjects } from "./subject";
 
 export const subjectPrerequisites = pgTable(
@@ -13,5 +14,9 @@ export const subjectPrerequisites = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.subjectId, table.prerequisiteId] }),
+    check(
+      "subject_prerequisites_no_self_ref_check",
+      sql`${table.subjectId} <> ${table.prerequisiteId}`
+    ),
   ]
 );

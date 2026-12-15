@@ -1,6 +1,11 @@
-import { eq, or, desc, count, and } from "drizzle-orm";
+import { eq, desc, count, and, isNull } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { employees, users } from "../../../db/schema/index";
+import {
+  employeeRefreshTokens,
+  employeeRoles,
+  employees,
+  roles,
+} from "../../../db/schema/index";
 import { AppError } from "../../../middleware/error.middleware";
 import { AuthService } from "../../auth/auth.service";
 import {
@@ -14,12 +19,12 @@ export class FacultyService {
     const { q, departmentId, page, limit } = query;
     const offset = (page - 1) * limit;
 
-    const conditions = [];
+    const conditions = [isNull(employees.deletedAt)];
     if (departmentId) {
       conditions.push(eq(employees.departmentId, departmentId));
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    const whereClause = and(...conditions);
 
     const [totalRecord] = await db
       .select({ total: count() })
@@ -32,13 +37,15 @@ export class FacultyService {
       offset: q ? undefined : offset,
       orderBy: [desc(employees.createdAt)],
       with: {
-        user: true,
         department: true,
         facultyAssignments: {
           with: {
             subject: true,
             class: true,
           },
+        },
+        employeeRoles: {
+          with: { role: true },
         },
       },
     });
@@ -47,9 +54,8 @@ export class FacultyService {
       const qLower = q.toLowerCase();
       items = items.filter(
         (f) =>
-          f.user?.firstName.toLowerCase().includes(qLower) ||
-          f.user?.lastName.toLowerCase().includes(qLower) ||
-          f.user?.email.toLowerCase().includes(qLower) ||
+          f.name.toLowerCase().includes(qLower) ||
+          f.email.toLowerCase().includes(qLower) ||
           f.employeeCode.toLowerCase().includes(qLower) ||
           f.designation.toLowerCase().includes(qLower)
       );
@@ -61,20 +67,19 @@ export class FacultyService {
     return {
       items: pagedItems.map((f) => ({
         id: f.id,
-        userId: f.userId,
-        name: f.user ? `${f.user.firstName} ${f.user.lastName}` : "Unknown Faculty",
-        firstName: f.user?.firstName || "",
-        lastName: f.user?.lastName || "",
-        email: f.user?.email || "",
+        userId: f.id,
+        name: f.name,
+        email: f.email,
         employeeCode: f.employeeCode,
         designation: f.designation,
-        phoneNumber: f.user?.phoneNumber || "",
+        phone: f.phone || "",
         department: f.department,
         joiningDate: f.joiningDate,
         employmentType: f.employmentType,
         isFaculty: f.isFaculty,
-        isActive: f.user?.isActive ?? true,
+        isActive: f.isActive,
         assignments: f.facultyAssignments,
+        roles: f.employeeRoles.map((er) => er.role?.name).filter(Boolean),
         createdAt: f.createdAt,
       })),
       pagination: {
@@ -88,9 +93,8 @@ export class FacultyService {
 
   static async getFacultyById(id: string) {
     const faculty = await db.query.employees.findFirst({
-      where: or(eq(employees.id, id), eq(employees.userId, id)),
+      where: and(eq(employees.id, id), isNull(employees.deletedAt)),
       with: {
-        user: true,
         department: true,
         facultyAssignments: {
           with: {
@@ -105,6 +109,9 @@ export class FacultyService {
             class: true,
           },
         },
+        employeeRoles: {
+          with: { role: true, department: true },
+        },
       },
     });
 
@@ -112,140 +119,153 @@ export class FacultyService {
       throw new AppError(404, "Faculty member not found");
     }
 
-    const safeUser = faculty.user
-      ? (({ passwordHash: _, ...rest }) => rest)(faculty.user)
-      : undefined;
-
+    const { passwordHash: _, ...safeFaculty } = faculty;
     return {
-      ...faculty,
-      user: safeUser,
-      firstName: faculty.user?.firstName,
-      lastName: faculty.user?.lastName,
-      email: faculty.user?.email,
-      phoneNumber: faculty.user?.phoneNumber,
-      userName: faculty.user?.userName,
+      ...safeFaculty,
+      userId: faculty.id,
     };
   }
 
   static async createFaculty(input: CreateFacultyInput) {
     const passwordHash = await AuthService.hashPassword(input.password);
+    const fullName = `${input.firstName.trim()} ${input.lastName.trim()}`.trim();
 
     return db.transaction(async (tx) => {
-      const [newUser] = await tx
-        .insert(users)
-        .values({
-          userName: input.userName.trim(),
-          email: input.email.toLowerCase().trim(),
-          passwordHash,
-          role: "EMPLOYEE",
-          roleType: input.roleType || "TEACHER",
-          firstName: input.firstName.trim(),
-          lastName: input.lastName.trim(),
-          phoneNumber: input.phoneNumber,
-          isActive: true,
-          isVerified: true,
-        })
-        .returning();
-
       const [newFaculty] = await tx
         .insert(employees)
         .values({
-          userId: newUser.id,
+          email: input.email.toLowerCase().trim(),
+          passwordHash,
+          name: fullName,
+          phone: input.phoneNumber ?? null,
           employeeCode: input.employeeCode.trim(),
           departmentId: input.departmentId,
           designation: input.designation.trim(),
           joiningDate: input.joiningDate,
           employmentType: input.employmentType,
           isFaculty: input.isFaculty,
+          isActive: true,
         })
         .returning();
 
-      const { passwordHash: _, ...safeUser } = newUser;
+      // Map roleType to dynamic role if matching role exists
+      const roleNameMap: Record<string, string> = {
+        TEACHER: "Faculty",
+        ACCOUNTS: "Accounts Officer",
+        REGISTRAR: "Registrar",
+        COE: "Exam Controller",
+        HOD: "CSE Head",
+      };
+      const targetRoleName = input.roleType ? roleNameMap[input.roleType] : undefined;
+      if (targetRoleName) {
+        const matchedRole = await tx.query.roles.findFirst({
+          where: eq(roles.name, targetRoleName),
+        });
+        if (matchedRole) {
+          await tx.insert(employeeRoles).values({
+            employeeId: newFaculty.id,
+            roleId: matchedRole.id,
+            departmentId:
+              input.roleType === "ACCOUNTS" ||
+              input.roleType === "REGISTRAR" ||
+              input.roleType === "COE"
+                ? null
+                : input.departmentId,
+          });
+        }
+      }
+
+      const { passwordHash: _, ...safeFaculty } = newFaculty;
       return {
-        ...newFaculty,
-        user: safeUser,
+        ...safeFaculty,
+        userId: newFaculty.id,
       };
     });
   }
 
   static async updateFaculty(id: string, input: UpdateFacultyInput) {
     const employee = await db.query.employees.findFirst({
-      where: or(eq(employees.id, id), eq(employees.userId, id)),
+      where: and(eq(employees.id, id), isNull(employees.deletedAt)),
     });
 
     if (!employee) {
       throw new AppError(404, "Faculty member not found");
     }
 
-    return db.transaction(async (tx) => {
-      if (
-        input.firstName ||
-        input.lastName ||
-        input.phoneNumber ||
-        input.email ||
-        input.roleType
-      ) {
-        await tx
-          .update(users)
-          .set({
-            ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
-            ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-            ...(input.phoneNumber !== undefined ? { phoneNumber: input.phoneNumber } : {}),
-            ...(input.email !== undefined
-              ? { email: input.email.toLowerCase().trim() }
-              : {}),
-            ...(input.roleType !== undefined ? { roleType: input.roleType } : {}),
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, employee.userId));
-      }
+    const updatedName =
+      input.firstName || input.lastName
+        ? `${input.firstName ?? ""} ${input.lastName ?? ""}`.trim()
+        : undefined;
 
-      const [updated] = await tx
-        .update(employees)
-        .set({
-          ...(input.designation !== undefined ? { designation: input.designation } : {}),
-          ...(input.departmentId !== undefined
-            ? { departmentId: input.departmentId }
-            : {}),
-          ...(input.joiningDate !== undefined ? { joiningDate: input.joiningDate } : {}),
-          ...(input.employmentType !== undefined
-            ? { employmentType: input.employmentType }
-            : {}),
-          ...(input.isFaculty !== undefined ? { isFaculty: input.isFaculty } : {}),
-          ...(input.employeeCode !== undefined
-            ? { employeeCode: input.employeeCode }
-            : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(employees.id, employee.id))
-        .returning();
+    const [updated] = await db
+      .update(employees)
+      .set({
+        ...(updatedName ? { name: updatedName } : {}),
+        ...(input.phoneNumber !== undefined ? { phone: input.phoneNumber } : {}),
+        ...(input.email !== undefined
+          ? { email: input.email.toLowerCase().trim() }
+          : {}),
+        ...(input.designation !== undefined
+          ? { designation: input.designation }
+          : {}),
+        ...(input.departmentId !== undefined
+          ? { departmentId: input.departmentId }
+          : {}),
+        ...(input.joiningDate !== undefined
+          ? { joiningDate: input.joiningDate }
+          : {}),
+        ...(input.employmentType !== undefined
+          ? { employmentType: input.employmentType }
+          : {}),
+        ...(input.isFaculty !== undefined ? { isFaculty: input.isFaculty } : {}),
+        ...(input.employeeCode !== undefined
+          ? { employeeCode: input.employeeCode }
+          : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(employees.id, employee.id))
+      .returning();
 
-      return updated;
-    });
+    const { passwordHash: _, ...safe } = updated;
+    return safe;
   }
 
   static async deleteFaculty(id: string) {
     const employee = await db.query.employees.findFirst({
-      where: or(eq(employees.id, id), eq(employees.userId, id)),
+      where: and(eq(employees.id, id), isNull(employees.deletedAt)),
     });
 
     if (!employee) {
       throw new AppError(404, "Faculty member not found");
     }
 
+    const now = new Date();
     return db.transaction(async (tx) => {
       const [deleted] = await tx
-        .delete(employees)
+        .update(employees)
+        .set({ deletedAt: now, isActive: false, updatedAt: now })
         .where(eq(employees.id, employee.id))
         .returning({ id: employees.id });
 
-      await tx.delete(users).where(eq(users.id, employee.userId));
+      await tx
+        .update(employeeRefreshTokens)
+        .set({ revokedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(employeeRefreshTokens.employeeId, employee.id),
+            isNull(employeeRefreshTokens.revokedAt)
+          )
+        );
+
       return deleted;
     });
   }
 
   static async countFaculty() {
-    const [result] = await db.select({ total: count() }).from(employees);
+    const [result] = await db
+      .select({ total: count() })
+      .from(employees)
+      .where(isNull(employees.deletedAt));
     return result.total;
   }
 }

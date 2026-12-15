@@ -1,4 +1,4 @@
-import { pgTable, varchar, uuid, index } from "drizzle-orm/pg-core";
+import { pgTable, varchar, uuid, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 import { batches } from "./batch";
 
@@ -13,6 +13,7 @@ export const sections = pgTable(
     ...timestamps,
   },
   (table) => [
+    uniqueIndex("sections_batch_name_uq_idx").on(table.batchId, table.name),
     index("sections_name_idx").on(table.name),
     index("sections_batch_id_idx").on(table.batchId),
   ]

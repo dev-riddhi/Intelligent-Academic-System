@@ -41,20 +41,29 @@ src/
     ├── auth/                # Auth gateway (routes, controller, service, validator)
     ├── admin/               # Institutional administration feature
     │   ├── dashboard/       # KPIs & metrics
-    │   ├── users/           # User directory, Faculty & Student CRUD services/validators
-    │   ├── departments/     # Departments, Programs, Courses, & Academic Years CRUD
+    │   ├── users/           # User directory, Faculty/Student CRUD, & Scoped RBAC roles
+    │   ├── departments/     # Schools, Departments, Programs, Courses, Years, & Rooms CRUD
     │   └── system/          # Backups, Accreditation & System Settings
     ├── employee/            # Staff operational domains
     │   ├── dashboard/       # Employee dashboard & announcements
-    │   ├── teacher/         # Sections, Attendance roll call, & Exam Gradebook
+    │   ├── teacher/         # Sections, Attendance, Gradebook, & Question Paper authoring
     │   ├── it/              # Live DB telemetry, Security sessions, & IT Support Tickets
-    │   └── accounts/        # Tuition fee receipts, Payroll, & General Ledgers
+    │   ├── accounts/        # Tuition receipts, Fee Invoices, Payroll, & General Ledgers
+    │   ├── registrar/       # Rooms, Enrollments, & Course Registration confirmation
+    │   ├── coe/             # Exams, Exam Schedules, Moderation Committee, Paper Approval, Admit Cards
+    │   ├── dean/            # School-scoped oversight & curriculum standards
+    │   ├── hod/             # Faculty assignments & Class Routine approval/rejection
+    │   ├── coordinator/     # Class Routine drafting & Course Advising approvals
+    │   ├── moderation/      # Question Paper peer/external moderation workflow
+    │   └── library/         # Catalog, Borrowings, Returns, & Library Clearance
     └── student/             # Student self-service domains
-        ├── portal/          # Student profile & academic standing
-        ├── attendance/      # Attendance history & rate analytics
-        ├── schedule/        # Weekly class timetable
-        ├── transcript/      # Semester grades & GPA summary
-        ├── tuition/         # Fee statement & online settlement
+        ├── portal/          # CGPA, last semester SGPA, credits, upcoming fee, & approved weekly calendar
+        ├── attendance/      # Semester attendance totals (upcoming blank) & subject breakdowns
+        ├── schedule/        # Approved weekly class timetable
+        ├── tuition/         # Program fees, upcoming installments, 50/day fines, & payment history
+        ├── registrations/   # Course registration requests & status
+        ├── exams/           # Published exam schedules, admit cards, & published results
+        ├── library/         # Borrowed books & library clearance status
         └── documents/       # Academic documents vault (GET, POST, DELETE)
 ```
 
@@ -64,7 +73,9 @@ Access control is enforced at the router level through dedicated middleware:
 - **`requireRefreshAuth`** (`src/middleware/auth.middleware.ts`): Applied to `/auth/refresh` and `/auth/logout` to validate refresh token expiration (`"refresh_token expired"`), DB persistence, optional access token match, and payload consistency.
 - **`requireAdmin`** (`src/middleware/admin.middleware.ts`): Dedicated admin guard enforcing administrator privileges (`user.role === 'admin'`).
 - **`requireEmployee`** (`src/middleware/employee.middleware.ts`): Dedicated employee guard enforcing staff access (`user.role === 'employee' || user.role === 'admin'`).
-- **`requireEmployeeType('teacher' | 'it' | 'accounts' | 'staff')`** (`src/middleware/employee.middleware.ts`): Restricts sub-features to specific operational employee specializations.
+- **`requireRole(allowedRoles, { scope?, resolveScope? })`** (`src/middleware/rbac.middleware.ts`): Scoped RBAC guard enforcing `global`, `faculty`, `department`, or `program` scope against `role_assignments` (`SUPER_ADMIN`, `REGISTRAR`, `EXAM_CONTROLLER`, `ACCOUNTS` are global; `DEAN` is faculty-scoped; `HOD`/`COORDINATOR`/`FACULTY` are department/program-scoped; `STUDENT` is program-scoped).
+- **`requireEmployeeType(...allowedTypes)`** (`src/middleware/employee.middleware.ts`): Restricts sub-features to specific operational specializations (`vc`, `pro_vc`, `registrar`, `coe`, `dean`, `hod`, `program_coordinator`, `teacher`, `ta_lab_instructor`, `external_examiner`, `accounts`, `it`, `librarian`, `staff`).
+- **`requirePermission(...permissionCodes)`** (`src/middleware/employee.middleware.ts`): Enforces fine-grained RBAC permissions loaded from `user_roles` + `role_permissions` (`ADMIN`, `VC`, and `PRO_VC` bypass granular checks).
 - **`requireStudent`** (`src/middleware/student.middleware.ts`): Dedicated student guard enforcing student privileges (`user.role === 'student' || user.role === 'admin'`).
 
 ---
@@ -86,10 +97,9 @@ Access control is enforced at the router level through dedicated middleware:
   - [Accounts & Financial Ledger Features](#accounts--financial-ledger-features)
 - [6. Student Domain (`/api/v1/student`)](#6-student-domain-apiv1student)
   - [Student Portal Overview](#student-portal-overview)
-  - [Attendance History](#student-attendance-history)
+  - [Attendance History & Semester Breakdowns](#student-attendance-history--semester-breakdowns)
   - [Weekly Class Schedule](#student-weekly-class-schedule)
-  - [Academic Transcript & Grades](#student-academic-transcript--grades)
-  - [Tuition & Fee Settlement](#student-tuition--fee-settlement)
+  - [Tuition, Fines & Payment History](#student-tuition-fines--payment-history)
   - [Document Repository](#student-document-repository)
 - [7. Error Handling & HTTP Status Codes](#7-error-handling--http-status-codes)
 - [8. Database Architecture & Seeding Guide](#8-database-architecture--seeding-guide)
@@ -643,7 +653,7 @@ Updates student academic profile and synchronizes identity updates to `users`.
 ---
 
 #### `DELETE /api/v1/admin/users/student/:id`
-Deletes student record and cascades removal of associated `users` entity and `users_refresh_tokens`.
+Soft-deletes the student record and associated `users` identity (`deletedAt` timestamp + `isActive: false`) while revoking active `users_refresh_tokens` sessions and preserving historical academic/financial records (`ON DELETE RESTRICT`).
 
 ##### Response (`200 OK`)
 ```json
@@ -849,7 +859,7 @@ Live telemetry: memory footprint, process uptime, DB pool utilization, query lat
 ```
 
 #### `GET /api/v1/employee/it/security`
-Firewall audit logs, active sessions count (queried from unrevoked `users_refresh_tokens`), and failed authentication events.
+Firewall audit logs (including persisted `ip` and `userAgent` metadata from `users_refresh_tokens`), active sessions count, and revoked authentication events.
 
 #### `GET /api/v1/employee/it/tickets`, `POST /api/v1/employee/it/tickets`, `PATCH /api/v1/employee/it/tickets/:id`
 IT maintenance and technical support ticket ledger (list, create, update status/priority).
@@ -914,6 +924,62 @@ Institutional general ledger accounts (YTD tuition revenues aggregated from comp
 }
 ```
 
+#### `GET /api/v1/employee/accounts/invoices`, `POST /api/v1/employee/accounts/invoices`, `PATCH /api/v1/employee/accounts/invoices/:id`
+Creates and updates `fee_invoices` (`grossAmount`, `scholarshipWaiver`, `netAmount`, `dueDate`, `status`: `UNPAID`, `PARTIALLY_PAID`, `PAID`, `WAIVED`, `CANCELLED`). Unpaid invoices gate CoE exam admit card issuance.
+
+---
+
+### University Governance & Specialized Role Sub-Routers (`/api/v1/employee/*`)
+
+#### Teacher Question Paper Authoring (`/api/v1/employee/teacher/question-papers`)
+> **Guard**: `teacher` or `hod` (blocked `403` for `ta_lab_instructor`; TAs/Lab Instructors are also blocked from `FINAL`/`MIDTERM` gradebook submission).
+- `GET /api/v1/employee/teacher/question-papers`: List authored question papers.
+- `POST /api/v1/employee/teacher/question-papers`: Draft a new question paper (`DRAFT`).
+- `PATCH /api/v1/employee/teacher/question-papers/:id`: Edit paper while `DRAFT` or `REVISION_REQUESTED`.
+- `POST /api/v1/employee/teacher/question-papers/:id/submit`: Transition to `SUBMITTED_FOR_MODERATION`.
+
+#### Registrar (`/api/v1/employee/registrar`)
+> **Guard**: `registrar`, `vc`, `pro_vc` (or `admin`).
+- `GET /rooms`, `POST /rooms`: Room inventory & availability.
+- `GET /academic-years`: Institutional academic calendars.
+- `GET /enrollments`, `POST /enrollments`: Student program/semester/class enrollments.
+- `GET /registrations`, `POST /registrations/:id/confirm`: Confirm `ADVISOR_APPROVED` course registrations as `REGISTERED` or `CREDIT_TRANSFERRED`.
+
+#### Controller of Examinations — CoE (`/api/v1/employee/coe`)
+> **Guard**: `coe` (or `admin`).
+- `GET /exams`, `POST /exams`, `POST /exams/:id/verify` (`MARKS_SUBMITTED` → `COE_VERIFIED`), `POST /exams/:id/publish` (`COE_VERIFIED` → `PUBLISHED`).
+- `GET /schedules`, `POST /schedules` (clash-checked against room/date/time), `POST /schedules/:id/publish`.
+- `GET /moderation-committee`, `POST /moderation-committee`: Assign internal moderators / external examiners.
+- `GET /question-papers`, `POST /question-papers/:id/approve` (`MODERATED` → `COE_APPROVED`), `POST /question-papers/:id/publish` (`COE_APPROVED` → `PUBLISHED`).
+- `GET /admit-cards`, `POST /admit-cards/issue`: Verifies zero unpaid `fee_invoices`, zero overdue `library_borrowings`, and `attendanceCleared` before issuing (`400` if blocked).
+
+#### Dean (`/api/v1/employee/dean`)
+> **Guard**: `dean`, `vc`, `pro_vc` (or `admin`).
+- `GET /overview`: School-scoped departments, programs, and faculty count.
+- `GET /curriculums`: Curriculum standards across programs.
+
+#### Head of Department — HoD (`/api/v1/employee/hod`)
+> **Guard**: `hod`, `dean`, `vc`, `pro_vc` (or `admin`).
+- `GET /assignments`, `POST /assignments`: Assign courses to faculty/TAs (`assignmentRole`: `PRIMARY_FACULTY`, `CO_FACULTY`, `TA`, `LAB_INSTRUCTOR`).
+- `GET /routines`, `POST /routines/:id/approve` (`PENDING_HOD_APPROVAL` → `APPROVED`), `POST /routines/:id/reject`.
+- `GET /credit-transfers`: View credit-transferred registrations.
+
+#### Program Coordinator (`/api/v1/employee/coordinator`)
+> **Guard**: `program_coordinator`, `hod` (or `admin`).
+- `GET /routines`, `POST /routines` (creates `DRAFT` class routine slot), `POST /routines/:id/submit` (`PENDING_HOD_APPROVAL`).
+- `GET /registrations`, `POST /registrations/:id/approve` (`ADVISOR_PENDING` → `ADVISOR_APPROVED`), `POST /registrations/:id/drop`.
+
+#### Question Paper Moderation (`/api/v1/employee/moderation`)
+> **Guard**: `external_examiner`, `hod`, `teacher` (self-moderation blocked `403`; `teacher` requires `exam_moderation_committees` membership).
+- `GET /question-papers`: List papers pending moderation.
+- `POST /question-papers/:id/review`: Transition `SUBMITTED_FOR_MODERATION` → `MODERATED` or `REVISION_REQUESTED`.
+
+#### Library (`/api/v1/employee/library`)
+> **Guard**: `librarian` (or `admin`).
+- `GET /books`, `POST /books`: Book catalog management.
+- `GET /borrowings`, `POST /borrow`, `POST /return/:id`: Issue/return tracking & fine calculation.
+- `GET /clearance/:userId`: Library clearance check (`cleared: boolean`).
+
 ---
 
 ## 6. Student Domain (`/api/v1/student`)
@@ -922,50 +988,136 @@ Institutional general ledger accounts (YTD tuition revenues aggregated from comp
 ### Student Portal Overview
 
 #### `GET /api/v1/student/portal`
-Student personal academic profile, degree track, cumulative GPA, and assigned advisor.
+Returns only academic performance metrics (`cumulativeGpa`, `lastSemesterSgpa`, `credit`), the next `upcomingSemesterPayment`, and a `weeklyCalendar` keyed by weekday with `{ subject, subjectCode, teacherName, time: { start, end } }` from `timetables`.
 
 ##### Response (`200 OK`)
 ```json
 {
   "success": true,
   "data": {
-    "name": "Alice Johnson",
-    "email": "student@academia.edu",
-    "rollNumber": "STU-2024-001",
-    "studentCode": "CS-001",
-    "status": "ACTIVE",
-    "degreeTrack": "B.Tech in Computer Science & Engineering",
-    "academicYear": "Senior Year (2026-2027)",
-    "cumulativeGpa": 3.84,
-    "totalCreditsCompleted": 112,
-    "academicAdvisor": "Dr. Sarah Chen"
+    "cumulativeGpa": 3.79,
+    "lastSemesterSgpa": 4.0,
+    "credit": 7,
+    "upcomingSemesterPayment": {
+      "id": "b192e310-82a1-7c90-95ec-31a8bc76d401",
+      "transactionId": "INV-SEM2-001",
+      "semester": 2,
+      "amount": 25000,
+      "lastDate": "2026-12-10",
+      "overdueDays": 3,
+      "finePerDay": 50,
+      "fine": 150,
+      "totalPayable": 25150,
+      "status": "PENDING",
+      "remarks": "Semester 2 Tuition Invoice"
+    },
+    "weeklyCalendar": {
+      "MONDAY": [
+        {
+          "subject": "Database Systems",
+          "subjectCode": "CS201",
+          "teacherName": "Dr. Sarah Chen",
+          "time": { "start": "09:00:00", "end": "10:00:00" }
+        }
+      ],
+      "TUESDAY": [],
+      "WEDNESDAY": [],
+      "THURSDAY": [],
+      "FRIDAY": [],
+      "SATURDAY": [],
+      "SUNDAY": []
+    }
   }
 }
 ```
 
 ---
 
-### Student Attendance History
+### Student Attendance History & Semester Breakdowns
 
 #### `GET /api/v1/student/attendance`
-Student attendance records across all enrolled courses and overall compliance percentage.
+Returns overall attendance and total attendance across all semesters of the student's program. Completed/current semesters contain numeric counts and percentages; upcoming semesters (`semester > currentSemester` with no recorded sessions) are returned with `isUpcoming: true` and `null` (blank) metrics.
 
 ##### Response (`200 OK`)
 ```json
 {
   "success": true,
   "data": {
-    "summary": {
-      "totalSessions": 48,
-      "presentSessions": 46,
-      "attendanceRate": "95.8%",
-      "status": "GOOD_STANDING"
+    "currentSemester": 2,
+    "overall": {
+      "totalClasses": 5,
+      "attended": 4,
+      "present": 3,
+      "absent": 1,
+      "late": 1,
+      "excused": 0,
+      "percentage": 80
     },
-    "records": [
+    "semesters": [
       {
-        "date": "2026-11-06",
-        "status": "PRESENT",
-        "subject": { "name": "Artificial Intelligence & Neural Nets", "code": "CS405" }
+        "semester": 1,
+        "isUpcoming": false,
+        "totalClasses": 3,
+        "attended": 2,
+        "present": 2,
+        "absent": 1,
+        "late": 0,
+        "excused": 0,
+        "percentage": 66.7
+      },
+      {
+        "semester": 3,
+        "isUpcoming": true,
+        "totalClasses": null,
+        "attended": null,
+        "present": null,
+        "absent": null,
+        "late": null,
+        "excused": null,
+        "percentage": null
+      }
+    ]
+  }
+}
+```
+
+#### `GET /api/v1/student/attendance/semesters`
+Returns per-semester attendance summaries along with per-subject breakdowns (`subjectId`, `subjectCode`, `subjectName`, `subjectType`, `credits`, `totalCount`, `attended`, `present`, `absent`, `late`, `excused`, `percentage`, `records`).
+
+#### `GET /api/v1/student/attendance/semesters/:semester`
+Returns detailed subject-wise attendance information for the specified semester number (`400` if invalid parameter, `404` if outside the student's program).
+
+##### Response (`200 OK`)
+```json
+{
+  "success": true,
+  "data": {
+    "semester": 1,
+    "isUpcoming": false,
+    "totalClasses": 3,
+    "attended": 2,
+    "present": 2,
+    "absent": 1,
+    "late": 0,
+    "excused": 0,
+    "percentage": 66.7,
+    "subjects": [
+      {
+        "subjectId": "a192e310-82a1-7c90-95ec-31a8bc76d499",
+        "subjectCode": "CS101",
+        "subjectName": "Data Structures",
+        "subjectType": "THEORY",
+        "credits": 4,
+        "totalCount": 3,
+        "attended": 2,
+        "present": 2,
+        "absent": 1,
+        "late": 0,
+        "excused": 0,
+        "percentage": 66.7,
+        "records": [
+          { "id": "...", "date": "2025-08-01", "status": "PRESENT", "remarks": null }
+        ]
       }
     ]
   }
@@ -1005,66 +1157,84 @@ Weekly class timetable with slot timings, course codes, classroom locations, and
 
 ---
 
-### Student Academic Transcript & Grades
+> **Note**: `/api/v1/student/transcript` has been removed and returns `404 Not Found`.
 
-#### `GET /api/v1/student/transcript`
-Complete semester-by-semester grade ledger, course marks, and cumulative GPA.
+---
+
+### Student Tuition, Fines & Payment History
+
+#### `GET /api/v1/student/tuition`
+Returns total program fee, total amount paid, remaining program balance, current semester payment status (`DUE` or `COMPLETED`), per-day fine rate (`50`), accrued `totalFine` (calculated as `50` per overdue day past `lastDate`), and upcoming fee items.
 
 ##### Response (`200 OK`)
 ```json
 {
   "success": true,
   "data": {
-    "cumulativeGpa": 3.84,
-    "totalCreditsEarned": 112,
-    "academicStanding": "DEANS_HONORS_LIST",
-    "semesters": [
+    "programName": "B.Tech in Computer Science",
+    "programCode": "BTCS",
+    "totalProgramAmount": 100000,
+    "totalPaidAmount": 25000,
+    "remainingProgramAmount": 75000,
+    "currentSemester": 2,
+    "currentSemesterStatus": "DUE",
+    "fineRatePerDay": 50,
+    "totalFine": 150,
+    "upcomingFees": [
       {
-        "term": "Semester 6 - Spring 2026",
-        "termGpa": 3.91,
-        "creditsCompleted": 18,
-        "courses": [
-          { "code": "CS 350", "name": "Operating System Kernels", "credits": 4, "grade": "A", "points": 4.0 }
-        ]
+        "id": "b192e310-82a1-7c90-95ec-31a8bc76d401",
+        "transactionId": "INV-SEM2-001",
+        "semester": 2,
+        "amount": 25000,
+        "lastDate": "2026-12-10",
+        "overdueDays": 3,
+        "finePerDay": 50,
+        "fine": 150,
+        "totalPayable": 25150,
+        "status": "PENDING",
+        "remarks": "Semester 2 Tuition Invoice"
       }
     ]
   }
 }
 ```
 
----
-
-### Student Tuition & Fee Settlement
-
-#### `GET /api/v1/student/tuition`
-Tuition breakdown, grants/scholarships, outstanding balance, and billing cycles.
+#### `GET /api/v1/student/tuition/history`
+Returns the chronological list of all payment records for the student.
 
 ##### Response (`200 OK`)
 ```json
 {
   "success": true,
   "data": {
-    "accountSummary": {
-      "totalTuitionPerTerm": "$6,250.00",
-      "scholarshipGrant": "-$1,400.00 (Provost Honors)",
-      "netDueThisTerm": "$4,850.00",
-      "amountPaid": "$4,850.00",
-      "outstandingBalance": "$0.00",
-      "paymentStatus": "PAID_IN_FULL"
-    }
+    "payments": [
+      {
+        "id": "b192e310-82a1-7c90-95ec-31a8bc76d400",
+        "transactionId": "TXN-SEM1-001",
+        "semester": 1,
+        "amount": 25000,
+        "paymentDate": "2026-07-01T10:00:00.000Z",
+        "dueDate": "2026-07-05",
+        "paymentMethod": "ONLINE",
+        "status": "COMPLETED",
+        "remarks": "Semester 1 Tuition Fee"
+      }
+    ]
   }
 }
 ```
 
 #### `POST /api/v1/student/tuition/pay`
-Self-service tuition payment.
+Self-service tuition payment or pending invoice settlement (`feeId` settles an existing pending invoice with status `200`, while direct payments create a completed receipt with status `201`).
 
 ##### Body:
 ```json
 {
-  "amount": 4850.00,
-  "paymentMethod": "ONLINE",
-  "remarks": "Fall 2026 Tuition Term Settlement"
+  "feeId": "b192e310-82a1-7c90-95ec-31a8bc76d401",
+  "amount": 25150,
+  "paymentMethod": "UPI",
+  "semester": 2,
+  "remarks": "Semester 2 Tuition Settlement"
 }
 ```
 
@@ -1092,6 +1262,18 @@ Deletes a registered academic document (verified ownership or admin).
 
 ---
 
+### Student Course Registrations, Exams & Library
+
+- `GET /api/v1/student/registrations` & `POST /api/v1/student/registrations`: List course registrations or submit a new course registration request (`ADVISOR_PENDING`).
+- `GET /api/v1/student/exams/schedule`: Lists `PUBLISHED` `exam_schedules` for the student's active class.
+- `GET /api/v1/student/exams/admit-card`: Lists issued `exam_admit_cards` for the student.
+- `GET /api/v1/student/exams/results`: Lists `exam_results` exclusively for exams with `status = "PUBLISHED"`.
+- `GET /api/v1/student/library`: Returns the student's active/past `library_borrowings` and `cleared` status.
+
+> Note: Student `portal` and `schedule` endpoints return only `APPROVED` class routine slots from `timetables`.
+
+---
+
 ## 7. Error Handling & HTTP Status Codes
 
 Errors are normalized by the global `errorHandler` middleware (`src/middleware/error.middleware.ts`), including custom `AppError` exceptions, Zod validation failures, and PostgreSQL driver error codes:
@@ -1100,7 +1282,7 @@ Errors are normalized by the global `errorHandler` middleware (`src/middleware/e
 | :--- | :--- | :--- |
 | **`200 OK`** | Request succeeded | `GET /api/v1/student/portal` |
 | **`201 Created`** | Resource successfully created | `POST /api/v1/admin/users/employee` |
-| **`400 Bad Request`** | Input validation (`ZodError`), FK violation (`23503`), or invalid UUID syntax (`22P02`) | Missing required fields, invalid UUID or date format |
+| **`400 Bad Request`** | Input validation (`ZodError`), FK violation (`23503`), CHECK violation (`23514`), NOT NULL (`23502`), or invalid UUID syntax (`22P02`) | Missing required fields, invalid UUID/date format, constraint check failure |
 | **`401 Unauthorized`** | Missing, expired, invalid, or revoked JWT token | Calling protected endpoint without token, bad password, or revoked refresh token |
 | **`403 Forbidden`** | User role or specialization lacks required privilege | Student calling `/api/v1/admin/users`, Teacher calling `/api/v1/employee/it/*` |
 | **`404 Not Found`** | Route or requested database entity does not exist | `GET /api/v1/invalid-route`, unknown `:id`, or missing student profile on `POST /student/tuition/pay` |
@@ -1118,9 +1300,9 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | Module | Table File | Database Table Name | Description |
 | :--- | :--- | :--- | :--- |
 | **Authentication & Core** | `user.ts` | `users` | Unified user accounts (`userName`, `email`, `passwordHash`, `role`, `roleType`, `firstName`, `lastName`, `phoneNumber`, `isActive`, `isVerified`) |
-| | `user-refresh-token.ts` | `users_refresh_tokens` | Active JWT session tokens per user (`user_id -> users.id`, `refresh_token`, `access_token`, `expires_at`, `access_expires_at`, `revoked_at`) |
+| | `user-refresh-token.ts` | `users_refresh_tokens` | Active JWT session SHA-256 hashes per user (`user_id -> users.id`, hashed `refresh_token` & `access_token`, `ip_address`, `user_agent`, `expires_at`, `access_expires_at`, `revoked_at`) |
 | **Academic Governance** | `department.ts` | `departments` | Academic divisions & faculties (`name`, `code`, `description`) |
-| | `program.ts` | `programs` | Degree programs (B.Tech, M.S., Ph.D.) linked to departments |
+| | `program.ts` | `programs` | Degree programs (B.Tech, M.S., Ph.D.) with `total_fee` and `semester_fee` linked to departments |
 | | `academic-year.ts` | `academic_years` | Academic calendars with current-term indicator |
 | | `semester.ts` | `semesters` | Numerical terms/semesters linked to academic years |
 | | `batch.ts` | `batches` | Cohorts linked to program & academic year |
@@ -1136,13 +1318,13 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | | `faculty-assignment.ts` | `faculty_assignments` | Teaching appointments per class, subject, & academic year |
 | **Student Domain** | `student.ts` | `students` | Student-specific details mapped 1-to-1 to `users.id` via `user_id` (`student_code`, `roll_number`, `date_of_birth`, `gender`, `blood_group`, `guardian_name`, `guardian_phone`, `address`) |
 | | `student-enrollment.ts` | `student_enrollments` | Program and academic year enrollment status |
-| | `student-guardian.ts` | `student_guardians` | Emergency and parental contact records |
+| | `student-guardian.ts` | `student_guardians` | Normalized primary/secondary guardian contacts (`full_name`, `relationship`, `phone`, `email`, `is_primary`) |
 | | `student-document.ts` | `student_documents` | Certificates, transcripts, & verification files |
-| | `attendance.ts` | `attendance` | Daily attendance roll call records per subject & class |
+| | `attendance.ts` | `attendance` | Daily attendance roll call records per subject & class (`marked_by -> users.id`, `deleted_at`) |
 | **Examination Domain** | `exam.ts` | `exams` | Midterm, final, quiz, & practical exam specifications |
-| | `exam-result.ts` | `exam_results` | Grades, marks obtained, & absence tracking per student |
-| **Finance Domain** | `fee-payment.ts` | `fee_payments` | Tuition receipts, online transactions, & audits |
-| **Notification Domain** | `notification.ts` | `notifications` | Role-targeted announcements & alerts |
+| | `exam-result.ts` | `exam_results` | Grades, marks obtained, `graded_by -> users.id`, & soft deletes |
+| **Finance Domain** | `fee-payment.ts` | `fee_payments` | Tuition receipts, upcoming invoices (`semester`, `semester_id`, `academic_year_id`, `due_date`), online transactions, & soft deletes |
+| **Notification Domain** | `notification.ts` | `notifications` | Unified `user_id` and role-targeted announcements & alerts |
 
 ---
 
@@ -1258,12 +1440,14 @@ All backend API routes are covered by an integration test suite built with **Vit
 | `tests/auth.test.ts` | `/auth/register` disabled (404), `/auth/login` DB token persistence, `access_token expired` / `refresh_token expired` middleware checks, DB existence + payload validation, `/auth/refresh` rotation, `/auth/logout` revocation | 10 |
 | `tests/admin.test.ts` | Role guards (401/403), dashboard KPIs/metrics, full CRUD for departments/programs/courses/years, user directory search + employee/student lifecycle CRUD, system backups/accreditation/settings | 16 |
 | `tests/employee.test.ts` | Role & specialization isolation (`teacher` vs `it` vs `accounts` vs `admin`), employee dashboard, teacher sections/attendance/gradebook, IT infrastructure/security/tickets CRUD, accounts fees/payroll/ledgers | 12 |
-| `tests/student.test.ts` | Student guard enforcement, portal, attendance, schedule, transcript, tuition & payment persistence (201/400/404), document vault upload/list/delete with ownership checks | 9 |
+| `tests/student.test.ts` | Student guard enforcement, minimal portal (GPA/SGPA/credit, upcoming fee, approved weekly calendar), transcript removal (404), attendance semester totals (upcoming blank) & subject breakdowns, tuition totals/fines (50/day) & payment history, settlement persistence (200/400/404), document vault upload/list/delete | 11 |
+| `tests/governance.test.ts` | End-to-end university governance separation of duties: School/Room/Registrar setup, Coordinator draft → HoD approval routine workflow, TA restrictions, Teacher → External Examiner → CoE question paper & result publication flow, Accounts invoice → CoE admit card gating, Librarian borrow/return clearance, Student → Coordinator → Registrar course registration | 4 |
+| `tests/rbac.test.ts` | Scoped RBAC (`requireRole`) enforcement: `role_assignments` scope validation, `GET /me/permissions`, `REGISTRAR` global CRUD for `faculties`/`departments`/`programs`, `DEAN` faculty-scope isolation (403), `HOD` department-scope isolation (403 on cross-dept access & routine approval), and role revocation | 5 |
 
 ### Running Tests
 
 ```bash
-# Execute full API test suite (50 tests across 5 suites)
+# Execute full API test suite (61 tests across 7 suites)
 npm test
 
 # Run Vitest in interactive watch mode

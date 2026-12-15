@@ -4,12 +4,12 @@ import { eq } from "drizzle-orm";
 import { db } from "../src/db/index";
 import {
   departments,
+  employeeRefreshTokens,
   employees,
-  users,
-  userRefreshTokens,
 } from "../src/db/schema/index";
 import { env } from "../src/config/env";
 import { AuthService } from "../src/features/auth/auth.service";
+import { hashSessionToken } from "../src/features/auth/user-refresh-token.model";
 import { api, loginAdmin } from "./helpers/testClient";
 
 describe("Auth Feature Endpoints (/api/v1/auth)", () => {
@@ -42,33 +42,24 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
     }
 
     const passwordHash = await AuthService.hashPassword(testPassword);
-    const [newUser] = await db
-      .insert(users)
+    const [newEmp] = await db
+      .insert(employees)
       .values({
-        userName: testUserName,
         email: testEmail,
         passwordHash,
-        role: "EMPLOYEE",
-        roleType: "TEACHER",
-        firstName: "Vitest",
-        lastName: "Tester",
-        phoneNumber: "+1-555-010-9999",
+        name: "Vitest Tester",
+        phone: "+1-555-010-9999",
+        employeeCode: testEmpCode,
+        departmentId: testDeptId,
+        designation: "QA Faculty Fellow",
+        joiningDate: "2026-11-01",
+        employmentType: "FULL_TIME",
+        isFaculty: true,
         isActive: true,
-        isVerified: true,
       })
       .returning();
 
-    createdUserId = newUser.id;
-
-    await db.insert(employees).values({
-      userId: newUser.id,
-      employeeCode: testEmpCode,
-      departmentId: testDeptId,
-      designation: "QA Faculty Fellow",
-      joiningDate: "2026-11-01",
-      employmentType: "FULL_TIME",
-      isFaculty: true,
-    });
+    createdUserId = newEmp.id;
 
     const adminLogin = await loginAdmin();
     otherUserRefreshToken = adminLogin.refreshToken;
@@ -76,7 +67,7 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
 
   afterAll(async () => {
     if (createdUserId) {
-      await db.delete(users).where(eq(users.id, createdUserId));
+      await db.delete(employees).where(eq(employees.id, createdUserId));
     }
     if (createdDeptByTest && testDeptId) {
       await db.delete(departments).where(eq(departments.id, testDeptId));
@@ -110,10 +101,14 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
   });
 
   it("POST /api/v1/auth/login succeeds and stores both access & refresh tokens in DB", async () => {
-    const res = await api().post("/api/v1/auth/login").send({
-      email: testEmail,
-      password: testPassword,
-    });
+    const res = await api()
+      .post("/api/v1/auth/login")
+      .set("x-forwarded-for", "203.0.113.42")
+      .set("user-agent", "VitestAgent/1.0")
+      .send({
+        email: testEmail.toUpperCase(),
+        password: testPassword,
+      });
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
@@ -126,12 +121,14 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
     accessToken = res.body.data.tokens.accessToken;
     refreshToken = res.body.data.tokens.refreshToken;
 
-    const dbSession = await db.query.userRefreshTokens.findFirst({
-      where: eq(userRefreshTokens.refreshToken, refreshToken),
+    const dbSession = await db.query.employeeRefreshTokens.findFirst({
+      where: eq(employeeRefreshTokens.refreshToken, hashSessionToken(refreshToken)),
     });
     expect(dbSession).toBeDefined();
-    expect(dbSession?.accessToken).toBe(accessToken);
+    expect(dbSession?.accessToken).toBe(hashSessionToken(accessToken));
     expect(dbSession?.accessExpiresAt).toBeTruthy();
+    expect(dbSession?.ipAddress).toBe("203.0.113.42");
+    expect(dbSession?.userAgent).toBe("VitestAgent/1.0");
   });
 
   it("GET /api/v1/auth/me validates DB session, expiration, and payload", async () => {

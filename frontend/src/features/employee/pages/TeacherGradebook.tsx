@@ -15,12 +15,17 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
 } from '@/components/common';
 import { employeeApi, type TeacherGradebookItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
+import { useAuth } from '@/features/auth';
 
 export default function TeacherGradebook() {
+  const { user } = useAuth();
+  const isTaOrLab = user?.employeeType === 'ta_lab_instructor';
   const { alert: alertDialog } = useDialog();
   const [records, setRecords] = useState<TeacherGradebookItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,18 +98,7 @@ export default function TeacherGradebook() {
   };
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Gradebook"
         badge={isLoading ? 'Loading...' : `${records.length} Records`}
@@ -113,7 +107,7 @@ export default function TeacherGradebook() {
           <Button
             variant="primary"
             size="md"
-            leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
+            leftIcon={<Plus style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
             onClick={() => setIsModalOpen(true)}
           >
             Submit Grade
@@ -129,7 +123,7 @@ export default function TeacherGradebook() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="750px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '200px', padding: '12px 16px' }}>Student</TableHead>
@@ -141,40 +135,42 @@ export default function TeacherGradebook() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading gradebook entries...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading gradebook entries..." />
                 ) : records.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No gradebook entries" description="No exam results posted yet." />
                 ) : (
                   records.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white block truncate">
-                          {r.student ? `${r.student.firstName} ${r.student.lastName}` : r.studentId}
-                        </span>
-                        <span className="font-mono text-[11px] text-zinc-500">
-                          {r.student?.rollNumber || r.studentId.slice(0, 8)}
-                        </span>
+                      <TableCell style={{ width: '200px', padding: '12px 16px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white block truncate">
+                            {r.student ? `${r.student.firstName} ${r.student.lastName}` : r.studentId}
+                          </span>
+                          <span className="font-mono text-[11px] text-zinc-500 block truncate">
+                            {r.student?.rollNumber || r.studentId.slice(0, 8)}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 block truncate">
-                          {r.exam?.title || r.exam?.examType || r.examId.slice(0, 8)}
-                        </span>
+                      <TableCell style={{ width: '180px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs font-medium text-zinc-800 dark:text-zinc-200 block truncate">
+                            {r.exam?.title || r.exam?.examType || r.examId.slice(0, 8)}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
                           {r.isAbsent ? 'ABSENT' : r.marksObtained}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
-                          {r.remarks || '—'}
-                        </span>
+                      <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
+                            {r.remarks || '—'}
+                          </span>
+                        </div>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                         <Badge variant="neutral" size="sm">
                           {r.grade || '—'}
                         </Badge>
@@ -202,35 +198,57 @@ export default function TeacherGradebook() {
           </div>
         }
       >
-        <form id="grade-form" onSubmit={handleSubmitGrade} className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Exam ID (UUID)</label>
-            <input type="text" required value={formData.examId} onChange={(e) => setFormData({ ...formData, examId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Student ID (UUID)</label>
-            <input type="text" required value={formData.studentId} onChange={(e) => setFormData({ ...formData, studentId: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Marks Obtained</label>
-            <input type="number" min="0" step="0.5" required value={formData.marksObtained} onChange={(e) => setFormData({ ...formData, marksObtained: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Letter Grade</label>
-            <input type="text" maxLength={5} value={formData.grade} onChange={(e) => setFormData({ ...formData, grade: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Remarks</label>
-            <input type="text" value={formData.remarks} onChange={(e) => setFormData({ ...formData, remarks: e.target.value })} className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded px-3 text-zinc-900 dark:text-white outline-none" style={{ height: '36px', boxSizing: 'border-box' }} />
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '20px' }}>
-            <label className="cursor-pointer" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <input type="checkbox" checked={formData.isAbsent} onChange={(e) => setFormData({ ...formData, isAbsent: e.target.checked })} />
-              <span className="text-xs font-medium text-zinc-900 dark:text-white">Mark Absent</span>
+        <div style={{ width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
+          {isTaOrLab && (
+            <div
+              className="rounded border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 text-xs"
+              style={{ padding: '10px 12px', boxSizing: 'border-box' }}
+            >
+              TA / Lab Instructor access: only Quizzes, Assignments, and Practicals may be graded. Midterm and Final exam submissions are restricted to course faculty.
+            </div>
+          )}
+          <form id="grade-form" onSubmit={handleSubmitGrade} className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
+          <Input
+            label="Exam ID (UUID)"
+            required
+            value={formData.examId}
+            onChange={(e) => setFormData({ ...formData, examId: e.target.value })}
+          />
+          <Input
+            label="Student ID (UUID)"
+            required
+            value={formData.studentId}
+            onChange={(e) => setFormData({ ...formData, studentId: e.target.value })}
+          />
+          <Input
+            label="Marks Obtained"
+            type="number"
+            min="0"
+            step="0.5"
+            required
+            value={formData.marksObtained}
+            onChange={(e) => setFormData({ ...formData, marksObtained: e.target.value })}
+          />
+          <Input
+            label="Letter Grade"
+            maxLength={5}
+            value={formData.grade}
+            onChange={(e) => setFormData({ ...formData, grade: e.target.value })}
+          />
+          <Input
+            label="Remarks"
+            value={formData.remarks}
+            onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', paddingTop: '20px', minWidth: 0, boxSizing: 'border-box' }}>
+            <label className="cursor-pointer" style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+              <input type="checkbox" checked={formData.isAbsent} onChange={(e) => setFormData({ ...formData, isAbsent: e.target.checked })} style={{ flexShrink: 0 }} />
+              <span className="text-xs font-medium text-zinc-900 dark:text-white truncate">Mark Absent</span>
             </label>
           </div>
         </form>
+        </div>
       </Modal>
-    </div>
+    </>
   );
 }

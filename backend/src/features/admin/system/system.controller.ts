@@ -1,8 +1,8 @@
 import { Context } from "hono";
-import { count, eq, sql } from "drizzle-orm";
+import { count, eq, isNull, sql } from "drizzle-orm";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { db } from "../../../db/index";
-import { users, attendance } from "../../../db/schema/index";
+import { employees, students, studentAttendance } from "../../../db/schema/index";
 import {
   StudentModel,
   EmployeeModel,
@@ -86,13 +86,13 @@ export class AdminSystemController {
       EmployeeModel.countAll({ isFaculty: true }),
       CourseModel.countAll(),
       StudentModel.countAll(),
-      db.select({ total: count() }).from(users),
-      db.select({ total: count() }).from(users).where(eq(users.isVerified, true)),
-      db.select({ total: count() }).from(attendance),
+      db.select({ total: count() }).from(employees).where(isNull(employees.deletedAt)),
+      db.select({ total: count() }).from(students).where(isNull(students.deletedAt)),
+      db.select({ total: count() }).from(studentAttendance).where(isNull(studentAttendance.deletedAt)),
     ]);
 
-    const totalUsers = totalUsersRes[0]?.total ?? 0;
-    const verifiedUsers = verifiedUsersRes[0]?.total ?? 0;
+    const totalUsers = (totalUsersRes[0]?.total ?? 0) + (verifiedUsersRes[0]?.total ?? 0);
+    const verifiedUsers = totalUsers;
     const attendanceCount = attendanceTotalRes[0]?.total ?? 0;
 
     const standards = [

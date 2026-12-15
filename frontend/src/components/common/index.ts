@@ -6,6 +6,7 @@ export * from './Input';
 export * from './Dropdown';
 export * from './Card';
 export * from './Table';
+export * from './Pagination';
 export * from './Modal';
 export * from './Tabs';
 export * from './PageHeader';

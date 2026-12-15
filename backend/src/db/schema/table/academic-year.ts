@@ -1,4 +1,5 @@
-import { pgTable, varchar, date, boolean, uniqueIndex, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, varchar, date, boolean, uniqueIndex, index, check } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 
 export const academicYears = pgTable(
@@ -14,5 +15,12 @@ export const academicYears = pgTable(
   (table) => [
     uniqueIndex("academic_years_name_idx").on(table.name),
     index("academic_years_is_current_idx").on(table.isCurrent),
+    uniqueIndex("academic_years_single_current_idx")
+      .on(table.isCurrent)
+      .where(sql`${table.isCurrent} = true`),
+    check(
+      "academic_years_date_order_check",
+      sql`${table.endDate} > ${table.startDate}`
+    ),
   ]
 );

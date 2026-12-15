@@ -1,4 +1,5 @@
-import { pgTable, varchar, text, boolean, timestamp, uuid, index } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, varchar, text, boolean, timestamp, uuid, index, check } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 import { notificationTypeEnum } from "../enums";
 import { students } from "./student";
@@ -22,7 +23,23 @@ export const notifications = pgTable(
     ...timestamps,
   },
   (table) => [
-    index("notifications_student_read_idx").on(table.studentId, table.isRead),
-    index("notifications_employee_read_idx").on(table.employeeId, table.isRead),
+    index("notifications_student_read_idx").on(
+      table.studentId,
+      table.isRead,
+      table.createdAt
+    ),
+    index("notifications_employee_read_idx").on(
+      table.employeeId,
+      table.isRead,
+      table.createdAt
+    ),
+    check(
+      "notifications_recipient_check",
+      sql`${table.studentId} IS NOT NULL OR ${table.employeeId} IS NOT NULL`
+    ),
+    check(
+      "notifications_read_at_check",
+      sql`${table.isRead} = false OR ${table.readAt} IS NOT NULL`
+    ),
   ]
 );

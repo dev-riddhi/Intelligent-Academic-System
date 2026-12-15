@@ -1,4 +1,3 @@
-export * from "./user.model";
 export * from "./employee.model";
 export * from "./student.model";
 export * from "./attendance.model";

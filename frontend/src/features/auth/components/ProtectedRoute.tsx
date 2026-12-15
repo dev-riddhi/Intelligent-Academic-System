@@ -1,15 +1,17 @@
 import React from 'react';
 import { Navigate } from 'react-router-dom';
-import { useAuth } from '../provider/authContext';
+import { useAuth, type EmployeeType, type UserRole, getEmployeeHomePath } from '../provider/authContext';
 import { tokenStorage } from '@/api/client';
 import HomeRedirect from './HomeRedirect';
 
 export function ProtectedRoute({
   children,
   allowedRoles,
+  allowedEmployeeTypes,
 }: {
   children: React.ReactElement;
-  allowedRoles: Array<'student' | 'employee' | 'admin'>;
+  allowedRoles: Array<UserRole>;
+  allowedEmployeeTypes?: Array<EmployeeType>;
 }) {
   const { user, isAuthenticated, isLoading } = useAuth();
 
@@ -36,6 +38,14 @@ export function ProtectedRoute({
 
   if (!allowedRoles.includes(user.role)) {
     return <HomeRedirect />;
+  }
+
+  if (
+    allowedEmployeeTypes &&
+    user.role === 'employee' &&
+    (!user.employeeType || !allowedEmployeeTypes.includes(user.employeeType))
+  ) {
+    return <Navigate to={getEmployeeHomePath(user.employeeType)} replace />;
   }
 
   return children;

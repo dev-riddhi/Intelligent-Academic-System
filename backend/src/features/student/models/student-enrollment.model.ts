@@ -13,6 +13,7 @@ export class StudentEnrollmentModel {
         student: true,
         program: true,
         academicYear: true,
+        semester: true,
         class: true,
       },
     });
@@ -25,6 +26,7 @@ export class StudentEnrollmentModel {
       with: {
         program: true,
         academicYear: true,
+        semester: true,
         class: true,
       },
     });

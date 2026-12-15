@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
+  PageHeader,
   Button,
   Badge,
   Card,
@@ -13,7 +14,11 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
+  SearchInput,
+  Pagination,
 } from '@/components/common';
 import { adminApi, type AdminDepartmentItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -70,18 +75,15 @@ export default function AdminDepartments() {
     e.preventDefault();
     try {
       setIsSubmitting(true);
+      const payload = {
+        name: formData.name.trim(),
+        code: formData.code.trim(),
+        description: formData.description.trim() || undefined,
+      };
       if (editingId) {
-        await adminApi.updateDepartment(editingId, {
-          name: formData.name.trim(),
-          code: formData.code.trim(),
-          description: formData.description.trim() || undefined,
-        });
+        await adminApi.updateDepartment(editingId, payload);
       } else {
-        await adminApi.createDepartment({
-          name: formData.name.trim(),
-          code: formData.code.trim(),
-          description: formData.description.trim() || undefined,
-        });
+        await adminApi.createDepartment(payload);
       }
       setIsModalOpen(false);
       await fetchData();
@@ -120,14 +122,13 @@ export default function AdminDepartments() {
 
   const filteredDepartments = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return departments.filter((d) => {
-      return (
+    return departments.filter(
+      (d) =>
         !q ||
         d.name.toLowerCase().includes(q) ||
         d.code.toLowerCase().includes(q) ||
         (d.description && d.description.toLowerCase().includes(q))
-      );
-    });
+    );
   }, [departments, searchTerm]);
 
   useEffect(() => {
@@ -140,40 +141,21 @@ export default function AdminDepartments() {
     return filteredDepartments.slice(start, start + PAGE_SIZE);
   }, [filteredDepartments, currentPage]);
 
-  const startIndex = filteredDepartments.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(currentPage * PAGE_SIZE, filteredDepartments.length);
-
   return (
     <>
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1
-          className="text-slate-900 dark:text-white font-bold tracking-tight"
-          style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}
-        >
-          Departments
-        </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add Department
-        </Button>
-      </section>
+      <PageHeader
+        title="Departments"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={openCreateModal}
+          >
+            Add Department
+          </Button>
+        }
+      />
 
       <section
         style={{
@@ -186,31 +168,12 @@ export default function AdminDepartments() {
           boxSizing: 'border-box',
         }}
       >
-        <div
-          className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus-within:border-black dark:focus-within:border-white transition-colors"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            width: '100%',
-            maxWidth: '320px',
-            minWidth: 0,
-            height: '36px',
-            padding: '8px 14px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Search
-            className="text-zinc-400 pointer-events-none"
-            style={{ width: '14px', height: '14px', flexShrink: 0 }}
-          />
-          <input
-            type="text"
+        <div style={{ width: '100%', maxWidth: '320px', minWidth: 0, boxSizing: 'border-box' }}>
+          <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={() => setSearchTerm('')}
             placeholder="Search department code or name..."
-            className="text-xs text-zinc-900 dark:text-white placeholder-zinc-400 bg-transparent outline-none"
-            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
           />
         </div>
       </section>
@@ -229,52 +192,28 @@ export default function AdminDepartments() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={4}>
-                      <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '32px 0',
-                          gap: '8px',
-                          boxSizing: 'border-box',
-                        }}
-                        className="text-zinc-500 text-xs"
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading departments...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={4} message="Loading departments..." />
                 ) : paginatedDepartments.length === 0 ? (
                   <TableEmptyState title="No departments found" colSpan={4} />
                 ) : (
                   paginatedDepartments.map((d) => (
                     <TableRow key={d.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
-                        <Badge variant="neutral" size="sm">
-                          {d.code}
-                        </Badge>
+                      <TableCell style={{ width: '120px', padding: '12px 16px' }}>
+                        <Badge variant="neutral" size="sm">{d.code}</Badge>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
-                          {d.name}
-                        </span>
+                      <TableCell style={{ width: '240px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">{d.name}</span>
+                        </div>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
-                          {d.description || '—'}
-                        </span>
+                      <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">{d.description || '—'}</span>
+                        </div>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <Button
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => openEditModal(d)}
-                            title="Edit Department"
-                          >
+                          <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(d)} title="Edit Department">
                             <Pencil style={{ width: '14px', height: '14px', flexShrink: 0 }} />
                           </Button>
                           <Button
@@ -297,43 +236,13 @@ export default function AdminDepartments() {
         </CardContent>
       </Card>
 
-      <section
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Showing {startIndex}–{endIndex} of {filteredDepartments.length}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box' }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage <= 1}
-            onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-          >
-            Previous
-          </Button>
-          <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400" style={{ padding: '0 8px' }}>
-            {currentPage} / {totalPages}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={currentPage >= totalPages}
-            onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-          >
-            Next
-          </Button>
-        </div>
-      </section>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredDepartments.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <Modal
         isOpen={isModalOpen}
@@ -342,9 +251,7 @@ export default function AdminDepartments() {
         maxWidth="560px"
         footer={
           <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', boxSizing: 'border-box' }}>
-            <Button variant="secondary" size="md" onClick={() => setIsModalOpen(false)}>
-              Cancel
-            </Button>
+            <Button variant="secondary" size="md" onClick={() => setIsModalOpen(false)}>Cancel</Button>
             <Button type="submit" form="department-form" variant="primary" size="md" disabled={isSubmitting}>
               {isSubmitting ? 'Saving...' : 'Save Department'}
             </Button>
@@ -357,41 +264,10 @@ export default function AdminDepartments() {
           style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}
         >
           <div className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Name</label>
-              <input
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Code</label>
-              <input
-                type="text"
-                required
-                value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input label="Name" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+            <Input label="Code" required value={formData.code} onChange={(e) => setFormData({ ...formData, code: e.target.value })} />
           </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Description</label>
-            <input
-              type="text"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-              style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-            />
-          </div>
+          <Input label="Description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
         </form>
       </Modal>
     </>

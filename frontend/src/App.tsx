@@ -11,10 +11,12 @@ import {
   StudentLayout,
   StudentPortal,
   StudentSchedule,
-  StudentTranscript,
   StudentAttendance,
   StudentDocuments,
   StudentTuition,
+  StudentExams,
+  StudentRegistrations,
+  StudentLibrary,
 } from '@/features/student';
 
 import {
@@ -23,23 +25,35 @@ import {
   TeacherSections,
   TeacherAttendance,
   TeacherGradebook,
+  TeacherQuestionPapers,
   ITInfrastructure,
   ITSecurity,
   ITTickets,
   AccountsFees,
+  AccountsInvoices,
   AccountsPayroll,
   AccountsLedgers,
+  RegistrarWorkspace,
+  CoeWorkspace,
+  DeanWorkspace,
+  HodWorkspace,
+  CoordinatorWorkspace,
+  ModerationWorkspace,
+  LibraryWorkspace,
 } from '@/features/employee';
 
 import {
   AdminLayout,
   AdminDashboard,
   AdminUsers,
+  AdminRoles,
+  AdminEmployeeAttendance,
   AdminDepartments,
+  AdminInstitutes,
+  AdminRooms,
   AdminPrograms,
   AdminCourses,
   AdminYears,
-  AdminAccreditation,
   AdminSettings,
   AdminBackups,
 } from '@/features/admin';
@@ -67,10 +81,12 @@ export default function App() {
         <Route index element={<Navigate to="/student/portal" replace />} />
         <Route path="portal" element={<StudentPortal />} />
         <Route path="schedule" element={<StudentSchedule />} />
-        <Route path="transcript" element={<StudentTranscript />} />
+        <Route path="registrations" element={<StudentRegistrations />} />
+        <Route path="exams" element={<StudentExams />} />
         <Route path="attendance" element={<StudentAttendance />} />
         <Route path="documents" element={<StudentDocuments />} />
         <Route path="tuition" element={<StudentTuition />} />
+        <Route path="library" element={<StudentLibrary />} />
       </Route>
 
       <Route
@@ -84,17 +100,27 @@ export default function App() {
         <Route index element={<Navigate to="/employee/dashboard" replace />} />
         <Route path="dashboard" element={<EmployeeDashboard />} />
 
-        <Route path="sections" element={<TeacherSections />} />
-        <Route path="attendance" element={<TeacherAttendance />} />
-        <Route path="gradebook" element={<TeacherGradebook />} />
+        <Route path="sections" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['teacher', 'ta_lab_instructor']}><TeacherSections /></ProtectedRoute>} />
+        <Route path="attendance" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['teacher', 'ta_lab_instructor']}><TeacherAttendance /></ProtectedRoute>} />
+        <Route path="gradebook" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['teacher', 'ta_lab_instructor']}><TeacherGradebook /></ProtectedRoute>} />
+        <Route path="question-papers" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['teacher', 'hod']}><TeacherQuestionPapers /></ProtectedRoute>} />
 
-        <Route path="infrastructure" element={<ITInfrastructure />} />
-        <Route path="security" element={<ITSecurity />} />
-        <Route path="tickets" element={<ITTickets />} />
+        <Route path="infrastructure" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['it']}><ITInfrastructure /></ProtectedRoute>} />
+        <Route path="security" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['it']}><ITSecurity /></ProtectedRoute>} />
+        <Route path="tickets" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['it']}><ITTickets /></ProtectedRoute>} />
 
-        <Route path="fees" element={<AccountsFees />} />
-        <Route path="payroll" element={<AccountsPayroll />} />
-        <Route path="ledgers" element={<AccountsLedgers />} />
+        <Route path="fees" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['accounts']}><AccountsFees /></ProtectedRoute>} />
+        <Route path="invoices" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['accounts']}><AccountsInvoices /></ProtectedRoute>} />
+        <Route path="payroll" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['accounts']}><AccountsPayroll /></ProtectedRoute>} />
+        <Route path="ledgers" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['accounts']}><AccountsLedgers /></ProtectedRoute>} />
+
+        <Route path="registrar" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['registrar', 'vc', 'pro_vc']}><RegistrarWorkspace /></ProtectedRoute>} />
+        <Route path="coe" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['coe']}><CoeWorkspace /></ProtectedRoute>} />
+        <Route path="dean" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['dean', 'vc', 'pro_vc']}><DeanWorkspace /></ProtectedRoute>} />
+        <Route path="hod" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['hod', 'dean', 'vc', 'pro_vc']}><HodWorkspace /></ProtectedRoute>} />
+        <Route path="coordinator" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['program_coordinator', 'hod']}><CoordinatorWorkspace /></ProtectedRoute>} />
+        <Route path="moderation" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['external_examiner', 'hod', 'teacher']}><ModerationWorkspace /></ProtectedRoute>} />
+        <Route path="library" element={<ProtectedRoute allowedRoles={['employee', 'admin']} allowedEmployeeTypes={['librarian']}><LibraryWorkspace /></ProtectedRoute>} />
       </Route>
 
       <Route
@@ -108,11 +134,14 @@ export default function App() {
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="roles" element={<AdminRoles />} />
+        <Route path="employee-attendance" element={<AdminEmployeeAttendance />} />
         <Route path="departments" element={<AdminDepartments />} />
+        <Route path="institutes" element={<AdminInstitutes />} />
+        <Route path="rooms" element={<AdminRooms />} />
         <Route path="programs" element={<AdminPrograms />} />
         <Route path="courses" element={<AdminCourses />} />
         <Route path="years" element={<AdminYears />} />
-        <Route path="accreditation" element={<AdminAccreditation />} />
         <Route path="settings" element={<AdminSettings />} />
         <Route path="backups" element={<AdminBackups />} />
       </Route>

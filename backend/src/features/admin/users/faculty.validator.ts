@@ -15,7 +15,22 @@ export const createFacultySchema = z.object({
     .enum(["FULL_TIME", "PART_TIME", "CONTRACT", "ADJUNCT"])
     .default("FULL_TIME"),
   roleType: z
-    .enum(["TEACHER", "IT", "ACCOUNTS", "STAFF"])
+    .enum([
+      "TEACHER",
+      "IT",
+      "ACCOUNTS",
+      "STAFF",
+      "VC",
+      "PRO_VC",
+      "REGISTRAR",
+      "COE",
+      "DEAN",
+      "HOD",
+      "PROGRAM_COORDINATOR",
+      "LIBRARIAN",
+      "TA_LAB_INSTRUCTOR",
+      "EXTERNAL_EXAMINER",
+    ])
     .default("TEACHER"),
   isFaculty: z.boolean().default(true),
 });

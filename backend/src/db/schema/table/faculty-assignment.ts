@@ -1,5 +1,6 @@
 import { pgTable, boolean, uuid, uniqueIndex, index } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
+import { assignmentRoleEnum } from "../enums";
 import { employees } from "./employee";
 import { subjects } from "./subject";
 import { classes } from "./class";
@@ -21,6 +22,9 @@ export const facultyAssignments = pgTable(
     academicYearId: uuid("academic_year_id")
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),
+    assignmentRole: assignmentRoleEnum("assignment_role")
+      .default("PRIMARY_FACULTY")
+      .notNull(),
     isPrimary: boolean("is_primary").default(true).notNull(),
     ...timestamps,
   },

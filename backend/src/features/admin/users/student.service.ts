@@ -1,9 +1,10 @@
-import { eq, or, desc, count } from "drizzle-orm";
+import { eq, desc, count, and, isNull } from "drizzle-orm";
 import { db } from "../../../db/index";
 import {
-  students,
-  users,
+  programs,
   studentGuardians,
+  studentRefreshTokens,
+  students,
 } from "../../../db/schema/index";
 import { AppError } from "../../../middleware/error.middleware";
 import { AuthService } from "../../auth/auth.service";
@@ -20,14 +21,16 @@ export class StudentService {
 
     const [totalRecord] = await db
       .select({ total: count() })
-      .from(students);
+      .from(students)
+      .where(isNull(students.deletedAt));
 
     let items = await db.query.students.findMany({
+      where: isNull(students.deletedAt),
       limit: q ? undefined : limit,
       offset: q ? undefined : offset,
       orderBy: [desc(students.createdAt)],
       with: {
-        user: true,
+        program: true,
         enrollments: {
           with: {
             program: true,
@@ -41,9 +44,8 @@ export class StudentService {
       const qLower = q.toLowerCase();
       items = items.filter(
         (s) =>
-          s.user?.firstName.toLowerCase().includes(qLower) ||
-          s.user?.lastName.toLowerCase().includes(qLower) ||
-          s.user?.email.toLowerCase().includes(qLower) ||
+          s.name.toLowerCase().includes(qLower) ||
+          s.email.toLowerCase().includes(qLower) ||
           s.rollNumber.toLowerCase().includes(qLower) ||
           s.studentCode.toLowerCase().includes(qLower)
       );
@@ -54,19 +56,18 @@ export class StudentService {
 
     const formatted = pagedItems.map((s) => ({
       id: s.id,
-      userId: s.userId,
-      name: s.user ? `${s.user.firstName} ${s.user.lastName}` : "Unknown Student",
-      firstName: s.user?.firstName || "",
-      lastName: s.user?.lastName || "",
-      email: s.user?.email || "",
+      userId: s.id,
+      name: s.name,
+      email: s.email,
+      phone: s.phone ?? "",
       rollNumber: s.rollNumber,
       studentCode: s.studentCode,
+      programId: s.programId,
+      program: s.program,
+      batch: s.batch,
       gender: s.gender,
-      bloodGroup: s.bloodGroup,
-      guardianName: s.guardianName,
-      guardianPhone: s.guardianPhone,
       address: s.address,
-      isActive: s.user?.isActive ?? true,
+      isActive: s.isActive,
       enrollments: s.enrollments,
       createdAt: s.createdAt,
     }));
@@ -84,9 +85,9 @@ export class StudentService {
 
   static async getStudentById(id: string) {
     const student = await db.query.students.findFirst({
-      where: or(eq(students.id, id), eq(students.userId, id)),
+      where: and(eq(students.id, id), isNull(students.deletedAt)),
       with: {
-        user: true,
+        program: true,
         enrollments: {
           with: {
             program: true,
@@ -103,144 +104,153 @@ export class StudentService {
       throw new AppError(404, "Student not found");
     }
 
-    const safeUser = student.user
-      ? (({ passwordHash: _, ...rest }) => rest)(student.user)
-      : undefined;
-
+    const { passwordHash: _, ...safeStudent } = student;
     return {
-      ...student,
-      user: safeUser,
-      firstName: student.user?.firstName,
-      lastName: student.user?.lastName,
-      email: student.user?.email,
-      phoneNumber: student.user?.phoneNumber,
-      userName: student.user?.userName,
+      ...safeStudent,
+      userId: student.id,
     };
   }
 
-  static async createStudent(input: CreateStudentInput) {
+  static async createStudent(
+    input: CreateStudentInput & { programId?: string; batch?: string }
+  ) {
     const passwordHash = await AuthService.hashPassword(input.password);
+    const fullName = `${input.firstName.trim()} ${input.lastName.trim()}`.trim();
+
+    let resolvedProgramId = input.programId;
+    if (!resolvedProgramId) {
+      const firstProg = await db.query.programs.findFirst({
+        where: isNull(programs.deletedAt),
+      });
+      if (!firstProg) {
+        throw new AppError(400, "No program exists in the system to assign student");
+      }
+      resolvedProgramId = firstProg.id;
+    }
 
     return db.transaction(async (tx) => {
-      const [newUser] = await tx
-        .insert(users)
-        .values({
-          userName: input.userName.trim(),
-          email: input.email.toLowerCase().trim(),
-          passwordHash,
-          role: "STUDENT",
-          firstName: input.firstName.trim(),
-          lastName: input.lastName.trim(),
-          phoneNumber: input.phoneNumber,
-          isActive: true,
-          isVerified: true,
-        })
-        .returning();
-
       const [newStudent] = await tx
         .insert(students)
         .values({
-          userId: newUser.id,
+          email: input.email.toLowerCase().trim(),
+          passwordHash,
+          name: fullName,
+          phone: input.phoneNumber ?? null,
           studentCode: input.studentCode.trim(),
           rollNumber: input.rollNumber.trim(),
+          programId: resolvedProgramId,
+          batch: input.batch ?? String(new Date().getFullYear()),
           dateOfBirth: input.dateOfBirth,
           gender: input.gender,
-          bloodGroup: input.bloodGroup,
-          guardianName: input.guardianName,
-          guardianPhone: input.guardianPhone,
-          address: input.address,
+          address: input.address ?? null,
+          isActive: true,
         })
         .returning();
 
       if (input.guardianName) {
         await tx.insert(studentGuardians).values({
           studentId: newStudent.id,
+          fullName: input.guardianName,
+          relationship: input.guardianRelationship ?? "Parent/Guardian",
+          phone: input.guardianPhone,
+          email: input.guardianEmail,
+          isPrimary: true,
           fatherName: input.guardianName,
           fatherPhone: input.guardianPhone,
         });
       }
 
-      const { passwordHash: _, ...safeUser } = newUser;
+      const { passwordHash: _, ...safeStudent } = newStudent;
       return {
-        ...newStudent,
-        user: safeUser,
+        ...safeStudent,
+        userId: newStudent.id,
       };
     });
   }
 
-  static async updateStudent(id: string, input: UpdateStudentInput) {
+  static async updateStudent(
+    id: string,
+    input: UpdateStudentInput & { programId?: string; batch?: string }
+  ) {
     const student = await db.query.students.findFirst({
-      where: or(eq(students.id, id), eq(students.userId, id)),
+      where: and(eq(students.id, id), isNull(students.deletedAt)),
     });
 
     if (!student) {
       throw new AppError(404, "Student not found");
     }
 
-    return db.transaction(async (tx) => {
-      if (input.firstName || input.lastName || input.phoneNumber || input.email) {
-        await tx
-          .update(users)
-          .set({
-            ...(input.firstName !== undefined ? { firstName: input.firstName } : {}),
-            ...(input.lastName !== undefined ? { lastName: input.lastName } : {}),
-            ...(input.phoneNumber !== undefined
-              ? { phoneNumber: input.phoneNumber }
-              : {}),
-            ...(input.email !== undefined
-              ? { email: input.email.toLowerCase().trim() }
-              : {}),
-            updatedAt: new Date(),
-          })
-          .where(eq(users.id, student.userId));
-      }
+    const updatedName =
+      input.firstName || input.lastName
+        ? `${input.firstName ?? ""} ${input.lastName ?? ""}`.trim()
+        : undefined;
 
-      const [updated] = await tx
-        .update(students)
-        .set({
-          ...(input.studentCode !== undefined ? { studentCode: input.studentCode } : {}),
-          ...(input.rollNumber !== undefined ? { rollNumber: input.rollNumber } : {}),
-          ...(input.dateOfBirth !== undefined ? { dateOfBirth: input.dateOfBirth } : {}),
-          ...(input.gender !== undefined ? { gender: input.gender } : {}),
-          ...(input.bloodGroup !== undefined ? { bloodGroup: input.bloodGroup } : {}),
-          ...(input.guardianName !== undefined
-            ? { guardianName: input.guardianName }
-            : {}),
-          ...(input.guardianPhone !== undefined
-            ? { guardianPhone: input.guardianPhone }
-            : {}),
-          ...(input.address !== undefined ? { address: input.address } : {}),
-          updatedAt: new Date(),
-        })
-        .where(eq(students.id, student.id))
-        .returning();
+    const [updated] = await db
+      .update(students)
+      .set({
+        ...(updatedName ? { name: updatedName } : {}),
+        ...(input.phoneNumber !== undefined ? { phone: input.phoneNumber } : {}),
+        ...(input.email !== undefined
+          ? { email: input.email.toLowerCase().trim() }
+          : {}),
+        ...(input.studentCode !== undefined
+          ? { studentCode: input.studentCode }
+          : {}),
+        ...(input.rollNumber !== undefined
+          ? { rollNumber: input.rollNumber }
+          : {}),
+        ...(input.programId !== undefined ? { programId: input.programId } : {}),
+        ...(input.batch !== undefined ? { batch: input.batch } : {}),
+        ...(input.dateOfBirth !== undefined
+          ? { dateOfBirth: input.dateOfBirth }
+          : {}),
+        ...(input.gender !== undefined ? { gender: input.gender } : {}),
+        ...(input.address !== undefined ? { address: input.address } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(students.id, student.id))
+      .returning();
 
-      return updated;
-    });
+    const { passwordHash: _, ...safe } = updated;
+    return safe;
   }
 
   static async deleteStudent(id: string) {
     const student = await db.query.students.findFirst({
-      where: or(eq(students.id, id), eq(students.userId, id)),
+      where: and(eq(students.id, id), isNull(students.deletedAt)),
     });
 
     if (!student) {
       throw new AppError(404, "Student not found");
     }
 
+    const now = new Date();
     return db.transaction(async (tx) => {
       const [deleted] = await tx
-        .delete(students)
+        .update(students)
+        .set({ deletedAt: now, isActive: false, updatedAt: now })
         .where(eq(students.id, student.id))
         .returning({ id: students.id });
 
-      await tx.delete(users).where(eq(users.id, student.userId));
+      await tx
+        .update(studentRefreshTokens)
+        .set({ revokedAt: now, updatedAt: now })
+        .where(
+          and(
+            eq(studentRefreshTokens.studentId, student.id),
+            isNull(studentRefreshTokens.revokedAt)
+          )
+        );
+
       return deleted;
     });
   }
 
   static async countStudents() {
-    const [result] = await db.select({ total: count() }).from(students);
+    const [result] = await db
+      .select({ total: count() })
+      .from(students)
+      .where(isNull(students.deletedAt));
     return result.total;
   }
 }

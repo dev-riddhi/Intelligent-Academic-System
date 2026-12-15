@@ -50,13 +50,37 @@ export const errorHandler = (err: Error, c: Context) => {
     );
   }
 
-  // Postgres foreign key violation
+  // Postgres foreign key violation (including ON DELETE RESTRICT)
   if ("code" in err && (err as { code: string }).code === "23503") {
     return c.json(
       {
         success: false,
-        error: "Referenced record does not exist",
+        error: "Operation violates a foreign key constraint",
         detail: (err as { detail?: string }).detail,
+      },
+      400
+    );
+  }
+
+  // Postgres CHECK constraint violation
+  if ("code" in err && (err as { code: string }).code === "23514") {
+    return c.json(
+      {
+        success: false,
+        error: "Database constraint validation failed",
+        detail: (err as { detail?: string; constraint?: string }).constraint,
+      },
+      400
+    );
+  }
+
+  // Postgres NOT NULL violation
+  if ("code" in err && (err as { code: string }).code === "23502") {
+    return c.json(
+      {
+        success: false,
+        error: "Missing required database field",
+        detail: (err as { column?: string }).column,
       },
       400
     );

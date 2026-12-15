@@ -1,4 +1,4 @@
-import { eq, desc, count } from "drizzle-orm";
+import { eq, desc, count, and, isNull } from "drizzle-orm";
 import { db } from "../../../../db/index";
 import { subjects } from "../../../../db/schema/index";
 
@@ -8,7 +8,7 @@ export type NewSubject = typeof subjects.$inferInsert;
 export class SubjectModel {
   static async findById(id: string) {
     return db.query.subjects.findFirst({
-      where: eq(subjects.id, id),
+      where: and(eq(subjects.id, id), isNull(subjects.deletedAt)),
       with: {
         department: true,
         curriculumSubjects: true,
@@ -19,19 +19,23 @@ export class SubjectModel {
 
   static async findByCode(code: string) {
     return db.query.subjects.findFirst({
-      where: eq(subjects.code, code),
+      where: and(eq(subjects.code, code), isNull(subjects.deletedAt)),
     });
   }
 
   static async findByDepartmentId(departmentId: string) {
     return db.query.subjects.findMany({
-      where: eq(subjects.departmentId, departmentId),
+      where: and(
+        eq(subjects.departmentId, departmentId),
+        isNull(subjects.deletedAt)
+      ),
       orderBy: [desc(subjects.createdAt)],
     });
   }
 
   static async findMany(options?: { limit?: number; offset?: number }) {
     return db.query.subjects.findMany({
+      where: isNull(subjects.deletedAt),
       orderBy: [desc(subjects.createdAt)],
       limit: options?.limit,
       offset: options?.offset,
@@ -57,14 +61,18 @@ export class SubjectModel {
 
   static async delete(id: string) {
     const [deleted] = await db
-      .delete(subjects)
-      .where(eq(subjects.id, id))
+      .update(subjects)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(subjects.id, id), isNull(subjects.deletedAt)))
       .returning({ id: subjects.id });
     return deleted;
   }
 
   static async countAll() {
-    const [result] = await db.select({ total: count() }).from(subjects);
+    const [result] = await db
+      .select({ total: count() })
+      .from(subjects)
+      .where(isNull(subjects.deletedAt));
     return result.total;
   }
 }

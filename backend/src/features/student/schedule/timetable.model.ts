@@ -20,7 +20,10 @@ export class TimetableModel {
 
   static async findByClassId(classId: string) {
     return db.query.timetables.findMany({
-      where: eq(timetables.classId, classId),
+      where: and(
+        eq(timetables.classId, classId),
+        eq(timetables.status, "APPROVED")
+      ),
       orderBy: [asc(timetables.dayOfWeek), asc(timetables.startTime)],
       with: {
         subject: true,

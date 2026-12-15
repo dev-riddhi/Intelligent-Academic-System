@@ -31,3 +31,6 @@ authRoutes.post(
 
 // GET /auth/me
 authRoutes.get("/me", requireAuth, AuthController.me);
+
+// GET /auth/me/permissions
+authRoutes.get("/me/permissions", requireAuth, AuthController.mePermissions);

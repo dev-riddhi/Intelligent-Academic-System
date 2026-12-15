@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Loader2, Search, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
+  PageHeader,
   Button,
   Badge,
   Card,
@@ -13,7 +14,12 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
+  Input,
+  SearchInput,
+  Select,
+  Pagination,
 } from '@/components/common';
 import { adminApi, type AdminProgramItem, type AdminDepartmentItem } from '../api';
 import { useDialog } from '@/provider/dialogContext';
@@ -37,6 +43,8 @@ export default function AdminPrograms() {
     name: '',
     code: '',
     durationYears: 4,
+    totalFee: '',
+    semesterFee: '',
     description: '',
   });
 
@@ -74,6 +82,8 @@ export default function AdminPrograms() {
       name: '',
       code: '',
       durationYears: 4,
+      totalFee: '',
+      semesterFee: '',
       description: '',
     });
     setIsModalOpen(true);
@@ -86,6 +96,8 @@ export default function AdminPrograms() {
       name: p.name,
       code: p.code,
       durationYears: p.durationYears,
+      totalFee: p.totalFee != null ? String(p.totalFee) : '',
+      semesterFee: p.semesterFee != null ? String(p.semesterFee) : '',
       description: p.description || '',
     });
     setIsModalOpen(true);
@@ -100,6 +112,8 @@ export default function AdminPrograms() {
         name: formData.name.trim(),
         code: formData.code.trim(),
         durationYears: Number(formData.durationYears) || 4,
+        totalFee: formData.totalFee.trim() !== '' ? Number(formData.totalFee) : undefined,
+        semesterFee: formData.semesterFee.trim() !== '' ? Number(formData.semesterFee) : undefined,
         description: formData.description.trim() || undefined,
       };
       if (editingId) {
@@ -165,40 +179,31 @@ export default function AdminPrograms() {
     return filteredPrograms.slice(start, start + PAGE_SIZE);
   }, [filteredPrograms, currentPage]);
 
-  const startIndex = filteredPrograms.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(currentPage * PAGE_SIZE, filteredPrograms.length);
+  const deptFilterOptions = [
+    { value: 'All', label: 'All Departments' },
+    ...departments.map((d) => ({ value: d.id, label: d.name })),
+  ];
+
+  const deptFormOptions = departments.map((d) => ({
+    value: d.id,
+    label: `${d.name} (${d.code})`,
+  }));
 
   return (
     <>
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1
-          className="text-slate-900 dark:text-white font-bold tracking-tight"
-          style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}
-        >
-          Programs
-        </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add Program
-        </Button>
-      </section>
+      <PageHeader
+        title="Programs"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={openCreateModal}
+          >
+            Add Program
+          </Button>
+        }
+      />
 
       <section
         style={{
@@ -211,44 +216,21 @@ export default function AdminPrograms() {
           boxSizing: 'border-box',
         }}
       >
-        <div
-          className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus-within:border-black dark:focus-within:border-white transition-colors"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            width: '100%',
-            maxWidth: '320px',
-            minWidth: 0,
-            height: '36px',
-            padding: '8px 14px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Search className="text-zinc-400 pointer-events-none" style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-          <input
-            type="text"
+        <div style={{ width: '100%', maxWidth: '320px', minWidth: 0, boxSizing: 'border-box' }}>
+          <SearchInput
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onClear={() => setSearchTerm('')}
             placeholder="Search program code or name..."
-            className="text-xs text-zinc-900 dark:text-white placeholder-zinc-400 bg-transparent outline-none"
-            style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
           />
         </div>
 
-        <select
+        <Select
           value={deptFilter}
-          onChange={(e) => setDeptFilter(e.target.value)}
-          className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded outline-none cursor-pointer"
-          style={{ height: '36px', padding: '6px 12px', minWidth: '160px', boxSizing: 'border-box' }}
-        >
-          <option value="All">All Departments</option>
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name}
-            </option>
-          ))}
-        </select>
+          onChange={setDeptFilter}
+          options={deptFilterOptions}
+          style={{ minWidth: '180px' }}
+        />
       </section>
 
       <Card>
@@ -258,27 +240,18 @@ export default function AdminPrograms() {
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '120px', padding: '12px 16px' }}>Code</TableHead>
-                  <TableHead style={{ minWidth: '220px', padding: '12px 12px' }}>Program Name</TableHead>
-                  <TableHead style={{ width: '200px', padding: '12px 12px' }}>Department</TableHead>
-                  <TableHead align="right" style={{ width: '100px', padding: '12px 12px' }}>Duration</TableHead>
+                  <TableHead style={{ minWidth: '200px', padding: '12px 12px' }}>Program Name</TableHead>
+                  <TableHead style={{ width: '180px', padding: '12px 12px' }}>Department</TableHead>
+                  <TableHead align="right" style={{ width: '110px', padding: '12px 12px' }}>Sem Fee</TableHead>
+                  <TableHead align="right" style={{ width: '90px', padding: '12px 12px' }}>Duration</TableHead>
                   <TableHead align="right" style={{ width: '110px', padding: '12px 16px' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: '8px', boxSizing: 'border-box' }}
-                        className="text-zinc-500 text-xs"
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading programs...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={6} message="Loading programs..." />
                 ) : paginatedPrograms.length === 0 ? (
-                  <TableEmptyState title="No programs found" colSpan={5} />
+                  <TableEmptyState title="No programs found" colSpan={6} />
                 ) : (
                   paginatedPrograms.map((p) => {
                     const deptName =
@@ -287,27 +260,36 @@ export default function AdminPrograms() {
                         : departments.find((d) => d.id === p.departmentId)?.name || '—';
                     return (
                       <TableRow key={p.id}>
-                        <TableCell style={{ padding: '12px 16px' }}>
+                        <TableCell style={{ width: '120px', padding: '12px 16px' }}>
                           <Badge variant="neutral" size="sm">
                             {p.code}
                           </Badge>
                         </TableCell>
-                        <TableCell style={{ padding: '12px 12px' }}>
-                          <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
-                            {p.name}
+                        <TableCell style={{ minWidth: '200px', padding: '12px 12px' }}>
+                          <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
+                              {p.name}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell style={{ width: '180px', padding: '12px 12px' }}>
+                          <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                            <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
+                              {deptName}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell align="right" style={{ width: '110px', padding: '12px 12px' }}>
+                          <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
+                            {p.semesterFee != null ? `$${Number(p.semesterFee).toLocaleString()}` : '—'}
                           </span>
                         </TableCell>
-                        <TableCell style={{ padding: '12px 12px' }}>
-                          <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
-                            {deptName}
-                          </span>
-                        </TableCell>
-                        <TableCell align="right" style={{ padding: '12px 12px' }}>
+                        <TableCell align="right" style={{ width: '90px', padding: '12px 12px' }}>
                           <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
                             {p.durationYears} Yrs
                           </span>
                         </TableCell>
-                        <TableCell align="right" style={{ padding: '12px 16px' }}>
+                        <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                             <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(p)} title="Edit Program">
                               <Pencil style={{ width: '14px', height: '14px', flexShrink: 0 }} />
@@ -333,33 +315,13 @@ export default function AdminPrograms() {
         </CardContent>
       </Card>
 
-      <section
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Showing {startIndex}–{endIndex} of {filteredPrograms.length}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box' }}>
-          <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>
-            Previous
-          </Button>
-          <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400" style={{ padding: '0 8px' }}>
-            {currentPage} / {totalPages}
-          </span>
-          <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>
-            Next
-          </Button>
-        </div>
-      </section>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filteredPrograms.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <Modal
         isOpen={isModalOpen}
@@ -383,72 +345,58 @@ export default function AdminPrograms() {
           style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}
         >
           <div className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Name</label>
-              <input
-                type="text"
-                required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Code</label>
-              <input
-                type="text"
-                required
-                value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Department</label>
-              <select
-                required
-                value={formData.departmentId}
-                onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              >
-                {departments.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name} ({d.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Duration (Years)</label>
-              <input
-                type="number"
-                min="1"
-                max="10"
-                required
-                value={formData.durationYears}
-                onChange={(e) => setFormData({ ...formData, durationYears: parseInt(e.target.value, 10) || 4 })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-            <label className="text-xs font-semibold text-zinc-900 dark:text-white">Description</label>
-            <input
-              type="text"
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-              style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
+            <Input
+              label="Name"
+              required
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            />
+            <Input
+              label="Code"
+              required
+              value={formData.code}
+              onChange={(e) => setFormData({ ...formData, code: e.target.value })}
+            />
+            <Select
+              label="Department"
+              fullWidth
+              value={formData.departmentId}
+              onChange={(val) => setFormData({ ...formData, departmentId: val })}
+              options={deptFormOptions}
+              placeholder="Select department..."
+            />
+            <Input
+              label="Duration (Years)"
+              type="number"
+              min="1"
+              max="10"
+              required
+              value={formData.durationYears}
+              onChange={(e) => setFormData({ ...formData, durationYears: parseInt(e.target.value, 10) || 4 })}
+            />
+            <Input
+              label="Total Fee (optional)"
+              type="number"
+              min="0"
+              step="0.01"
+              value={formData.totalFee}
+              onChange={(e) => setFormData({ ...formData, totalFee: e.target.value })}
+            />
+            <Input
+              label="Semester Fee (optional)"
+              type="number"
+              min="0"
+              step="0.01"
+              value={formData.semesterFee}
+              onChange={(e) => setFormData({ ...formData, semesterFee: e.target.value })}
             />
           </div>
+
+          <Input
+            label="Description"
+            value={formData.description}
+            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          />
         </form>
       </Modal>
     </>

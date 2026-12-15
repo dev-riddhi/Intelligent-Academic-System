@@ -4,7 +4,6 @@ import {
   GraduationCap,
   LayoutDashboard,
   Calendar,
-  FileSpreadsheet,
   CheckCircle2,
   FileText,
   CreditCard,
@@ -13,7 +12,9 @@ import {
   Moon,
   Menu,
   X,
-  ShieldCheck,
+  Award,
+  BookMarked,
+  Library,
 } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { useTheme } from '@/provider/themeProvider';
@@ -38,10 +39,12 @@ interface StudentNavItem {
 const studentNavItems: StudentNavItem[] = [
   { name: 'Portal', url: '/student/portal', icon: LayoutDashboard },
   { name: 'Schedule', url: '/student/schedule', icon: Calendar },
-  { name: 'Transcript', url: '/student/transcript', icon: FileSpreadsheet },
+  { name: 'Registrations', url: '/student/registrations', icon: BookMarked },
+  { name: 'Exams', url: '/student/exams', icon: Award },
   { name: 'Attendance', url: '/student/attendance', icon: CheckCircle2 },
-  { name: 'Documents', url: '/student/documents', icon: FileText },
   { name: 'Tuition', url: '/student/tuition', icon: CreditCard },
+  { name: 'Library', url: '/student/library', icon: Library },
+  { name: 'Documents', url: '/student/documents', icon: FileText },
 ];
 
 export function StudentLayoutContent() {
@@ -213,10 +216,10 @@ export function StudentLayoutContent() {
               </Avatar>
               <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
                 <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
-                  {portalData?.name || user?.name || 'Student'}
+                  {user?.name || 'Student'}
                 </span>
                 <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 block truncate">
-                  {portalData?.rollNumber || portalData?.studentCode || user?.email || '—'}
+                  {user?.email || '—'}
                 </span>
               </div>
             </div>
@@ -284,14 +287,14 @@ export function StudentLayoutContent() {
             </span>
           </button>
           <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate">
-            {portalData?.academicYear || 'Student Portal'}
+            Student Portal
           </span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-          {portalData?.status && (
-            <Badge variant="success" size="md" icon={<ShieldCheck style={{ width: '13px', height: '13px', flexShrink: 0 }} />}>
-              {portalData.status}
+          {portalData?.cumulativeGpa !== undefined && (
+            <Badge variant="success" size="md" icon={<Award style={{ width: '13px', height: '13px', flexShrink: 0 }} />}>
+              CGPA {portalData.cumulativeGpa.toFixed(2)}
             </Badge>
           )}
 
@@ -328,7 +331,7 @@ export function StudentLayoutContent() {
                 </AvatarFallback>
               </Avatar>
               <span className="text-xs font-semibold text-zinc-900 dark:text-white hidden sm:inline truncate" style={{ minWidth: 0 }}>
-                {portalData?.name || user?.name || 'Student'}
+                {user?.name || 'Student'}
               </span>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -341,22 +344,37 @@ export function StudentLayoutContent() {
               </DropdownMenuLabel>
               <div style={{ padding: '4px 8px 8px 8px', minWidth: 0, overflow: 'hidden', boxSizing: 'border-box' }}>
                 <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
-                  {portalData?.name || user?.name}
+                  {user?.name || 'Student'}
                 </span>
                 <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block font-mono truncate">
-                  {portalData?.email || user?.email}
+                  {user?.email || '—'}
                 </span>
               </div>
               <DropdownMenuSeparator className="bg-zinc-200 dark:border-white/10" />
-              <DropdownMenuItem onClick={() => navigate('/student/transcript')} className="text-xs cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/10">
-                <FileSpreadsheet style={{ width: '14px', height: '14px', marginRight: '8px', flexShrink: 0 }} /> Transcript
+              <DropdownMenuItem
+                onClick={() => navigate('/student/schedule')}
+                className="text-xs cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/10"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
+                <Calendar style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                <span>Schedule</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate('/student/documents')} className="text-xs cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/10">
-                <FileText style={{ width: '14px', height: '14px', marginRight: '8px', flexShrink: 0 }} /> Documents
+              <DropdownMenuItem
+                onClick={() => navigate('/student/documents')}
+                className="text-xs cursor-pointer hover:bg-zinc-100 dark:hover:bg-white/10"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
+                <FileText style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                <span>Documents</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator className="bg-zinc-200 dark:border-white/10" />
-              <DropdownMenuItem onClick={handleLogout} className="text-xs cursor-pointer text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20">
-                <LogOut style={{ width: '14px', height: '14px', marginRight: '8px', flexShrink: 0 }} /> Sign Out
+              <DropdownMenuItem
+                onClick={handleLogout}
+                className="text-xs cursor-pointer text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
+                <LogOut style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                <span>Sign Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -441,7 +459,20 @@ export function StudentLayoutContent() {
           boxSizing: 'border-box',
         }}
       >
-        <Outlet />
+        <div
+          style={{
+            width: '100%',
+            maxWidth: '1600px',
+            margin: '0 auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '20px',
+            minWidth: 0,
+            boxSizing: 'border-box',
+          }}
+        >
+          <Outlet />
+        </div>
       </main>
     </div>
   );

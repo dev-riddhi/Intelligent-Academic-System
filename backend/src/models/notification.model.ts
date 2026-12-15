@@ -28,6 +28,24 @@ export class NotificationModel {
     });
   }
 
+  static async findForEmployee(
+    _userId: string,
+    employeeId?: string,
+    limit = 20
+  ) {
+    if (!employeeId) return [];
+    return this.findByEmployeeId(employeeId, limit);
+  }
+
+  static async findForStudent(
+    _userId: string,
+    studentId?: string,
+    limit = 20
+  ) {
+    if (!studentId) return [];
+    return this.findByStudentId(studentId, limit);
+  }
+
   static async create(data: NewNotification) {
     const [created] = await db.insert(notifications).values(data).returning();
     return created;

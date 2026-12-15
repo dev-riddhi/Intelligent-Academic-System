@@ -5,10 +5,12 @@ import { eq } from "drizzle-orm";
 import { db, client } from "./index";
 import {
   departments,
+  employeeRoles,
   employees,
-  students,
+  programs,
+  roles,
   studentGuardians,
-  users,
+  students,
 } from "./schema/index";
 
 interface DummyEmployeeProfile {
@@ -23,6 +25,8 @@ interface DummyEmployeeProfile {
 interface DummyStudentProfile {
   studentCode: string;
   rollNumber: string;
+  programCode?: string;
+  batch?: string;
   dateOfBirth: string;
   gender: "MALE" | "FEMALE" | "OTHER";
   bloodGroup?: string;
@@ -65,13 +69,12 @@ export async function seedDummyUsers() {
   console.log("🌱 Starting Dummy User Seed from dummy_user.json...");
 
   try {
-    // 1. Ensure standard departments exist
+    // 1. Ensure standard top-level departments exist
     const defaultDepts = [
       {
-        name: "Academic Affairs & Administration",
+        name: "Central Administration & Finance",
         code: "ADMIN",
-        description:
-          "Office of the Dean, Provost, and Institutional Administration",
+        description: "Registrar, Exam Controller, Accounts, and IT Administration",
       },
       {
         name: "Computer Science & Engineering",
@@ -106,11 +109,33 @@ export async function seedDummyUsers() {
       deptMap.set(d.code, existing.id);
     }
 
-    // 2. Load dummy_user.json
+    // 2. Ensure at least one default program exists for dummy students
+    let defaultProgram = await db.query.programs.findFirst();
+    if (!defaultProgram) {
+      const [createdProg] = await db
+        .insert(programs)
+        .values({
+          name: "B.Sc. in Computer Science & Engineering",
+          code: "BSC-CSE",
+          departmentId: deptMap.get("CSE")!,
+          durationYears: 4,
+          totalFee: "480000.00",
+          semesterFee: "60000.00",
+        })
+        .returning();
+      defaultProgram = createdProg;
+    }
+
+    const allPrograms = await db.query.programs.findMany();
+    const programMap = new Map(allPrograms.map((p) => [p.code, p.id]));
+
+    const allRoles = await db.query.roles.findMany();
+    const roleMap = new Map(allRoles.map((r) => [r.name, r.id]));
+
+    // 3. Load dummy_user.json
     const dummyUsers = loadDummyUsers();
     console.log(`📦 Loaded ${dummyUsers.length} dummy user records.`);
 
-    // Cache password hashes per unique plain password for fast seeding
     const passwordHashCache = new Map<string, string>();
     for (const item of dummyUsers) {
       if (!passwordHashCache.has(item.password)) {
@@ -123,118 +148,112 @@ export async function seedDummyUsers() {
 
     for (const item of dummyUsers) {
       const normalizedEmail = item.email.toLowerCase().trim();
-      const existing = await db.query.users.findFirst({
-        where: eq(users.email, normalizedEmail),
-        with: { employee: true, student: true },
-      });
-
+      const fullName = `${item.firstName} ${item.lastName}`.trim();
       const passwordHash = passwordHashCache.get(item.password)!;
 
-      if (existing) {
-        skippedCount++;
-        // Ensure linked profile exists even if user row already existed
-        if (
-          (item.role === "ADMIN" || item.role === "EMPLOYEE") &&
-          item.employee &&
-          !existing.employee
-        ) {
-          const deptId =
-            deptMap.get(item.employee.departmentCode) ?? deptMap.get("ADMIN")!;
-          await db.insert(employees).values({
-            userId: existing.id,
-            employeeCode: item.employee.employeeCode,
-            departmentId: deptId,
-            designation: item.employee.designation,
-            joiningDate: item.employee.joiningDate,
-            employmentType: item.employee.employmentType,
-            isFaculty: item.employee.isFaculty,
-          });
-        } else if (item.role === "STUDENT" && item.student && !existing.student) {
-          const [createdStudent] = await db
-            .insert(students)
+      if ((item.role === "ADMIN" || item.role === "EMPLOYEE") && item.employee) {
+        const existingEmp = await db.query.employees.findFirst({
+          where: eq(employees.email, normalizedEmail),
+        });
+        if (existingEmp) {
+          skippedCount++;
+          continue;
+        }
+
+        const deptId =
+          deptMap.get(item.employee.departmentCode) ?? deptMap.get("ADMIN")!;
+
+        await db.transaction(async (tx) => {
+          const [createdEmp] = await tx
+            .insert(employees)
             .values({
-              userId: existing.id,
-              studentCode: item.student.studentCode,
-              rollNumber: item.student.rollNumber,
-              dateOfBirth: item.student.dateOfBirth,
-              gender: item.student.gender,
-              bloodGroup: item.student.bloodGroup,
-              guardianName: item.student.guardianName,
-              guardianPhone: item.student.guardianPhone,
-              address: item.student.address,
+              email: normalizedEmail,
+              passwordHash,
+              name: fullName,
+              phone: item.phoneNumber ?? null,
+              employeeCode: item.employee!.employeeCode,
+              departmentId: deptId,
+              designation: item.employee!.designation,
+              joiningDate: item.employee!.joiningDate,
+              employmentType: item.employee!.employmentType,
+              isFaculty: item.employee!.isFaculty,
+              isActive: item.isActive,
             })
             .returning();
 
-          if (item.student.guardianName) {
-            await db.insert(studentGuardians).values({
-              studentId: createdStudent.id,
-              fatherName: item.student.guardianName,
-              fatherPhone: item.student.guardianPhone,
+          const targetRoleName =
+            item.role === "ADMIN"
+              ? "Super Admin"
+              : item.roleType === "ACCOUNTS"
+                ? "Accounts Officer"
+                : item.roleType === "TEACHER"
+                  ? "Faculty"
+                  : null;
+
+          const mappedRoleId = targetRoleName ? roleMap.get(targetRoleName) : undefined;
+          if (mappedRoleId) {
+            await tx.insert(employeeRoles).values({
+              employeeId: createdEmp.id,
+              roleId: mappedRoleId,
+              departmentId:
+                item.role === "ADMIN" || item.roleType === "ACCOUNTS"
+                  ? null
+                  : deptId,
             });
           }
-        }
+        });
+
+        createdCount++;
         continue;
       }
 
-      await db.transaction(async (tx) => {
-        const [newUser] = await tx
-          .insert(users)
-          .values({
-            userName: item.userName,
-            email: normalizedEmail,
-            passwordHash,
-            role: item.role,
-            roleType: item.roleType,
-            firstName: item.firstName,
-            lastName: item.lastName,
-            phoneNumber: item.phoneNumber,
-            isActive: item.isActive,
-            isVerified: item.isVerified,
-          })
-          .returning();
+      if (item.role === "STUDENT" && item.student) {
+        const existingStu = await db.query.students.findFirst({
+          where: eq(students.email, normalizedEmail),
+        });
+        if (existingStu) {
+          skippedCount++;
+          continue;
+        }
 
-        if (
-          (item.role === "ADMIN" || item.role === "EMPLOYEE") &&
-          item.employee
-        ) {
-          const deptId =
-            deptMap.get(item.employee.departmentCode) ?? deptMap.get("ADMIN")!;
-          await tx.insert(employees).values({
-            userId: newUser.id,
-            employeeCode: item.employee.employeeCode,
-            departmentId: deptId,
-            designation: item.employee.designation,
-            joiningDate: item.employee.joiningDate,
-            employmentType: item.employee.employmentType,
-            isFaculty: item.employee.isFaculty,
-          });
-        } else if (item.role === "STUDENT" && item.student) {
+        const programId =
+          (item.student.programCode && programMap.get(item.student.programCode)) ||
+          defaultProgram.id;
+
+        await db.transaction(async (tx) => {
           const [newStudent] = await tx
             .insert(students)
             .values({
-              userId: newUser.id,
-              studentCode: item.student.studentCode,
-              rollNumber: item.student.rollNumber,
-              dateOfBirth: item.student.dateOfBirth,
-              gender: item.student.gender,
-              bloodGroup: item.student.bloodGroup,
-              guardianName: item.student.guardianName,
-              guardianPhone: item.student.guardianPhone,
-              address: item.student.address,
+              email: normalizedEmail,
+              passwordHash,
+              name: fullName,
+              phone: item.phoneNumber ?? null,
+              studentCode: item.student!.studentCode,
+              rollNumber: item.student!.rollNumber,
+              programId,
+              batch: item.student!.batch ?? "2026",
+              dateOfBirth: item.student!.dateOfBirth,
+              gender: item.student!.gender,
+              address: item.student!.address ?? null,
+              isActive: item.isActive,
             })
             .returning();
 
-          if (item.student.guardianName) {
+          if (item.student!.guardianName) {
             await tx.insert(studentGuardians).values({
               studentId: newStudent.id,
-              fatherName: item.student.guardianName,
-              fatherPhone: item.student.guardianPhone,
+              fullName: item.student!.guardianName,
+              relationship: "Parent/Guardian",
+              phone: item.student!.guardianPhone,
+              isPrimary: true,
+              fatherName: item.student!.guardianName,
+              fatherPhone: item.student!.guardianPhone,
             });
           }
-        }
-      });
+        });
 
-      createdCount++;
+        createdCount++;
+      }
     }
 
     console.log(

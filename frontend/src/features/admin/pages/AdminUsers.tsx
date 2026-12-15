@@ -6,11 +6,12 @@ import {
   Loader2,
   GraduationCap,
   Briefcase,
-  Search,
   CheckCircle2,
+  Shield,
 } from 'lucide-react';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
+  PageHeader,
   Button,
   Badge,
   Card,
@@ -23,13 +24,23 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
   Modal,
   Input,
+  SearchInput,
+  Select,
+  Pagination,
+  Tabs,
 } from '@/components/common';
 import {
   adminApi,
   type AdminUserItem,
   type AdminDepartmentItem,
+  type AdminRoleItem,
+  type AdminSchoolItem,
+  type AdminProgramItem,
+  type AdminAcademicYearItem,
+  type AdminUserRoleAssignment,
 } from '../api';
 import { useDialog } from '@/provider/dialogContext';
 
@@ -51,10 +62,28 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<FormattedUser[]>([]);
   const [departments, setDepartments] = useState<AdminDepartmentItem[]>([]);
+  const [roles, setRoles] = useState<AdminRoleItem[]>([]);
+  const [schools, setSchools] = useState<AdminSchoolItem[]>([]);
+  const [programs, setPrograms] = useState<AdminProgramItem[]>([]);
+  const [years, setYears] = useState<AdminAcademicYearItem[]>([]);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
   const [currentPage, setCurrentPage] = useState(1);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const [isScopeModalOpen, setIsScopeModalOpen] = useState(false);
+  const [scopeUser, setScopeUser] = useState<FormattedUser | null>(null);
+  const [scopeSubmitting, setScopeSubmitting] = useState(false);
+  const [revokeAssignmentId, setRevokeAssignmentId] = useState('');
+  const [recentAssignments, setRecentAssignments] = useState<AdminUserRoleAssignment[]>([]);
+  const [scopeForm, setScopeForm] = useState({
+    roleId: '',
+    schoolId: '',
+    departmentId: '',
+    programId: '',
+    batchId: '',
+    academicYearId: '',
+  });
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<FormattedUser | null>(null);
@@ -87,16 +116,32 @@ export default function AdminUsers() {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const [usersRes, deptsRes] = await Promise.allSettled([
+      const [usersRes, deptsRes, rolesRes, schoolsRes, programsRes, yearsRes] = await Promise.allSettled([
         adminApi.getUsers({
           role: roleFilter === 'All' ? undefined : roleFilter.toLowerCase(),
           q: search.trim() || undefined,
         }),
         adminApi.getDepartments(),
+        adminApi.getRoles(),
+        adminApi.getSchools(),
+        adminApi.getPrograms(),
+        adminApi.getYears(),
       ]);
 
       if (deptsRes.status === 'fulfilled' && deptsRes.value.data) {
         setDepartments(deptsRes.value.data);
+      }
+      if (rolesRes.status === 'fulfilled' && rolesRes.value.data) {
+        setRoles(rolesRes.value.data);
+      }
+      if (schoolsRes.status === 'fulfilled' && schoolsRes.value.data) {
+        setSchools(schoolsRes.value.data);
+      }
+      if (programsRes.status === 'fulfilled' && programsRes.value.data) {
+        setPrograms(programsRes.value.data);
+      }
+      if (yearsRes.status === 'fulfilled' && yearsRes.value.data) {
+        setYears(yearsRes.value.data);
       }
 
       if (usersRes.status === 'fulfilled' && usersRes.value.data) {
@@ -340,8 +385,12 @@ export default function AdminUsers() {
     return users.slice(start, start + PAGE_SIZE);
   }, [users, currentPage]);
 
-  const startIndex = users.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(currentPage * PAGE_SIZE, users.length);
+  const roleFilterOptions = [
+    { value: 'All', label: 'All Roles' },
+    { value: 'student', label: 'Students' },
+    { value: 'employee', label: 'Employees' },
+    { value: 'admin', label: 'Administrators' },
+  ];
 
   return (
     <>
@@ -356,61 +405,37 @@ export default function AdminUsers() {
         </div>
       )}
 
-      <section
-        className="border-b border-zinc-200 dark:border-zinc-800"
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
-        <h1 className="text-slate-900 dark:text-white font-bold tracking-tight" style={{ fontSize: '24px', lineHeight: 1.2, margin: 0 }}>
-          Users
-        </h1>
-        <Button
-          variant="primary"
-          size="md"
-          leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={openCreateModal}
-        >
-          Add User
-        </Button>
-      </section>
+      <PageHeader
+        title="Users"
+        actions={
+          <Button
+            variant="primary"
+            size="md"
+            leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+            onClick={openCreateModal}
+          >
+            Add User
+          </Button>
+        }
+      />
 
       <section style={{ width: '100%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', boxSizing: 'border-box' }}>
         <form onSubmit={handleSearchSubmit} style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', flex: 1, minWidth: 0, boxSizing: 'border-box' }}>
-          <div
-            className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 focus-within:border-black dark:focus-within:border-white transition-colors"
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', maxWidth: '320px', minWidth: 0, height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-          >
-            <Search className="text-zinc-400 pointer-events-none" style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-            <input
-              type="text"
+          <div style={{ width: '100%', maxWidth: '320px', minWidth: 0, boxSizing: 'border-box' }}>
+            <SearchInput
               placeholder="Search name, email, code..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="text-xs text-zinc-900 dark:text-white placeholder-zinc-400 bg-transparent outline-none"
-              style={{ width: '100%', minWidth: 0, boxSizing: 'border-box' }}
+              onClear={() => setSearch('')}
             />
           </div>
 
-          <select
+          <Select
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded outline-none cursor-pointer"
-            style={{ height: '36px', padding: '6px 12px', minWidth: '140px', boxSizing: 'border-box' }}
-          >
-            <option value="All">All Roles</option>
-            <option value="student">Students</option>
-            <option value="employee">Employees</option>
-            <option value="admin">Administrators</option>
-          </select>
+            onChange={setRoleFilter}
+            options={roleFilterOptions}
+            style={{ minWidth: '160px' }}
+          />
 
           <Button type="submit" variant="secondary" size="md">
             Filter
@@ -428,32 +453,25 @@ export default function AdminUsers() {
                   <TableHead style={{ width: '140px', padding: '12px 12px' }}>Role</TableHead>
                   <TableHead style={{ width: '140px', padding: '12px 12px' }}>ID / Code</TableHead>
                   <TableHead style={{ minWidth: '160px', padding: '12px 12px' }}>Department</TableHead>
-                  <TableHead align="right" style={{ width: '110px', padding: '12px 16px' }}>Actions</TableHead>
+                  <TableHead align="right" style={{ width: '130px', padding: '12px 16px' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 0', gap: '8px', boxSizing: 'border-box' }} className="text-zinc-500 text-xs">
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading users...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading users..." />
                 ) : paginatedUsers.length === 0 ? (
                   <TableEmptyState title="No users found" colSpan={5} />
                 ) : (
                   paginatedUsers.map((u) => (
                     <TableRow key={u.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '250px', padding: '12px 16px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, width: '100%' }}>
                           <Avatar style={{ width: '32px', height: '32px', flexShrink: 0 }}>
                             <AvatarFallback className="bg-zinc-100 dark:bg-white/10 text-zinc-900 dark:text-white text-xs font-bold">
                               {u.name.slice(0, 2).toUpperCase()}
                             </AvatarFallback>
                           </Avatar>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
                             <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate">
                               {u.name}
                             </span>
@@ -464,8 +482,8 @@ export default function AdminUsers() {
                         </div>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start', minWidth: 0 }}>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start', minWidth: 0, overflow: 'hidden' }}>
                           <Badge variant={u.role === 'admin' ? 'neutral' : u.role === 'student' ? 'scholar' : 'success'} size="sm">
                             {u.role.toUpperCase()}
                           </Badge>
@@ -475,20 +493,44 @@ export default function AdminUsers() {
                         </div>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs font-mono text-zinc-700 dark:text-zinc-300 truncate block">
-                          {u.code}
-                        </span>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs font-mono text-zinc-700 dark:text-zinc-300 truncate block">
+                            {u.code}
+                          </span>
+                        </div>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
-                        <span className="text-xs text-zinc-800 dark:text-zinc-200 truncate block">
-                          {u.department}
-                        </span>
+                      <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
+                        <div style={{ minWidth: 0, overflow: 'hidden' }}>
+                          <span className="text-xs text-zinc-800 dark:text-zinc-200 truncate block">
+                            {u.department}
+                          </span>
+                        </div>
                       </TableCell>
 
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '130px', padding: '12px 16px' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => {
+                              setScopeUser(u);
+                              setScopeForm({
+                                roleId: roles[0]?.id || '',
+                                schoolId: '',
+                                departmentId: '',
+                                programId: '',
+                                batchId: '',
+                                academicYearId: '',
+                              });
+                              setRevokeAssignmentId('');
+                              setIsScopeModalOpen(true);
+                            }}
+                            title="Scoped Role Assignments"
+                          >
+                            <Shield style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                          </Button>
                           {u.role !== 'admin' && (
                             <Button variant="ghost" size="icon-sm" onClick={() => openEditModal(u)} title="Edit User">
                               <Pencil style={{ width: '14px', height: '14px', flexShrink: 0 }} />
@@ -514,22 +556,13 @@ export default function AdminUsers() {
         </CardContent>
       </Card>
 
-      <section style={{ width: '100%', minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px', boxSizing: 'border-box' }}>
-        <span className="text-xs text-zinc-500 dark:text-zinc-400">
-          Showing {startIndex}–{endIndex} of {users.length}
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', boxSizing: 'border-box' }}>
-          <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}>
-            Previous
-          </Button>
-          <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400" style={{ padding: '0 8px' }}>
-            {currentPage} / {totalPages}
-          </span>
-          <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>
-            Next
-          </Button>
-        </div>
-      </section>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={users.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setCurrentPage}
+      />
 
       <Modal
         isOpen={isModalOpen}
@@ -556,273 +589,436 @@ export default function AdminUsers() {
       >
         <form id="add-member-form" onSubmit={handleSaveUser} style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}>
           {!editingUser && (
-            <div
-              className="rounded-lg bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10"
-              style={{ width: '100%', maxWidth: '320px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '8px', boxSizing: 'border-box' }}
-            >
-              <button
-                type="button"
-                onClick={() => setNewUserType('employee')}
-                className={`text-xs font-semibold rounded-md transition-all cursor-pointer ${newUserType === 'employee' ? 'bg-white dark:bg-zinc-800 text-black dark:text-white shadow-xs' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                style={{ height: '32px', padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', boxSizing: 'border-box' }}
-              >
-                <Briefcase style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-                <span>Staff</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setNewUserType('student')}
-                className={`text-xs font-semibold rounded-md transition-all cursor-pointer ${newUserType === 'student' ? 'bg-white dark:bg-zinc-800 text-black dark:text-white shadow-xs' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                style={{ height: '32px', padding: '6px 12px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', boxSizing: 'border-box' }}
-              >
-                <GraduationCap style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-                <span>Student</span>
-              </button>
+            <div>
+              <Tabs
+                tabs={[
+                  { id: 'employee', label: 'Staff', icon: <Briefcase style={{ width: '14px', height: '14px', flexShrink: 0 }} /> },
+                  { id: 'student', label: 'Student', icon: <GraduationCap style={{ width: '14px', height: '14px', flexShrink: 0 }} /> },
+                ]}
+                activeTab={newUserType}
+                onChange={(id) => setNewUserType(id as 'employee' | 'student')}
+              />
             </div>
           )}
 
           <div className="grid grid-cols-1 md:grid-cols-2" style={{ width: '100%', minWidth: 0, gap: '16px', boxSizing: 'border-box' }}>
             {!editingUser && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                <label className="text-xs font-semibold text-zinc-900 dark:text-white">Username</label>
-                <input
-                  type="text"
-                  required
-                  value={formData.userName}
-                  onChange={(e) => setFormData({ ...formData, userName: e.target.value })}
-                  className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                  style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                />
-              </div>
+              <Input
+                label="Username"
+                required
+                value={formData.userName}
+                onChange={(e) => setFormData({ ...formData, userName: e.target.value })}
+              />
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Email Address</label>
-              <input
-                type="email"
-                required
-                value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="Email Address"
+              type="email"
+              required
+              value={formData.email}
+              onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+            />
 
             {!editingUser && (
-              <div style={{ minWidth: 0, boxSizing: 'border-box' }}>
-                <Input
-                  label="Password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  style={{ height: '36px' }}
-                />
-              </div>
+              <Input
+                label="Password"
+                type="password"
+                required
+                minLength={6}
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+              />
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Phone Number</label>
-              <input
-                type="tel"
-                value={formData.phoneNumber}
-                onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="Phone Number"
+              type="tel"
+              value={formData.phoneNumber}
+              onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
+            />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">First Name</label>
-              <input
-                type="text"
-                required
-                value={formData.firstName}
-                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="First Name"
+              required
+              value={formData.firstName}
+              onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+            />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-              <label className="text-xs font-semibold text-zinc-900 dark:text-white">Last Name</label>
-              <input
-                type="text"
-                required
-                value={formData.lastName}
-                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-              />
-            </div>
+            <Input
+              label="Last Name"
+              required
+              value={formData.lastName}
+              onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+            />
 
             {newUserType === 'employee' ? (
               <>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Department</label>
-                  <select
-                    value={formData.departmentId}
-                    onChange={(e) => setFormData({ ...formData, departmentId: e.target.value })}
-                    className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  >
-                    {departments.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.name} ({d.code})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <Select
+                  label="Department"
+                  fullWidth
+                  value={formData.departmentId}
+                  onChange={(val) => setFormData({ ...formData, departmentId: val })}
+                  options={departments.map((d) => ({ value: d.id, label: `${d.name} (${d.code})` }))}
+                  placeholder="Select department..."
+                />
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Role Specialization</label>
-                  <select
-                    value={formData.roleType}
-                    onChange={(e) => setFormData({ ...formData, roleType: e.target.value })}
-                    className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  >
-                    <option value="TEACHER">Teacher</option>
-                    <option value="IT">IT Systems</option>
-                    <option value="ACCOUNTS">Accounts / Finance</option>
-                    <option value="STAFF">General Staff</option>
-                  </select>
-                </div>
+                <Select
+                  label="Role Specialization"
+                  fullWidth
+                  value={formData.roleType}
+                  onChange={(val) => setFormData({ ...formData, roleType: val })}
+                  options={[
+                    { value: 'VC', label: 'Vice Chancellor (VC)' },
+                    { value: 'PRO_VC', label: 'Pro-Vice Chancellor' },
+                    { value: 'REGISTRAR', label: 'Registrar' },
+                    { value: 'COE', label: 'Controller of Examinations (CoE)' },
+                    { value: 'DEAN', label: 'Dean' },
+                    { value: 'HOD', label: 'Head of Department (HoD)' },
+                    { value: 'PROGRAM_COORDINATOR', label: 'Program Coordinator' },
+                    { value: 'TEACHER', label: 'Teacher / Faculty' },
+                    { value: 'TA_LAB_INSTRUCTOR', label: 'TA / Lab Instructor' },
+                    { value: 'EXTERNAL_EXAMINER', label: 'External Examiner' },
+                    { value: 'ACCOUNTS', label: 'Accounts / Finance' },
+                    { value: 'IT', label: 'IT Systems' },
+                    { value: 'LIBRARIAN', label: 'Librarian' },
+                    { value: 'STAFF', label: 'General Staff' },
+                  ]}
+                />
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Designation</label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.designation}
-                    onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
+                <Input
+                  label="Designation"
+                  required
+                  value={formData.designation}
+                  onChange={(e) => setFormData({ ...formData, designation: e.target.value })}
+                />
 
                 {!editingUser && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                    <label className="text-xs font-semibold text-zinc-900 dark:text-white">Employee Code</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.employeeCode}
-                      onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
-                      className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none transition-colors"
-                      style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                    />
-                  </div>
+                  <Input
+                    label="Employee Code"
+                    required
+                    value={formData.employeeCode}
+                    onChange={(e) => setFormData({ ...formData, employeeCode: e.target.value })}
+                  />
                 )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Employment Type</label>
-                  <select
-                    value={formData.employmentType}
-                    onChange={(e) => setFormData({ ...formData, employmentType: e.target.value })}
-                    className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  >
-                    <option value="FULL_TIME">Full-Time</option>
-                    <option value="PART_TIME">Part-Time</option>
-                    <option value="CONTRACT">Contract</option>
-                    <option value="ADJUNCT">Adjunct</option>
-                  </select>
-                </div>
+                <Select
+                  label="Employment Type"
+                  fullWidth
+                  value={formData.employmentType}
+                  onChange={(val) => setFormData({ ...formData, employmentType: val })}
+                  options={[
+                    { value: 'FULL_TIME', label: 'Full-Time' },
+                    { value: 'PART_TIME', label: 'Part-Time' },
+                    { value: 'CONTRACT', label: 'Contract' },
+                    { value: 'ADJUNCT', label: 'Adjunct' },
+                  ]}
+                />
               </>
             ) : (
               <>
                 {!editingUser && (
                   <>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                      <label className="text-xs font-semibold text-zinc-900 dark:text-white">Student Code</label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.studentCode}
-                        onChange={(e) => setFormData({ ...formData, studentCode: e.target.value })}
-                        className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                        style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                    <Input
+                      label="Student Code"
+                      required
+                      value={formData.studentCode}
+                      onChange={(e) => setFormData({ ...formData, studentCode: e.target.value })}
+                    />
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                      <label className="text-xs font-semibold text-zinc-900 dark:text-white">Roll Number</label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.rollNumber}
-                        onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
-                        className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                        style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                    <Input
+                      label="Roll Number"
+                      required
+                      value={formData.rollNumber}
+                      onChange={(e) => setFormData({ ...formData, rollNumber: e.target.value })}
+                    />
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                      <label className="text-xs font-semibold text-zinc-900 dark:text-white">Date of Birth</label>
-                      <input
-                        type="date"
-                        required
-                        value={formData.dateOfBirth}
-                        onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
-                        className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                        style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                    <Input
+                      label="Date of Birth"
+                      type="date"
+                      required
+                      value={formData.dateOfBirth}
+                      onChange={(e) => setFormData({ ...formData, dateOfBirth: e.target.value })}
+                    />
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                      <label className="text-xs font-semibold text-zinc-900 dark:text-white">Gender</label>
-                      <select
-                        value={formData.gender}
-                        onChange={(e) => setFormData({ ...formData, gender: e.target.value })}
-                        className="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md outline-none cursor-pointer"
-                        style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                      >
-                        <option value="MALE">Male</option>
-                        <option value="FEMALE">Female</option>
-                        <option value="OTHER">Other</option>
-                      </select>
-                    </div>
+                    <Select
+                      label="Gender"
+                      fullWidth
+                      value={formData.gender}
+                      onChange={(val) => setFormData({ ...formData, gender: val })}
+                      options={[
+                        { value: 'MALE', label: 'Male' },
+                        { value: 'FEMALE', label: 'Female' },
+                        { value: 'OTHER', label: 'Other' },
+                      ]}
+                    />
                   </>
                 )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Guardian Name</label>
-                  <input
-                    type="text"
-                    value={formData.guardianName}
-                    onChange={(e) => setFormData({ ...formData, guardianName: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
+                <Input
+                  label="Guardian Name"
+                  value={formData.guardianName}
+                  onChange={(e) => setFormData({ ...formData, guardianName: e.target.value })}
+                />
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Guardian Phone</label>
-                  <input
-                    type="tel"
-                    value={formData.guardianPhone}
-                    onChange={(e) => setFormData({ ...formData, guardianPhone: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
+                <Input
+                  label="Guardian Phone"
+                  type="tel"
+                  value={formData.guardianPhone}
+                  onChange={(e) => setFormData({ ...formData, guardianPhone: e.target.value })}
+                />
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, boxSizing: 'border-box' }}>
-                  <label className="text-xs font-semibold text-zinc-900 dark:text-white">Address</label>
-                  <input
-                    type="text"
-                    value={formData.address}
-                    onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                    className="text-xs text-zinc-900 dark:text-white bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md focus:border-black dark:focus:border-white outline-none"
-                    style={{ width: '100%', height: '36px', padding: '8px 14px', boxSizing: 'border-box' }}
-                  />
-                </div>
+                <Input
+                  label="Address"
+                  value={formData.address}
+                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                />
               </>
             )}
           </div>
         </form>
+      </Modal>
+
+      <Modal
+        isOpen={isScopeModalOpen}
+        onClose={() => setIsScopeModalOpen(false)}
+        title={scopeUser ? `Scoped Roles — ${scopeUser.name}` : 'Scoped Role Assignment'}
+        maxWidth="620px"
+        footer={
+          <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', boxSizing: 'border-box' }}>
+            <Button type="button" variant="secondary" size="md" onClick={() => setIsScopeModalOpen(false)}>
+              Close
+            </Button>
+            <Button
+              type="submit"
+              form="scope-role-form"
+              variant="primary"
+              size="md"
+              disabled={scopeSubmitting || !scopeForm.roleId}
+            >
+              {scopeSubmitting ? 'Assigning...' : 'Assign Role'}
+            </Button>
+          </div>
+        }
+      >
+        {(() => {
+          const selectedRole = roles.find((r) => r.id === scopeForm.roleId);
+          const roleNameUpper = (selectedRole?.name || '').toUpperCase();
+          const isDeanRole = roleNameUpper === 'DEAN';
+          const isDeptScopedRole = [
+            'HOD',
+            'COORDINATOR',
+            'PROGRAM_COORDINATOR',
+            'FACULTY',
+            'TEACHER',
+            'TA_LAB_INSTRUCTOR',
+            'STUDENT',
+          ].includes(roleNameUpper);
+          const isGlobalRole = Boolean(scopeForm.roleId) && !isDeanRole && !isDeptScopedRole;
+          const filteredPrograms = scopeForm.departmentId
+            ? programs.filter((p) => p.departmentId === scopeForm.departmentId)
+            : programs;
+
+          return (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, boxSizing: 'border-box' }}>
+              <form
+                id="scope-role-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!scopeUser || !scopeForm.roleId) return;
+                  try {
+                    setScopeSubmitting(true);
+                    const res = await adminApi.assignUserRole({
+                      userId: scopeUser.id,
+                      roleId: scopeForm.roleId,
+                      schoolId: isDeanRole ? (scopeForm.schoolId || undefined) : undefined,
+                      departmentId: isDeptScopedRole ? (scopeForm.departmentId || undefined) : undefined,
+                      programId: isDeptScopedRole ? (scopeForm.programId || undefined) : undefined,
+                      batchId: isDeptScopedRole ? (scopeForm.batchId.trim() || undefined) : undefined,
+                      academicYearId: isDeptScopedRole ? (scopeForm.academicYearId || undefined) : undefined,
+                    });
+                    if (res.data) {
+                      setRecentAssignments((prev) => [res.data, ...prev]);
+                    }
+                    setToastMessage(`Assigned role to ${scopeUser.name}`);
+                    setTimeout(() => setToastMessage(null), 3500);
+                  } catch (err: any) {
+                    await alertDialog({
+                      title: 'Assignment Failed',
+                      message: err?.message || 'Unable to assign scoped role.',
+                      variant: 'danger',
+                    });
+                  } finally {
+                    setScopeSubmitting(false);
+                  }
+                }}
+                className="grid grid-cols-1 md:grid-cols-2"
+                style={{ width: '100%', minWidth: 0, gap: '14px', boxSizing: 'border-box' }}
+              >
+                <Select
+                  label="RBAC Role"
+                  fullWidth
+                  value={scopeForm.roleId}
+                  onChange={(val) =>
+                    setScopeForm({
+                      roleId: val,
+                      schoolId: '',
+                      departmentId: '',
+                      programId: '',
+                      batchId: '',
+                      academicYearId: '',
+                    })
+                  }
+                  options={roles.map((r) => ({ value: r.id, label: r.name }))}
+                  placeholder="Select role..."
+                />
+
+                {isGlobalRole && (
+                  <div
+                    className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-zinc-600 dark:text-zinc-400 md:col-span-2"
+                    style={{ padding: '10px 12px', boxSizing: 'border-box' }}
+                  >
+                    Global role ({selectedRole?.name}) — applies institution-wide with no organizational scope filter required.
+                  </div>
+                )}
+
+                {isDeanRole && (
+                  <Select
+                    label="Faculty / School Scope"
+                    fullWidth
+                    value={scopeForm.schoolId}
+                    onChange={(val) => setScopeForm({ ...scopeForm, schoolId: val })}
+                    options={[{ value: '', label: 'Select faculty / school...' }, ...schools.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))]}
+                  />
+                )}
+
+                {isDeptScopedRole && (
+                  <>
+                    <Select
+                      label="Department Scope"
+                      fullWidth
+                      value={scopeForm.departmentId}
+                      onChange={(val) => setScopeForm({ ...scopeForm, departmentId: val, programId: '' })}
+                      options={[{ value: '', label: 'Select department...' }, ...departments.map((d) => ({ value: d.id, label: `${d.name} (${d.code})` }))]}
+                    />
+                    <Select
+                      label="Program Scope (optional)"
+                      fullWidth
+                      value={scopeForm.programId}
+                      onChange={(val) => setScopeForm({ ...scopeForm, programId: val })}
+                      options={[{ value: '', label: 'All programs in department' }, ...filteredPrograms.map((p) => ({ value: p.id, label: `${p.name} (${p.code})` }))]}
+                    />
+                    <Select
+                      label="Academic Year (optional)"
+                      fullWidth
+                      value={scopeForm.academicYearId}
+                      onChange={(val) => setScopeForm({ ...scopeForm, academicYearId: val })}
+                      options={[{ value: '', label: 'None' }, ...years.map((y) => ({ value: y.id, label: y.name }))]}
+                    />
+                    <Input
+                      label="Batch ID (UUID, optional)"
+                      placeholder="Optional batch UUID"
+                      value={scopeForm.batchId}
+                      onChange={(e) => setScopeForm({ ...scopeForm, batchId: e.target.value })}
+                    />
+                  </>
+                )}
+              </form>
+
+          <div
+            style={{
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              paddingTop: '14px',
+              borderTop: '1px solid var(--academic-border)',
+              minWidth: 0,
+              boxSizing: 'border-box',
+            }}
+          >
+            <span className="text-xs font-semibold text-zinc-900 dark:text-white">Revoke Role Assignment</span>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+              <div style={{ flex: 1, minWidth: '220px', boxSizing: 'border-box' }}>
+                <Input
+                  label="Assignment ID (UUID)"
+                  placeholder="Enter user-role assignment UUID"
+                  value={revokeAssignmentId}
+                  onChange={(e) => setRevokeAssignmentId(e.target.value)}
+                />
+              </div>
+              <Button
+                type="button"
+                variant="danger"
+                size="md"
+                disabled={!revokeAssignmentId.trim()}
+                onClick={async () => {
+                  const id = revokeAssignmentId.trim();
+                  if (!id) return;
+                  try {
+                    await adminApi.revokeUserRole(id);
+                    setRecentAssignments((prev) => prev.filter((a) => a.id !== id));
+                    setRevokeAssignmentId('');
+                    setToastMessage('Role assignment revoked.');
+                    setTimeout(() => setToastMessage(null), 3500);
+                  } catch (err: any) {
+                    await alertDialog({
+                      title: 'Revoke Failed',
+                      message: err?.message || 'Unable to revoke role assignment.',
+                      variant: 'danger',
+                    });
+                  }
+                }}
+              >
+                Revoke
+              </Button>
+            </div>
+
+            {recentAssignments.filter((a) => !scopeUser || a.userId === scopeUser.id).length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', width: '100%', minWidth: 0 }}>
+                {recentAssignments
+                  .filter((a) => !scopeUser || a.userId === scopeUser.id)
+                  .map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                        padding: '8px 12px',
+                        minWidth: 0,
+                        boxSizing: 'border-box',
+                      }}
+                    >
+                      <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300 truncate">{a.id}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await adminApi.revokeUserRole(a.id);
+                            setRecentAssignments((prev) => prev.filter((item) => item.id !== a.id));
+                          } catch (err: any) {
+                            await alertDialog({
+                              title: 'Revoke Failed',
+                              message: err?.message || 'Unable to revoke role assignment.',
+                              variant: 'danger',
+                            });
+                          }
+                        }}
+                      >
+                        Revoke
+                      </Button>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </div>
+        </div>
+          );
+        })()}
       </Modal>
     </>
   );

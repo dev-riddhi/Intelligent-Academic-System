@@ -16,8 +16,8 @@ teacherRoutes.get("/sections", TeacherController.getSections);
 
 // GET /employee/teacher/attendance
 const queryTeacherAttendanceSchema = z.object({
-  classId: z.string().optional(),
-  subjectId: z.string().optional(),
+  courseId: z.string().optional(),
+  studentId: z.string().optional(),
   date: z.string().optional(),
 });
 
@@ -51,4 +51,34 @@ teacherRoutes.post(
   "/gradebook",
   zValidator("json", gradeSubmissionSchema),
   TeacherController.submitGrade
+);
+
+// Question Paper Authoring (Course Teachers only; blocked for TAs/Lab Instructors)
+const createQuestionPaperSchema = z.object({
+  examId: z.string().uuid(),
+  subjectId: z.string().uuid(),
+  filePath: z.string().min(1).max(512),
+  contentHash: z.string().max(128).optional(),
+  version: z.number().int().positive().optional(),
+});
+
+const updateQuestionPaperSchema = z.object({
+  filePath: z.string().min(1).max(512).optional(),
+  contentHash: z.string().max(128).optional(),
+});
+
+teacherRoutes.get("/question-papers", TeacherController.getQuestionPapers);
+teacherRoutes.post(
+  "/question-papers",
+  zValidator("json", createQuestionPaperSchema),
+  TeacherController.createQuestionPaper
+);
+teacherRoutes.patch(
+  "/question-papers/:id",
+  zValidator("json", updateQuestionPaperSchema),
+  TeacherController.updateQuestionPaper
+);
+teacherRoutes.post(
+  "/question-papers/:id/submit",
+  TeacherController.submitQuestionPaper
 );

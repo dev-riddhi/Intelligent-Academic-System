@@ -1,10 +1,79 @@
 import { Context, Next } from "hono";
 import jwt from "jsonwebtoken";
 import { env } from "../config/env";
-import { UserRefreshTokenModel } from "../features/auth/user-refresh-token.model";
+import {
+  UserRefreshTokenModel,
+  hashSessionToken,
+} from "../features/auth/user-refresh-token.model";
 
 export type UserRole = "admin" | "employee" | "student";
-export type EmployeeType = "teacher" | "it" | "accounts" | "staff";
+export type EmployeeType =
+  | "teacher"
+  | "it"
+  | "accounts"
+  | "staff"
+  | "vc"
+  | "pro_vc"
+  | "registrar"
+  | "coe"
+  | "dean"
+  | "hod"
+  | "program_coordinator"
+  | "librarian"
+  | "ta_lab_instructor"
+  | "external_examiner";
+
+export const EMPLOYEE_TYPES: readonly EmployeeType[] = [
+  "teacher",
+  "it",
+  "accounts",
+  "staff",
+  "vc",
+  "pro_vc",
+  "registrar",
+  "coe",
+  "dean",
+  "hod",
+  "program_coordinator",
+  "librarian",
+  "ta_lab_instructor",
+  "external_examiner",
+] as const;
+
+export type RbacRole =
+  | "SUPER_ADMIN"
+  | "REGISTRAR"
+  | "EXAM_CONTROLLER"
+  | "ACCOUNTS"
+  | "DEAN"
+  | "HOD"
+  | "COORDINATOR"
+  | "FACULTY"
+  | "STUDENT";
+
+export const GLOBAL_RBAC_ROLES: readonly RbacRole[] = [
+  "SUPER_ADMIN",
+  "REGISTRAR",
+  "EXAM_CONTROLLER",
+  "ACCOUNTS",
+] as const;
+
+export interface RoleAssignmentEntry {
+  id?: string;
+  role: RbacRole;
+  facultyId: string | null;
+  departmentId: string | null;
+  programId: string | null;
+}
+
+export interface RoleScopeAssignment {
+  roleName: string;
+  schoolId?: string | null;
+  departmentId?: string | null;
+  programId?: string | null;
+  batchId?: string | null;
+  academicYearId?: string | null;
+}
 
 export interface AuthUserPayload {
   id: string;
@@ -15,6 +84,10 @@ export interface AuthUserPayload {
   isFaculty?: boolean;
   departmentId?: string;
   name?: string;
+  permissions?: string[];
+  scopes?: RoleScopeAssignment[];
+  roles?: RbacRole[];
+  roleAssignments?: RoleAssignmentEntry[];
 }
 
 export interface RefreshTokenPayload {
@@ -144,10 +217,6 @@ export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
   if (new Date() > session.expiresAt) {
     return c.json({ success: false, error: "refresh_token expired" }, 401);
   }
-  const dbRefreshCheck = verifyRefreshJwt(session.refreshToken);
-  if ("error" in dbRefreshCheck) {
-    return c.json({ success: false, error: dbRefreshCheck.error }, 401);
-  }
 
   // 6. If request included refreshToken (header or payload), verify it exists in DB & matches session
   if (requestRefreshToken) {
@@ -174,10 +243,15 @@ export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
     return c.json({ success: false, error: "Account is inactive" }, 403);
   }
 
+  const roleMatches =
+    session.subjectType === "student"
+      ? decoded.role === "student"
+      : decoded.role === "admin" || decoded.role === "employee";
+
   if (
     decoded.id !== session.userId ||
     decoded.email.toLowerCase() !== session.user.email.toLowerCase() ||
-    decoded.role !== session.user.role.toLowerCase()
+    !roleMatches
   ) {
     return c.json(
       { success: false, error: "Token payload mismatch with user record" },
@@ -245,7 +319,7 @@ export const requireRefreshAuth = async (c: Context<AppEnv>, next: Next) => {
   // 5. If access token was provided with request, verify it exists in this DB session & payload matches
   if (requestAccessToken) {
     const accessSession = await UserRefreshTokenModel.findByAccessToken(requestAccessToken);
-    if (!accessSession || session.accessToken !== requestAccessToken) {
+    if (!accessSession || session.accessToken !== hashSessionToken(requestAccessToken)) {
       return c.json(
         { success: false, error: "Access token not found in database or does not match session" },
         401
@@ -271,10 +345,12 @@ export const requireRefreshAuth = async (c: Context<AppEnv>, next: Next) => {
     return c.json({ success: false, error: "Account is inactive" }, 403);
   }
 
-  if (
-    refreshDecoded.id !== session.userId ||
-    refreshDecoded.role !== session.user.role.toLowerCase()
-  ) {
+  const refreshRoleMatches =
+    session.subjectType === "student"
+      ? refreshDecoded.role === "student"
+      : refreshDecoded.role === "admin" || refreshDecoded.role === "employee";
+
+  if (refreshDecoded.id !== session.userId || !refreshRoleMatches) {
     return c.json(
       { success: false, error: "Refresh token payload mismatch with user record" },
       401

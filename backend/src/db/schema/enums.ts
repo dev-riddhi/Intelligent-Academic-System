@@ -11,6 +11,16 @@ export const roleTypeEnum = pgEnum("role_type_enum", [
   "IT",
   "ACCOUNTS",
   "STAFF",
+  "VC",
+  "PRO_VC",
+  "REGISTRAR",
+  "COE",
+  "DEAN",
+  "HOD",
+  "PROGRAM_COORDINATOR",
+  "LIBRARIAN",
+  "TA_LAB_INSTRUCTOR",
+  "EXTERNAL_EXAMINER",
 ]);
 
 export const employmentTypeEnum = pgEnum("employment_type_enum", [
@@ -89,3 +99,81 @@ export const attendanceStatusEnum = pgEnum("attendance_status_enum", [
   "LATE",
   "EXCUSED",
 ]);
+
+export const assignmentRoleEnum = pgEnum("assignment_role_enum", [
+  "PRIMARY_FACULTY",
+  "CO_FACULTY",
+  "TA",
+  "LAB_INSTRUCTOR",
+]);
+
+export const routineStatusEnum = pgEnum("routine_status_enum", [
+  "DRAFT",
+  "PENDING_HOD_APPROVAL",
+  "APPROVED",
+  "REJECTED",
+]);
+
+export const questionPaperStatusEnum = pgEnum("question_paper_status_enum", [
+  "DRAFT",
+  "SUBMITTED_FOR_MODERATION",
+  "REVISION_REQUESTED",
+  "MODERATED",
+  "COE_APPROVED",
+  "PUBLISHED",
+]);
+
+export const examStatusEnum = pgEnum("exam_status_enum", [
+  "DRAFT",
+  "SCHEDULED",
+  "MARKS_SUBMITTED",
+  "COE_VERIFIED",
+  "PUBLISHED",
+]);
+
+export const examScheduleStatusEnum = pgEnum("exam_schedule_status_enum", [
+  "DRAFT",
+  "PUBLISHED",
+  "CANCELLED",
+]);
+
+export const roomTypeEnum = pgEnum("room_type_enum", [
+  "CLASSROOM",
+  "LAB",
+  "EXAM_HALL",
+  "AUDITORIUM",
+]);
+
+export const courseRegistrationStatusEnum = pgEnum(
+  "course_registration_status_enum",
+  [
+    "ADVISOR_PENDING",
+    "ADVISOR_APPROVED",
+    "REGISTERED",
+    "DROPPED",
+    "CREDIT_TRANSFERRED",
+  ]
+);
+
+export const moderatorRoleEnum = pgEnum("moderator_role_enum", [
+  "INTERNAL_MODERATOR",
+  "EXTERNAL_EXAMINER",
+]);
+
+export const invoiceStatusEnum = pgEnum("invoice_status_enum", [
+  "UNPAID",
+  "PARTIALLY_PAID",
+  "PAID",
+  "WAIVED",
+  "CANCELLED",
+]);
+
+export const employeeAttendanceStatusEnum = pgEnum(
+  "employee_attendance_status_enum",
+  ["PRESENT", "ABSENT", "LEAVE", "LATE"]
+);
+
+export const studentAttendanceStatusEnum = pgEnum(
+  "student_attendance_status_enum",
+  ["PRESENT", "ABSENT", "LATE"]
+);

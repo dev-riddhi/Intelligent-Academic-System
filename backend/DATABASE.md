@@ -1,301 +1,174 @@
 # Database Schema Documentation
 
-This document describes the database tables, fields, and relationships for the **Intelligent Academic System** backend. The system uses a PostgreSQL database with time-ordered **UUIDv7** (generated via `uuid-extension`) as primary keys for all entities to optimize indexing and database clustering.
+This document describes the PostgreSQL database schema for the **Intelligent Academic System** backend (`backend/src/db/schema/`), managed with **Drizzle ORM**. All primary keys use time-ordered **UUIDv7** (`primaryUuid()`) for B-tree index locality, and all timestamps are stored with time zones (`TIMESTAMPTZ`).
 
 ---
 
-## 1. User & Authentication Module
+## 1. Separated Employee/Student Auth & Dynamic RBAC Module
 
-This module handles identity, role-based access control (RBAC), and session security.
+`users`, `faculties`, and `users_refresh_tokens` have been removed. Authentication and profile data live directly on `employees` and `students`, with separate session token tables and dynamic RBAC for internal staff.
 
 ```mermaid
 erDiagram
-    users ||--o{ user_roles : has
-    roles ||--o{ user_roles : assigned
+    employees ||--o{ employee_refresh_tokens : owns
+    employees ||--o{ employee_roles : assigned
+    roles ||--o{ employee_roles : granted
     roles ||--o{ role_permissions : has
-    permissions ||--o{ role_permissions : assigned
-    users ||--o{ refresh_tokens : owns
-    users ||--o{ login_histories : has
+    permissions ||--o{ role_permissions : mapped
+    departments ||--o{ employee_roles : scopes
+    students ||--o{ student_refresh_tokens : owns
 ```
 
-### `users`
-Stores user profile information and credentials.
-* **Fields**:
-  * `id` (UUID, Primary Key): Unique identifier.
-  * `user_name` (VARCHAR, Unique, Index): Unique user login handle.
-  * `name` (VARCHAR): Full name.
-  * `email` (VARCHAR, Unique, Index): Email address.
-  * `password_hash` (VARCHAR): Secure password representation.
-  * `age` (INTEGER, Nullable): Optional age.
-  * `phone` (VARCHAR, Nullable): Optional phone number.
-  * `is_active` (BOOLEAN): Status toggle.
-  * `created_at` / `updated_at` (TIMESTAMP): Audit timestamps.
+### `employees`
+Internal staff, faculty, and administrators (`src/db/schema/table/employee.ts`).
+* **Key Columns**: `id` (UUIDv7 PK), `email` (VARCHAR 255, Unique + `lower(email)`), `password_hash`, `name`, `phone`, `employee_code` (Unique), `department_id` (`-> departments.id`, nullable), `designation`, `joining_date`, `employment_type`, `is_faculty`, `is_active`, `created_at`, `updated_at`, `deleted_at`.
 
-### `roles`
-Defines authorization groups (e.g. Admin, Teacher, Student).
-* **Fields**:
-  * `id` (UUID, Primary Key): Unique identifier.
-  * `name` (VARCHAR, Unique, Index): Role code/name.
-  * `description` (VARCHAR, Nullable): Role details.
+### `students`
+Student-only accounts (`src/db/schema/table/student.ts`).
+* **Key Columns**: `id` (UUIDv7 PK), `email` (VARCHAR 255, Unique + `lower(email)`), `password_hash`, `name`, `phone`, `student_code` (Unique), `roll_number` (Unique), `program_id` (`-> programs.id`, `ON DELETE RESTRICT`), `batch`, `date_of_birth`, `gender`, `address`, `is_active`, `created_at`, `updated_at`, `deleted_at`.
 
-### `permissions`
-Granular actions (e.g. `read:grades`, `create:user`).
-* **Fields**:
-  * `id` (UUID, Primary Key): Unique identifier.
-  * `name` (VARCHAR, Unique, Index): Permission code/name.
-  * `description` (VARCHAR, Nullable): Permission details.
+### `employee_refresh_tokens` & `student_refresh_tokens`
+Separate hashed JWT session tables (`src/db/schema/table/employee-refresh-token.ts`, `student-refresh-token.ts`).
+* **Key Columns**: `id` (UUIDv7 PK), `employee_id` (`-> employees.id`, `ON DELETE CASCADE`) or `student_id` (`-> students.id`, `ON DELETE CASCADE`), `refresh_token` (Unique), `access_token` (Unique, nullable), `ip_address`, `user_agent`, `expires_at`, `access_expires_at`, `revoked_at`, `created_at`, `updated_at`.
 
-### `user_roles` (Association Table)
-Many-to-Many link between Users and Roles.
-* **Foreign Key Relations**:
-  * `user_id` ➔ `users.id` (ON DELETE CASCADE)
-  * `role_id` ➔ `roles.id` (ON DELETE CASCADE)
+### Dynamic RBAC (`permissions`, `roles`, `role_permissions`, `employee_roles`)
+* **`permissions`**: `id`, `key` (Unique, e.g. `routine:create`, `routine:approve`), `description`, `module`, timestamps.
+* **`roles`**: `id`, `name` (Unique, dynamic names like `"CSE Head"`), `description`, `is_system`, timestamps.
+* **`role_permissions`**: Composite PK `(role_id, permission_id)`.
+* **`employee_roles`**: `id`, `employee_id` (`-> employees.id`), `role_id` (`-> roles.id`), `department_id` (`-> departments.id`, nullable; `NULL` = global, non-null = department-scoped), unique on `(employee_id, role_id, COALESCE(department_id, zero_uuid))`.
 
-### `role_permissions` (Association Table)
-Many-to-Many link between Roles and Permissions.
-* **Foreign Key Relations**:
-  * `role_id` ➔ `roles.id` (ON DELETE CASCADE)
-  * `permission_id` ➔ `permissions.id` (ON DELETE CASCADE)
-
-### `refresh_tokens`
-Validates active JWT login sessions.
-* **Fields**:
-  * `id` (UUID, Primary Key): Unique identifier.
-  * `token` (VARCHAR, Unique, Index): Raw refresh token.
-  * `expires_at` (TIMESTAMP): Token validity limits.
-  * `created_at` (TIMESTAMP): Generated time.
-  * `revoked_at` (TIMESTAMP, Nullable): Token revocation record.
-* **Foreign Key Relations**:
-  * `user_id` ➔ `users.id` (ON DELETE CASCADE)
-
-### `login_histories`
-Tracks IP and client information for login audits.
-* **Fields**:
-  * `id` (UUID, Primary Key): Unique identifier.
-  * `login_ip` (VARCHAR, Nullable): Client IP address.
-  * `user_agent` (VARCHAR, Nullable): Browser/system string.
-  * `login_at` (TIMESTAMP): Time of login.
-* **Foreign Key Relations**:
-  * `user_id` ➔ `users.id` (ON DELETE CASCADE)
+### Separated Attendance (`employee_attendance`, `student_attendance`)
+* **`employee_attendance`**: `id`, `employee_id`, `date`, `check_in`, `check_out`, `status` (`PRESENT | ABSENT | LEAVE | LATE`), `remarks`, timestamps, `deleted_at`.
+* **`student_attendance`**: `id`, `student_id`, `course_id`, `date`, `status` (`PRESENT | ABSENT | LATE`), `marked_by_employee_id` (`-> employees.id`), `remarks`, timestamps, `deleted_at`.
 
 ---
 
-## 2. Academic Module
+## 2. Academic Structure Module
 
-Manages structures for departments, degrees, courses, and class timetabling.
+Models departments, degree programs, academic years, semesters, batches/sections, classes, courses, subjects, and curriculums.
 
 ```mermaid
 erDiagram
     departments ||--o{ programs : offers
+    departments ||--o{ subjects : owns
     departments ||--o{ courses : contains
-    departments ||--o{ subjects : manages
-    programs ||--o{ courses : belongs_to
-    programs ||--o{ batches : enrolls
-    programs ||--o{ curriculums : defines
+    departments ||--o{ employees : employs
+    programs ||--o{ batches : has
+    programs ||--o{ classes : defines
+    programs ||--o{ curriculums : structures
     academic_years ||--o{ batches : aligns
-    academic_years ||--o{ curriculums : schedules
-    batches ||--o{ sections : contains
+    academic_years ||--o{ classes : schedules
+    academic_years ||--o{ curriculums : versions
+    batches ||--o{ sections : divides
+    sections ||--o{ classes : links
+    semesters ||--o{ classes : links
+    curriculums ||--o{ curriculum_subjects : contains
+    subjects ||--o{ curriculum_subjects : mapped_in
+    semesters ||--o{ curriculum_subjects : placed_in
+    subjects ||--o{ subject_prerequisites : requires
 ```
 
 ### `departments`
-Major organizational units (e.g. CSE, ECE, MBA).
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Unique, Index): E.g. "Computer Science & Engineering"
-  * `code` (VARCHAR, Unique, Index): E.g. "CSE"
-  * `description` (VARCHAR, Nullable)
+* **Columns**: `id` (PK), `school_id` (`-> schools.id`, `SET NULL`, nullable), `name` (Unique), `code` (Unique), `description`, `created_at`, `updated_at`.
+
+### `schools`
+* **Columns**: `id` (PK), `name` (Unique), `code` (Unique), `description`, `created_at`, `updated_at` (groups departments under a Dean).
+
+### `roles`, `permissions`, `role_permissions`, `user_roles`
+* **`roles`**: `id` (PK), `name` (Unique), `description`, `is_system`.
+* **`permissions`**: `id` (PK), `code` (Unique), `description`.
+* **`role_permissions`**: Composite PK `(role_id, permission_id)`.
+* **`user_roles`**: `id` (PK), `user_id`, `role_id`, optional scopes (`school_id`, `department_id`, `program_id`, `batch_id`, `academic_year_id`), `valid_from`, `valid_to`, `is_active`. `CHECK (valid_to IS NULL OR valid_to > valid_from)`.
 
 ### `programs`
-Degrees offered by the university.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Unique, Index): E.g. "Bachelor of Technology"
-  * `code` (VARCHAR, Unique, Index): E.g. "B.Tech"
-  * `description` (VARCHAR, Nullable)
-* **Foreign Key Relations**:
-  * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
-
-### `courses`
-Specific class offerings linked to a department/program.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Index)
-  * `code` (VARCHAR, Unique, Index): Course catalog ID (e.g., CS101)
-  * `credits` (INTEGER)
-* **Foreign Key Relations**:
-  * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
-  * `program_id` ➔ `programs.id` (ON DELETE RESTRICT)
-
-### `subjects`
-Specific learning modules or topics in the syllabus.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Index)
-  * `code` (VARCHAR, Unique, Index): Subject catalog code
-  * `credits` (INTEGER)
-* **Foreign Key Relations**:
-  * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
-
-### `subject_prerequisites` (Association Table)
-Maps prerequisite subjects required for another subject.
-* **Foreign Key Relations**:
-  * `subject_id` ➔ `subjects.id` (ON DELETE CASCADE)
-  * `prerequisite_id` ➔ `subjects.id` (ON DELETE CASCADE)
-
-### `semesters`
-Defines academic terms.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Unique, Index): E.g., "Semester 1"
-  * `number` (INTEGER, Unique): Sort index / level
+* **Columns**: `id` (PK), `department_id` (`-> departments.id`, `RESTRICT`), `name` (Unique), `code` (Unique), `duration_years`, `total_fee` (NUMERIC 12,2), `semester_fee` (NUMERIC 10,2), `description`, `created_at`, `updated_at`, `deleted_at`.
+* **Constraints**: `CHECK (duration_years > 0 AND total_fee >= 0 AND semester_fee >= 0)`.
 
 ### `academic_years`
-Timeline configurations.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Unique, Index): E.g., "2024-2025"
-  * `start_date` / `end_date` (DATE)
-  * `is_current` (BOOLEAN): Denotes current term active flag
+* **Columns**: `id` (PK), `name` (Unique), `start_date`, `end_date`, `is_current` (BOOLEAN), `created_at`, `updated_at`.
+* **Constraints**: `CHECK (end_date > start_date)`, partial unique index on `is_current` (`WHERE is_current = true`) ensuring at most one current academic year.
 
-### `batches`
-Year cohorts entering a degree track.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Index): E.g., "B.Tech CSE 2024 Batch"
-* **Foreign Key Relations**:
-  * `program_id` ➔ `programs.id` (ON DELETE RESTRICT)
-  * `academic_year_id` ➔ `academic_years.id` (ON DELETE RESTRICT)
+### `semesters`
+* **Columns**: `id` (PK), `name` (Unique), `number` (INTEGER, Unique), `created_at`, `updated_at`.
 
-### `sections`
-Subdivisions within a batch.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Index): E.g., "Section A"
-* **Foreign Key Relations**:
-  * `batch_id` ➔ `batches.id` (ON DELETE CASCADE)
+### `batches` & `sections`
+* **`batches`**: `id` (PK), `name`, `program_id` (`-> programs.id`, `RESTRICT`), `academic_year_id` (`-> academic_years.id`, `RESTRICT`). Unique on `(program_id, academic_year_id, name)`.
+* **`sections`**: `id` (PK), `name`, `batch_id` (`-> batches.id`, `CASCADE`). Unique on `(batch_id, name)`.
 
-### `curriculums`
-A master program plan containing defined subjects per semester.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR, Index): E.g., "B.Tech CSE Curriculum 2024"
-* **Foreign Key Relations**:
-  * `program_id` ➔ `programs.id` (ON DELETE RESTRICT)
-  * `academic_year_id` ➔ `academic_years.id` (ON DELETE RESTRICT)
+### `classes`
+* **Columns**: `id` (PK), `program_id` (`-> programs.id`, `CASCADE`), `academic_year_id` (`-> academic_years.id`, `RESTRICT`), `semester_id` (`-> semesters.id`, `RESTRICT`, nullable), `section_id` (`-> sections.id`, `SET NULL`, nullable), `name`, `semester` (INTEGER), `section` (VARCHAR 10), `created_at`, `updated_at`.
+* **Constraints**: Unique on `(program_id, academic_year_id, semester, section)`.
 
-### `curriculum_subjects` (Association Table)
-Many-to-Many link matching Curriculums, Subjects, and Semesters.
-* **Foreign Key Relations**:
-  * `curriculum_id` ➔ `curriculums.id` (ON DELETE CASCADE)
-  * `subject_id` ➔ `subjects.id` (ON DELETE CASCADE)
-  * `semester_id` ➔ `semesters.id` (ON DELETE RESTRICT)
+### `courses` & `subjects` & `subject_prerequisites`
+* **`courses`**: `id` (PK), `name`, `code` (Unique), `credits` (`CHECK credits > 0`), `department_id` (`RESTRICT`), `program_id` (`RESTRICT`).
+* **`subjects`**: `id` (PK), `department_id` (`RESTRICT`), `name`, `code` (Unique), `credits` (`CHECK credits > 0`), `subject_type` (`subject_type_enum`: `THEORY | PRACTICAL | LAB | PROJECT`), `deleted_at`.
+* **`subject_prerequisites`**: Composite PK `(subject_id, prerequisite_id)` (`-> subjects.id`, `CASCADE`), `CHECK (subject_id <> prerequisite_id)`.
+
+### `curriculums` & `curriculum_subjects`
+* **`curriculums`**: `id` (PK), `name`, `program_id` (`RESTRICT`), `academic_year_id` (`RESTRICT`). Unique on `(program_id, academic_year_id, name)`.
+* **`curriculum_subjects`**: Composite PK `(curriculum_id, subject_id, semester_id)`.
 
 ---
 
-## 3. Student Module
+## 3. Faculty & Timetabling Module
 
-Maintains information about student registration, personal info, guardians, and academic files.
+### `employees`
+* **Columns**: `id` (PK), `user_id` (`-> users.id`, `CASCADE`, Unique), `employee_code` (Unique), `department_id` (`-> departments.id`, `RESTRICT`), `designation`, `joining_date`, `employment_type` (`employment_type_enum`), `is_faculty` (BOOLEAN), `created_at`, `updated_at`, `deleted_at`.
+
+### `faculty_assignments`
+* **Columns**: `id` (PK), `employee_id`, `subject_id`, `class_id`, `academic_year_id`, `assignment_role` (`assignment_role_enum`: `PRIMARY_FACULTY | CO_FACULTY | TA | LAB_INSTRUCTOR`), `is_primary`.
+* **Constraints**: Unique on `(employee_id, subject_id, class_id, academic_year_id)`.
+
+### `rooms` & `timetables` (Class Routine)
+* **`rooms`**: `id` (PK), `building`, `room_number`, `capacity` (`CHECK capacity > 0`), `room_type` (`room_type_enum`: `CLASSROOM | LAB | EXAM_HALL | AUDITORIUM`), `is_available`. Unique on `(building, room_number)`.
+* **`timetables`**: `id` (PK), `class_id`, `subject_id`, `faculty_id`, `academic_year_id`, `room_id` (`-> rooms.id`, `SET NULL`, nullable), `day_of_week` (`day_of_week_enum`), `start_time`, `end_time`, `room_number`, `status` (`routine_status_enum`: `DRAFT | PENDING_HOD_APPROVAL | APPROVED | REJECTED`), `created_by`, `approved_by` (`HoD`), `approved_at`.
+* **Constraints & Indexes**: `CHECK (end_time > start_time)`. Indexes on `(class_id, day_of_week)`, `(faculty_id)`, `(subject_id)`, `(room_id)`, `(status)`, and `(academic_year_id, faculty_id, day_of_week)`.
+
+---
+
+## 4. Student, Attendance, Examination & Fee Modules
 
 ```mermaid
 erDiagram
-    users ||--|| students : profiles
-    batches ||--o{ students : groups
-    sections ||--o{ students : assigns
-    students ||--o{ student_guardians : listed_under
-    students ||--o{ student_enrollments : tracks
+    students ||--o{ student_enrollments : enrolls
+    students ||--o{ student_guardians : has
     students ||--o{ student_documents : uploads
+    students ||--o{ attendance : records
+    students ||--o{ exam_results : earns
+    students ||--o{ fee_payments : pays
+    exams ||--o{ exam_results : produces
 ```
 
-### `students`
-Stores primary profile details for students.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `roll_number` (VARCHAR, Unique, Index): School roll ID
-  * `enrollment_number` (VARCHAR, Unique, Index): Institutional enrollment registration
-  * `date_of_birth` (DATE)
-  * `gender` (VARCHAR)
-* **Foreign Key Relations**:
-  * `user_id` ➔ `users.id` (ON DELETE CASCADE)
-  * `batch_id` ➔ `batches.id` (ON DELETE RESTRICT)
-  * `section_id` ➔ `sections.id` (ON DELETE SET NULL, Nullable)
-
-### `student_guardians`
-Guardians/Parents info for each student.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `name` (VARCHAR): Full name
-  * `relation` (VARCHAR): E.g., Father, Mother, Guardian
-  * `phone` (VARCHAR)
-  * `email` (VARCHAR, Nullable)
-  * `occupation` (VARCHAR, Nullable)
-* **Foreign Key Relations**:
-  * `student_id` ➔ `students.id` (ON DELETE CASCADE)
+### `students`, `student_guardians`, `student_documents`
+* **`students`**: `id` (PK), `user_id` (`-> users.id`, `CASCADE`, Unique), `student_code` (Unique), `roll_number` (Unique), `date_of_birth`, `gender` (`gender_enum`), `blood_group`, `guardian_name`, `guardian_phone`, `address`, `created_at`, `updated_at`, `deleted_at`.
+* **`student_guardians`**: `id` (PK), `student_id` (`-> students.id`, `CASCADE`), normalized fields (`full_name`, `relationship`, `phone`, `email`, `is_primary`), legacy fields (`mother_name`, `father_name`, `mother_phone`, `father_phone`), `occupation`.
+* **`student_documents`**: `id` (PK), `student_id` (`-> students.id`, `CASCADE`), `document_name`, `document_type`, `file_path`, `uploaded_at`.
 
 ### `student_enrollments`
-History/status of student program paths.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `enrollment_date` (DATE)
-  * `status` (VARCHAR): E.g., "active", "completed", "dropped"
-* **Foreign Key Relations**:
-  * `student_id` ➔ `students.id` (ON DELETE CASCADE)
-  * `program_id` ➔ `programs.id` (ON DELETE RESTRICT)
-  * `academic_year_id` ➔ `academic_years.id` (ON DELETE RESTRICT)
+* **Columns**: `id` (PK), `student_id` (`-> students.id`, `RESTRICT`), `program_id` (`RESTRICT`), `academic_year_id` (`RESTRICT`), `semester_id` (`-> semesters.id`, `RESTRICT`, nullable), `class_id` (`-> classes.id`, `SET NULL`, nullable), `enrollment_date`, `status` (`enrollment_status_enum`).
+* **Constraints**: Partial unique indexes on `(student_id, program_id, academic_year_id, semester_id) WHERE semester_id IS NOT NULL` and `(student_id, program_id, academic_year_id) WHERE semester_id IS NULL`.
 
-### `student_documents`
-Scans and uploaded files associated with a student.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `document_name` (VARCHAR): E.g., "High School Certificate"
-  * `document_type` (VARCHAR): E.g., PDF, JPEG
-  * `file_path` (VARCHAR): Server/Cloud URI path
-  * `uploaded_at` (TIMESTAMP)
-* **Foreign Key Relations**:
-  * `student_id` ➔ `students.id` (ON DELETE CASCADE)
+### `attendance`
+* **Columns**: `id` (PK), `student_id` (`-> students.id`, `RESTRICT`), `class_id` (`CASCADE`), `subject_id` (`CASCADE`), `timetable_id` (`-> timetables.id`, `SET NULL`, nullable), `marked_by` (`-> users.id`, `SET NULL`, nullable), `date`, `status` (`attendance_status_enum`), `remarks`, `deleted_at`.
+* **Constraints & Indexes**: Partial unique indexes on `(student_id, subject_id, date, timetable_id) WHERE timetable_id IS NOT NULL` and `(student_id, subject_id, date) WHERE timetable_id IS NULL` (prevents duplicate rows when `timetable_id` is `NULL`). Composite indexes on `(date, status)` and `(subject_id, date)`.
 
----
+### `exams`, `exam_question_papers`, `exam_moderation_committees`, `exam_schedules`, `exam_results`
+* **`exams`**: `id` (PK), `subject_id` (`CASCADE`), `academic_year_id` (`RESTRICT`), `name`, `exam_type` (`exam_type_enum`), `date`, `total_marks`, `passing_marks`, `status` (`exam_status_enum`: `DRAFT | SCHEDULED | MARKS_SUBMITTED | COE_VERIFIED | PUBLISHED`), `published_by` (`CoE`), `published_at`, `deleted_at`. `CHECK (total_marks > 0 AND passing_marks >= 0 AND passing_marks <= total_marks)`.
+* **`exam_question_papers`**: `id` (PK), `exam_id`, `subject_id`, `submitted_by` (`employees.id`), `version` (`CHECK version > 0`), `file_path`, `content_hash`, `status` (`question_paper_status_enum`), `moderated_by`, `moderated_at`, `moderation_remarks`, `coe_approved_by`, `coe_approved_at`. Unique on `(exam_id, version)`.
+* **`exam_moderation_committees`**: `id` (PK), `department_id`, `academic_year_id`, `exam_id` (nullable), `employee_id` (nullable), `external_name`, `external_email`, `external_institution`, `role` (`moderator_role_enum`). `CHECK (employee_id IS NOT NULL OR external_name IS NOT NULL)`.
+* **`exam_schedules`**: `id` (PK), `exam_id`, `class_id`, `room_id`, `invigilator_id`, `created_by` (`CoE`), `exam_date`, `start_time`, `end_time`, `status` (`exam_schedule_status_enum`). `CHECK (end_time > start_time)`.
+* **`exam_results`**: `id` (PK), `exam_id` (`-> exams.id`, `RESTRICT`), `student_id` (`-> students.id`, `RESTRICT`), `graded_by` (`-> users.id`, `SET NULL`, nullable), `marks_obtained` (`CHECK marks_obtained >= 0`), `grade`, `remarks`, `is_absent`, `deleted_at`. Unique on `(exam_id, student_id)`.
 
-## 4. Faculty Module
+### `student_course_registrations`, `fee_invoices`, `fee_payments`, `exam_admit_cards`
+* **`student_course_registrations`**: `id` (PK), `enrollment_id`, `subject_id`, `status` (`course_registration_status_enum`), `approved_by`, `approved_at`, `remarks`. Unique on `(enrollment_id, subject_id)`.
+* **`fee_invoices`**: `id` (PK), `student_id`, `academic_year_id`, `semester_id`, `invoice_number` (Unique), `gross_amount`, `scholarship_waiver`, `net_amount`, `due_date`, `status` (`invoice_status_enum`), `issued_by`, `deleted_at`.
+* **`fee_payments`**: `id` (PK), `student_id` (`-> students.id`, `RESTRICT`), `invoice_id` (`-> fee_invoices.id`, `SET NULL`, nullable), `academic_year_id` (`-> academic_years.id`, `RESTRICT`, nullable), `semester_id` (`-> semesters.id`, `RESTRICT`, nullable), `transaction_id` (Unique), `amount` (`CHECK amount > 0`), `semester`, `due_date`, `payment_date`, `payment_method` (`payment_method_enum`), `status` (`payment_status_enum`), `remarks`, `deleted_at`.
+* **`exam_admit_cards`**: `id` (PK), `student_id`, `academic_year_id`, `semester_id`, `admit_number` (Unique), `finance_cleared`, `library_cleared`, `attendance_cleared`, `is_issued`, `issued_by`, `issued_at`. Unique on `(student_id, academic_year_id, semester_id)`.
 
-Maintains information about faculty members, their courses/subjects assignment, and attendance.
+### `library_books` & `library_borrowings`
+* **`library_books`**: `id` (PK), `isbn` (Unique), `title`, `author`, `category`, `total_copies`, `available_copies`.
+* **`library_borrowings`**: `id` (PK), `book_id`, `borrower_user_id`, `issued_by`, `borrowed_at`, `due_at`, `returned_at`, `fine_amount`.
 
-```mermaid
-erDiagram
-    users ||--|| teachers : profiles
-    departments ||--o{ teachers : staffs
-    teachers ||--o{ teacher_subjects : teaches
-    teachers ||--o{ teacher_attendances : records
-```
-
-### `teachers`
-Profile details for academic staff/faculty.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `employee_id` (VARCHAR, Unique, Index): School staff ID
-  * `designation` (VARCHAR): E.g., "Professor"
-  * `joining_date` (DATE)
-  * `is_active` (BOOLEAN)
-* **Foreign Key Relations**:
-  * `user_id` ➔ `users.id` (ON DELETE CASCADE)
-  * `department_id` ➔ `departments.id` (ON DELETE RESTRICT)
-
-### `teacher_subjects`
-Maps a teacher to the specific subjects they are assigned to teach.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-* **Foreign Key Relations**:
-  * `teacher_id` ➔ `teachers.id` (ON DELETE CASCADE)
-  * `subject_id` ➔ `subjects.id` (ON DELETE CASCADE)
-  * `section_id` ➔ `sections.id` (ON DELETE SET NULL, Nullable)
-  * `semester_id` ➔ `semesters.id` (ON DELETE RESTRICT)
-
-### `teacher_attendances`
-Logs check-in/out metrics for teachers.
-* **Fields**:
-  * `id` (UUID, Primary Key)
-  * `date` (DATE, Index)
-  * `status` (VARCHAR): E.g., "present", "absent", "leave"
-  * `check_in` (TIME, Nullable)
-  * `check_out` (TIME, Nullable)
-* **Foreign Key Relations**:
-  * `teacher_id` ➔ `teachers.id` (ON DELETE CASCADE)
+### `notifications`
+* **Columns**: `id` (PK), `user_id` (`-> users.id`, `CASCADE`, nullable), `student_id` (`-> students.id`, `CASCADE`, nullable), `employee_id` (`-> employees.id`, `CASCADE`, nullable), `title`, `message`, `type` (`notification_type_enum`), `is_read`, `read_at`.
+* **Constraints & Indexes**: `CHECK (user_id IS NOT NULL OR student_id IS NOT NULL OR employee_id IS NOT NULL)`, `CHECK (is_read = false OR read_at IS NOT NULL)`. Composite indexes `(user_id, is_read, created_at)`, `(student_id, is_read, created_at)`, `(employee_id, is_read, created_at)`.
