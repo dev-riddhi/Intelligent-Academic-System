@@ -7,7 +7,6 @@ import { env } from "../../config/env";
 import {
   AuthUserPayload,
   UserRole,
-  EmployeeType,
 } from "../../middleware/auth.middleware";
 import { AppError } from "../../middleware/error.middleware";
 import { UserRefreshTokenModel } from "./user-refresh-token.model";
@@ -69,6 +68,19 @@ export class AuthService {
         employee: {
           with: {
             department: true,
+            employeeRoles: {
+              with: {
+                role: {
+                  with: {
+                    rolePermissions: {
+                      with: {
+                        permission: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
         },
         student: true,
@@ -88,10 +100,18 @@ export class AuthService {
       throw new AppError(401, "Invalid email or password");
     }
 
-    const role: UserRole = (user.role.toLowerCase() as UserRole) || "employee";
-    const employeeType: EmployeeType | undefined = user.roleType
-      ? (user.roleType.toLowerCase() as EmployeeType)
-      : undefined;
+    const role: UserRole = ((user.userType || (user as any).role || "employee").toLowerCase() as UserRole);
+    const assignedRoles = user.employee?.employeeRoles || [];
+    const roles = assignedRoles.map((employeeRole) => employeeRole.role.name);
+    const permissions = [
+      ...new Set(
+        assignedRoles.flatMap((employeeRole) =>
+          employeeRole.role.rolePermissions.map(
+            (rolePermission) => rolePermission.permission.name
+          )
+        )
+      ),
+    ];
 
     const payload: AuthUserPayload = {
       id: user.id,
@@ -99,7 +119,8 @@ export class AuthService {
       email: user.email,
       userName: user.userName,
       role,
-      employeeType: role === "employee" ? employeeType : undefined,
+      roles,
+      permissions,
       isFaculty: user.employee?.isFaculty,
       departmentId: user.employee?.departmentId,
     };
@@ -136,7 +157,23 @@ export class AuthService {
     const fullUser = await db.query.users.findFirst({
       where: eq(users.id, storedToken.user.id),
       with: {
-        employee: true,
+        employee: {
+          with: {
+            employeeRoles: {
+              with: {
+                role: {
+                  with: {
+                    rolePermissions: {
+                      with: {
+                        permission: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
         student: true,
       },
     });
@@ -145,10 +182,18 @@ export class AuthService {
       throw new AppError(401, "Invalid or expired refresh token");
     }
 
-    const role: UserRole = (fullUser.role.toLowerCase() as UserRole) || "employee";
-    const employeeType: EmployeeType | undefined = fullUser.roleType
-      ? (fullUser.roleType.toLowerCase() as EmployeeType)
-      : undefined;
+    const role: UserRole = ((fullUser.userType || (fullUser as any).role || "employee").toLowerCase() as UserRole);
+    const assignedRoles = fullUser.employee?.employeeRoles || [];
+    const roles = assignedRoles.map((employeeRole) => employeeRole.role.name);
+    const permissions = [
+      ...new Set(
+        assignedRoles.flatMap((employeeRole) =>
+          employeeRole.role.rolePermissions.map(
+            (rolePermission) => rolePermission.permission.name
+          )
+        )
+      ),
+    ];
 
     const payload: AuthUserPayload = {
       id: fullUser.id,
@@ -156,7 +201,8 @@ export class AuthService {
       email: fullUser.email,
       userName: fullUser.userName,
       role,
-      employeeType: role === "employee" ? employeeType : undefined,
+      roles,
+      permissions,
       isFaculty: fullUser.employee?.isFaculty,
       departmentId: fullUser.employee?.departmentId,
     };

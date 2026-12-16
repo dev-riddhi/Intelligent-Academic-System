@@ -24,15 +24,28 @@ export function TableContainer({ children, className = '', style, ...props }: Ta
 
 export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> {
   minWidth?: string;
+  /**
+   * `fixed` keeps declared column widths and lets `truncate` cells actually clip,
+   * so long text can never push the last column out of the table container.
+   */
+  layout?: 'auto' | 'fixed';
   children: React.ReactNode;
 }
 
-export function Table({ minWidth = '700px', children, className = '', style, ...props }: TableProps) {
+export function Table({
+  minWidth = '700px',
+  layout = 'fixed',
+  children,
+  className = '',
+  style,
+  ...props
+}: TableProps) {
   return (
     <table
       style={{
         width: '100%',
         minWidth,
+        tableLayout: layout,
         borderCollapse: 'collapse',
         textAlign: 'left',
         boxSizing: 'border-box',

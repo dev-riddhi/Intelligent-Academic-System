@@ -28,8 +28,11 @@ import {
   permissions,
   rolePermissions,
   userRoles,
+  employeeRoles,
   buildings,
   rooms,
+  classes,
+  employeeAttendance,
 } from "./table/index";
 
 export const usersRelations = relations(users, ({ one, many }) => ({
@@ -183,6 +186,7 @@ export const employeesRelations = relations(employees, ({ one, many }) => ({
   facultyAssignments: many(facultyAssignments),
   timetables: many(timetables),
   notifications: many(notifications),
+  employeeRoles: many(employeeRoles),
 }));
 
 export const facultyAssignmentsRelations = relations(
@@ -353,6 +357,7 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
 export const rolesRelations = relations(roles, ({ many }) => ({
   rolePermissions: many(rolePermissions),
   userRoles: many(userRoles),
+  employeeRoles: many(employeeRoles),
 }));
 
 export const permissionsRelations = relations(permissions, ({ many }) => ({
@@ -384,6 +389,17 @@ export const userRolesRelations = relations(userRoles, ({ one }) => ({
   }),
 }));
 
+export const employeeRolesRelations = relations(employeeRoles, ({ one }) => ({
+  employee: one(employees, {
+    fields: [employeeRoles.employeeId],
+    references: [employees.id],
+  }),
+  role: one(roles, {
+    fields: [employeeRoles.roleId],
+    references: [roles.id],
+  }),
+}));
+
 export const buildingsRelations = relations(buildings, ({ many }) => ({
   rooms: many(rooms),
 }));
@@ -394,3 +410,28 @@ export const roomsRelations = relations(rooms, ({ one }) => ({
     references: [buildings.id],
   }),
 }));
+
+export const classesRelations = relations(classes, ({ one }) => ({
+  batch: one(batches, {
+    fields: [classes.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [classes.semesterId],
+    references: [semesters.id],
+  }),
+  room: one(rooms, {
+    fields: [classes.roomId],
+    references: [rooms.id],
+  }),
+}));
+
+export const employeeAttendanceRelations = relations(
+  employeeAttendance,
+  ({ one }) => ({
+    employee: one(employees, {
+      fields: [employeeAttendance.employeeId],
+      references: [employees.id],
+    }),
+  })
+);

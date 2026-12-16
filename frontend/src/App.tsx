@@ -5,7 +5,7 @@ import {
   HomeRedirect,
   ProtectedRoute,
   PublicAuthRoute,
-} from '@/features/auth';
+} from '@/pages/auth';
 
 import {
   StudentLayout,
@@ -14,7 +14,7 @@ import {
   StudentAttendance,
   StudentDocuments,
   StudentTuition,
-} from '@/features/student';
+} from '@/pages/student';
 
 import {
   EmployeeLayout,
@@ -29,7 +29,7 @@ import {
   AccountsFees,
   AccountsPayroll,
   AccountsLedgers,
-} from '@/features/employee';
+} from '@/pages/employee';
 
 import {
   AdminLayout,
@@ -38,15 +38,17 @@ import {
   AdminDepartments,
   AdminPrograms,
   AdminBatches,
-  AdminSemesters,
   AdminRooms,
   AdminCourses,
   AdminTimetable,
+  AdminClasses,
+  AdminAttendance,
   AdminYears,
   AdminAccreditation,
   AdminSettings,
   AdminBackups,
-} from '@/features/admin';
+  AdminRoles,
+} from '@/pages/admin';
 
 export default function App() {
   return (
@@ -112,13 +114,15 @@ export default function App() {
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="users" element={<AdminUsers />} />
+        <Route path="roles" element={<AdminRoles />} />
         <Route path="departments" element={<AdminDepartments />} />
         <Route path="programs" element={<AdminPrograms />} />
         <Route path="batches" element={<AdminBatches />} />
-        <Route path="semesters" element={<AdminSemesters />} />
         <Route path="rooms" element={<AdminRooms />} />
         <Route path="courses" element={<AdminCourses />} />
         <Route path="timetable" element={<AdminTimetable />} />
+        <Route path="classes" element={<AdminClasses />} />
+        <Route path="attendance" element={<AdminAttendance />} />
         <Route path="years" element={<AdminYears />} />
         <Route path="accreditation" element={<AdminAccreditation />} />
         <Route path="settings" element={<AdminSettings />} />

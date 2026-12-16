@@ -48,8 +48,7 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
         userName: testUserName,
         email: testEmail,
         passwordHash,
-        role: "EMPLOYEE",
-        roleType: "TEACHER",
+        userType: "EMPLOYEE",
         firstName: "Vitest",
         lastName: "Tester",
         phoneNumber: "+1-555-010-9999",
@@ -119,7 +118,8 @@ describe("Auth Feature Endpoints (/api/v1/auth)", () => {
     expect(res.body.success).toBe(true);
     expect(res.body.data.user.email).toBe(testEmail);
     expect(res.body.data.user.role).toBe("employee");
-    expect(res.body.data.user.employeeType).toBe("teacher");
+    expect(res.body.data.user.roles).toEqual([]);
+    expect(res.body.data.user.permissions).toEqual([]);
     expect(res.body.data.tokens.accessToken).toBeTruthy();
     expect(res.body.data.tokens.refreshToken).toBeTruthy();
 

@@ -2,15 +2,15 @@
 export * from './client';
 
 // Feature APIs re-exported
-export * from '@/features/auth/api';
-export * from '@/features/admin/api';
-export * from '@/features/employee/api';
-export * from '@/features/student/api';
+export * from '@/pages/auth/api';
+export * from '@/pages/admin/api';
+export * from '@/pages/employee/api';
+export * from '@/pages/student/api';
 
-import { authApi } from '@/features/auth/api';
-import { adminApi } from '@/features/admin/api';
-import { employeeApi } from '@/features/employee/api';
-import { studentApi } from '@/features/student/api';
+import { authApi } from '@/pages/auth/api';
+import { adminApi } from '@/pages/admin/api';
+import { employeeApi } from '@/pages/employee/api';
+import { studentApi } from '@/pages/student/api';
 
 export const api = {
   auth: authApi,

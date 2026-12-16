@@ -1,6 +1,6 @@
-import { eq, desc, count, and, inArray } from "drizzle-orm";
+import { eq, desc, count, and } from "drizzle-orm";
 import { db } from "../../../../db/index";
-import { users, roles, userRoles } from "../../../../db/schema/index";
+import { users } from "../../../../db/schema/index";
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
@@ -60,15 +60,13 @@ export class UserModel {
   }
 
   static async findMany(options?: {
-    role?: "ADMIN" | "EMPLOYEE" | "STUDENT";
-    roleType?: "TEACHER" | "IT" | "ACCOUNTS" | "STAFF";
+    userType?: "ADMIN" | "EMPLOYEE" | "STUDENT";
     isActive?: boolean;
     limit?: number;
     offset?: number;
   }) {
     const conditions = [];
-    if (options?.role) conditions.push(eq(users.role, options.role));
-    if (options?.roleType) conditions.push(eq(users.roleType, options.roleType));
+    if (options?.userType) conditions.push(eq(users.userType, options.userType));
     if (options?.isActive !== undefined) conditions.push(eq(users.isActive, options.isActive));
 
     return db.query.users.findMany({
@@ -85,6 +83,11 @@ export class UserModel {
         employee: {
           with: {
             department: true,
+            employeeRoles: {
+              with: {
+                role: true,
+              },
+            },
           },
         },
         student: true,
@@ -115,11 +118,11 @@ export class UserModel {
   }
 
   static async countAll(filter?: {
-    role?: "ADMIN" | "EMPLOYEE" | "STUDENT";
+    userType?: "ADMIN" | "EMPLOYEE" | "STUDENT";
     isActive?: boolean;
   }) {
     const conditions = [];
-    if (filter?.role) conditions.push(eq(users.role, filter.role));
+    if (filter?.userType) conditions.push(eq(users.userType, filter.userType));
     if (filter?.isActive !== undefined) conditions.push(eq(users.isActive, filter.isActive));
 
     const [result] = await db
@@ -127,30 +130,6 @@ export class UserModel {
       .from(users)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
     return result.total;
-  }
-
-  static async assignRolesToUser(userId: string, roleIds: string[]) {
-    await db.delete(userRoles).where(eq(userRoles.userId, userId));
-    if (roleIds.length === 0) return [];
-
-    const validRoles = await db
-      .select({ id: roles.id })
-      .from(roles)
-      .where(inArray(roles.id, roleIds));
-
-    if (validRoles.length > 0) {
-      await db.insert(userRoles).values(
-        validRoles.map((r) => ({
-          userId,
-          roleId: r.id,
-        }))
-      );
-    }
-
-    return await db.query.userRoles.findMany({
-      where: eq(userRoles.userId, userId),
-      with: { role: true },
-    });
   }
 }
 

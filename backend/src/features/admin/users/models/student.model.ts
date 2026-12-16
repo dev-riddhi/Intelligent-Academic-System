@@ -128,7 +128,7 @@ export class StudentModel {
           userName: input.userName.trim(),
           email: input.email.toLowerCase().trim(),
           passwordHash,
-          role: "STUDENT",
+          userType: "STUDENT",
           firstName: input.firstName.trim(),
           lastName: input.lastName.trim(),
           phoneNumber: input.phoneNumber,

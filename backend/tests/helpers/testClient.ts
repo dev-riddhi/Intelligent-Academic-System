@@ -12,13 +12,11 @@ export const api = () => supertest(testServer);
 
 export async function loginAs(
   email: string,
-  password: string,
-  role?: "admin" | "employee" | "student",
-  employeeType?: "teacher" | "it" | "accounts" | "staff"
+  password: string
 ) {
   const res = await api()
     .post("/api/v1/auth/login")
-    .send({ email, password, role, employeeType });
+    .send({ email, password });
 
   if (res.status !== 200 || !res.body?.data?.tokens?.accessToken) {
     throw new Error(
@@ -34,5 +32,5 @@ export async function loginAs(
 }
 
 export async function loginAdmin() {
-  return loginAs(env.ADMIN_EMAIL, env.ADMIN_PASSWORD, "admin");
+  return loginAs(env.ADMIN_EMAIL, env.ADMIN_PASSWORD);
 }

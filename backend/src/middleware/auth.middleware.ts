@@ -4,14 +4,14 @@ import { env } from "../config/env";
 import { UserRefreshTokenModel } from "../features/auth/user-refresh-token.model";
 
 export type UserRole = "admin" | "employee" | "student";
-export type EmployeeType = "teacher" | "it" | "accounts" | "staff";
 
 export interface AuthUserPayload {
   id: string;
   email: string;
   userName: string;
   role: UserRole;
-  employeeType?: EmployeeType;
+  roles?: string[];
+  permissions?: string[];
   isFaculty?: boolean;
   departmentId?: string;
   name?: string;
@@ -177,7 +177,7 @@ export const requireAuth = async (c: Context<AppEnv>, next: Next) => {
   if (
     decoded.id !== session.userId ||
     decoded.email.toLowerCase() !== session.user.email.toLowerCase() ||
-    decoded.role !== session.user.role.toLowerCase()
+    decoded.role !== session.user.userType.toLowerCase()
   ) {
     return c.json(
       { success: false, error: "Token payload mismatch with user record" },
@@ -273,7 +273,7 @@ export const requireRefreshAuth = async (c: Context<AppEnv>, next: Next) => {
 
   if (
     refreshDecoded.id !== session.userId ||
-    refreshDecoded.role !== session.user.role.toLowerCase()
+    refreshDecoded.role !== session.user.userType.toLowerCase()
   ) {
     return c.json(
       { success: false, error: "Refresh token payload mismatch with user record" },

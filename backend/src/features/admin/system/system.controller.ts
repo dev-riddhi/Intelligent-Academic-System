@@ -20,46 +20,7 @@ let systemSettings: {
   allowSelfRegistration: false,
 };
 
-interface BackupRecord {
-  id: string;
-  timestamp: string;
-  type: "MANUAL_ON_DEMAND";
-  sizeMb: number;
-  status: "VERIFIED";
-  location: string;
-}
-
-const backupHistory: BackupRecord[] = [];
-
 export class AdminSystemController {
-  static getBackups(c: Context<AppEnv>) {
-    return c.json({
-      success: true,
-      data: backupHistory,
-    });
-  }
-
-  static async createBackup(c: Context<AppEnv>) {
-    let sizeMb = 0;
-    try {
-      sizeMb = await AdminSystemModel.getBackupSizeMb();
-    } catch {
-      sizeMb = 0;
-    }
-
-    const now = new Date();
-    const newBackup: BackupRecord = {
-      id: `bk-${now.toISOString().slice(0, 10)}-manual-${Date.now().toString().slice(-4)}`,
-      timestamp: now.toISOString(),
-      type: "MANUAL_ON_DEMAND",
-      sizeMb,
-      status: "VERIFIED",
-      location: `local://snapshots/snap-${now.getTime()}.sql`,
-    };
-    backupHistory.unshift(newBackup);
-    return c.json({ success: true, data: newBackup }, 201);
-  }
-
   static async getAccreditation(c: Context<AppEnv>) {
     const { totalFaculty, totalCourses, totalStudents, totalUsers, verifiedUsers, attendanceCount } = await AdminSystemModel.getAccreditationCounts();
 

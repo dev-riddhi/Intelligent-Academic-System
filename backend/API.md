@@ -8,14 +8,13 @@ The **Intelligent Academic System Backend** is built with **Node.js**, **Hono**,
 
 ### 1. Unified User Identity Architecture
 The system decouples core identity and authentication from role-specific institutional records:
-- **`users` (`users`)**: Single source of truth for authentication credentials and profile identity (`id`, `user_name`, `email`, `password_hash`, `role`, `role_type`, `first_name`, `last_name`, `phone_number`, `is_active`, `is_verified`).
+- **`users` (`users`)**: Single source of truth for authentication credentials and profile identity (`id`, `user_name`, `email`, `password_hash`, `user_type`, `first_name`, `last_name`, `phone_number`, `is_active`, `is_verified`). `user_type` is the account category (`ADMIN`, `EMPLOYEE`, or `STUDENT`), while the JWT continues to expose it as `role`.
 - **`users_refresh_tokens` (`users_refresh_tokens`)**: Unified JWT session vault mapped to `users.id` storing both `refresh_token` (`expires_at`) and `access_token` (`access_expires_at`) with expiration tracking and instant cryptographic revocation.
-- **`employees` (`employees`)**: Extension profile containing employment-specific data (`employee_code`, `department_id`, `designation`, `joining_date`, `employment_type`, `is_faculty`) linked 1-to-1 to `users.id` via `user_id` with `ON DELETE CASCADE`.
+- **`employees` (`employees`)**: Extension profile containing employment-specific data (`employee_code`, `department_id`, `designation`, `joining_date`, `employment_type`, `is_faculty`) linked 1-to-1 to `users.id` via `user_id` with `ON DELETE CASCADE`. Employee roles are dynamically assigned through `employee_roles`; each role receives its permissions through `role_permissions`.
 - **`students` (`students`)**: Extension profile containing student-specific academic data (`student_code`, `roll_number`, `date_of_birth`, `gender`, `blood_group`, `guardian_name`, `guardian_phone`, `address`) linked 1-to-1 to `users.id` via `user_id` with `ON DELETE CASCADE`.
 
-### 2. Database Enums for Role Classification
+### 2. Database Enum for Account Type
 - **`role_enum`**: `"ADMIN"`, `"EMPLOYEE"`, `"STUDENT"` (NOT NULL)
-- **`role_type_enum`**: `"TEACHER"`, `"IT"`, `"ACCOUNTS"`, `"STAFF"` (NULLABLE - specified for employees)
 
 ### 3. Modular Feature-Based Organization (`src/features/`)
 Mirroring the frontend feature architecture (`frontend/src/features/`), backend routes, controllers, services, and validators are co-located inside feature domains under `src/features/`:
@@ -32,7 +31,7 @@ src/
 ├── middleware/              # Decoupled authentication, role guards & AppError handler
 │   ├── auth.middleware.ts     # Bearer JWT verification & context user hydration
 │   ├── admin.middleware.ts    # Enforces role === 'admin'
-│   ├── employee.middleware.ts # Enforces role === 'employee' || 'admin' & employeeType checks
+│   ├── employee.middleware.ts # Enforces employee access and assigned permission checks
 │   ├── student.middleware.ts  # Enforces role === 'student' || 'admin'
 │   └── error.middleware.ts    # Standardized ZodError, Postgres constraint & AppError JSON formatting
 └── features/
@@ -41,9 +40,12 @@ src/
     ├── admin/               # Each feature owns its routes, controller, validator, and model
     │   ├── dashboard/       # KPIs & metrics
     │   ├── users/           # User directory, Faculty & Student CRUD
-    │   ├── departments/     # Departments, Programs, Courses, & Academic Years CRUD
+    │   ├── departments/     # Department CRUD
+    │   ├── programs/        # Degree program CRUD
+    │   ├── courses/         # Curricular course catalog CRUD
+    │   ├── academic-years/  # Academic year calendar CRUD
     │   ├── rooms/           # Buildings & room management
-    │   ├── timetable.*      # Timetable CRUD
+    │   ├── timetable/       # Timetable CRUD
     │   └── system/          # Backups, Accreditation & System Settings
     ├── employee/            # Staff operational domains, feature-local layers
     │   ├── dashboard/       # Employee dashboard & announcements
@@ -64,7 +66,7 @@ Access control is enforced at the router level through dedicated middleware:
 - **`requireRefreshAuth`** (`src/middleware/auth.middleware.ts`): Applied to `/auth/refresh` and `/auth/logout` to validate refresh token expiration (`"refresh_token expired"`), DB persistence, optional access token match, and payload consistency.
 - **`requireAdmin`** (`src/middleware/admin.middleware.ts`): Dedicated admin guard enforcing administrator privileges (`user.role === 'admin'`).
 - **`requireEmployee`** (`src/middleware/employee.middleware.ts`): Dedicated employee guard enforcing staff access (`user.role === 'employee' || user.role === 'admin'`).
-- **`requireEmployeeType('teacher' | 'it' | 'accounts' | 'staff')`** (`src/middleware/employee.middleware.ts`): Restricts sub-features to specific operational employee specializations.
+- **`requireEmployeePermission(permission)`** (`src/middleware/employee.middleware.ts`): Restricts employee sub-features to permissions provided by their dynamically assigned roles.
 - **`requireStudent`** (`src/middleware/student.middleware.ts`): Dedicated student guard enforcing student privileges (`user.role === 'student' || user.role === 'admin'`).
 
 ---
@@ -199,8 +201,7 @@ Authenticates an institutional member against the unified `users` table (with pr
 ```json
 {
   "email": "admin@academia.edu",
-  "password": "Admin@123456",
-  "role": "admin"
+  "password": "Admin@123456"
 }
 ```
 
@@ -208,9 +209,7 @@ Authenticates an institutional member against the unified `users` table (with pr
 ```json
 {
   "email": "teacher@academia.edu",
-  "password": "SecurePassword123!",
-  "role": "employee",
-  "employeeType": "teacher"
+  "password": "SecurePassword123!"
 }
 ```
 
@@ -218,8 +217,7 @@ Authenticates an institutional member against the unified `users` table (with pr
 ```json
 {
   "email": "student@academia.edu",
-  "password": "SecurePassword123!",
-  "role": "student"
+  "password": "SecurePassword123!"
 }
 ```
 
@@ -234,7 +232,8 @@ Authenticates an institutional member against the unified `users` table (with pr
       "email": "teacher@academia.edu",
       "userName": "sarah_chen",
       "role": "employee",
-      "employeeType": "teacher",
+      "roles": ["Faculty"],
+      "permissions": ["academics:read", "attendance:read"],
       "isFaculty": true,
       "departmentId": "0192e2fb-721a-7db0-880d-13c588e1bb34"
     },
@@ -363,13 +362,40 @@ Institutional academic performance metrics.
 
 ---
 
+### Admin Roles & Permissions
+
+Custom roles are records in `roles` with permission links in `role_permissions`. Assigning roles to an employee stores mappings in `employee_roles`; the same mapping determines employee API access.
+The fixed employee specialization (`roleType`) has been removed. Existing employee assignments in `user_roles` are migrated to `employee_roles`; employees without custom role assignments must be assigned roles to access permission-protected features.
+
+#### `GET /api/v1/admin/roles` and `GET /api/v1/admin/roles/permissions`
+List configured roles (including their permissions) and available permission records.
+
+#### `POST /api/v1/admin/roles`
+Creates a role with the selected permissions.
+
+```json
+{
+  "name": "Faculty",
+  "description": "Teaching and grading access",
+  "permissionIds": ["0192e2fb-834c-70d1-a4b5-65d3ec62491a"]
+}
+```
+
+#### `PATCH /api/v1/admin/roles/:id` and `DELETE /api/v1/admin/roles/:id`
+Update a role or delete a non-system role. Updating `permissionIds` replaces the role's permission set.
+
+#### `PUT /api/v1/admin/roles/users/:userId`
+Replaces role assignments for the specified user. If the user has an employee profile, the assignments are written to `employee_roles`; other users retain generic `user_roles` assignments. Employee create/update endpoints also accept `roleIds`.
+
+---
+
 ### Admin User Directory Administration
 
 #### `GET /api/v1/admin/users`
-Lists institutional members with filtering by role (`admin`, `employee`, `student`) and keyword search.
+Lists institutional members with filtering by account category (`admin`, `employee`, `student`) and keyword search. Employee items include their dynamically assigned roles and `roleIds`.
 
 ##### Query Parameters:
-- `role` (optional): `admin` | `employee` | `student`
+- `userType` (optional): `admin` | `employee` | `student`
 - `q` (optional): Search across names, email, employee code, or roll number
 - `page` (number, default: 1)
 - `limit` (number, default: 20)
@@ -387,9 +413,10 @@ Lists institutional members with filtering by role (`admin`, `employee`, `studen
       "firstName": "Sarah",
       "lastName": "Chen",
       "name": "Sarah Chen",
-      "role": "employee",
-      "roleType": "TEACHER",
-      "subRole": "teacher",
+      "userType": "employee",
+      "subRole": "Faculty",
+      "assignedRoles": [{ "id": "role-id", "name": "Faculty" }],
+      "roleIds": ["role-id"],
       "department": "Computer Science & Engineering",
       "employeeCode": "FAC-2022-014",
       "designation": "Associate Professor of Computer Science",
@@ -413,8 +440,8 @@ Lists institutional members with filtering by role (`admin`, `employee`, `studen
 Creates a new faculty or administrative employee atomically inside a database transaction.
 - **Workflow**:
   1. Hashes provided password (default: `Faculty@123`).
-  2. Inserts core user entity into `users` (`role: "EMPLOYEE"`, `roleType` defaulting to `"TEACHER"`, `isActive: true`, `isVerified: true`).
-  3. Inserts linked profile into `employees` with `userId = user.id`.
+  2. Inserts the user entity with `userType: "EMPLOYEE"` and the employee profile.
+  3. Inserts each supplied `roleIds` assignment into `employee_roles` in the same transaction. Each role's `role_permissions` determine employee feature access.
 
 ##### Body:
 ```json
@@ -430,8 +457,8 @@ Creates a new faculty or administrative employee atomically inside a database tr
   "designation": "Assistant Professor of Robotics",
   "joiningDate": "2026-09-01",
   "employmentType": "FULL_TIME",
-  "roleType": "TEACHER",
-  "isFaculty": true
+  "isFaculty": true,
+  "roleIds": ["0192e2fb-834c-70d1-a4b5-65d3ec62491a"]
 }
 ```
 
@@ -447,13 +474,14 @@ Creates a new faculty or administrative employee atomically inside a database tr
     "designation": "Assistant Professor of Robotics",
     "joiningDate": "2026-09-01",
     "employmentType": "FULL_TIME",
+    "roleIds": ["0192e2fb-834c-70d1-a4b5-65d3ec62491a"],
+    "assignedRoles": [{ "id": "0192e2fb-834c-70d1-a4b5-65d3ec62491a", "name": "Faculty" }],
     "isFaculty": true,
     "user": {
       "id": "0192e340-9921-7fa1-a189-usr1cb902143",
       "userName": "elena_rostova",
       "email": "elena.rostova@university.edu",
-      "role": "EMPLOYEE",
-      "roleType": "TEACHER",
+      "userType": "EMPLOYEE",
       "firstName": "Elena",
       "lastName": "Rostova",
       "phoneNumber": "+1-555-013-8871",
@@ -488,7 +516,9 @@ Retrieves single employee profile with linked user identity, department details,
       "name": "Computer Science & Engineering",
       "code": "CSE"
     },
-    "facultyAssignments": []
+    "facultyAssignments": [],
+    "roleIds": ["0192e2fb-834c-70d1-a4b5-65d3ec62491a"],
+    "assignedRoles": [{ "id": "0192e2fb-834c-70d1-a4b5-65d3ec62491a", "name": "Faculty" }]
   }
 }
 ```
@@ -496,13 +526,14 @@ Retrieves single employee profile with linked user identity, department details,
 ---
 
 #### `PATCH /api/v1/admin/users/employee/:id`
-Updates employee record. Automatically synchronizes identity updates (`firstName`, `lastName`, `email`, `phoneNumber`) to `users` and operational metadata (`designation`, `departmentId`, `employmentType`) to `employees`.
+Updates employee record. Automatically synchronizes identity updates (`firstName`, `lastName`, `email`, `phoneNumber`) to `users`, operational metadata to `employees`, and replaces employee role assignments when `roleIds` is supplied.
 
 ##### Body:
 ```json
 {
   "designation": "Associate Professor of Robotics",
-  "phoneNumber": "+1-555-013-9999"
+  "phoneNumber": "+1-555-013-9999",
+  "roleIds": ["0192e2fb-834c-70d1-a4b5-65d3ec62491a"]
 }
 ```
 
@@ -575,7 +606,7 @@ Registers a new student.
       "id": "0192e325-1018-7b9c-8512-usr89123c456",
       "userName": "david_kim",
       "email": "david.kim@university.edu",
-      "role": "STUDENT",
+      "userType": "STUDENT",
       "firstName": "David",
       "lastName": "Kim",
       "isActive": true
@@ -669,8 +700,9 @@ Full CRUD lifecycle for university departments.
 }
 ```
 
-#### `GET /api/v1/admin/departments/programs`, `POST /api/v1/admin/departments/programs`, `GET/PATCH/DELETE /api/v1/admin/departments/programs/:id`
+#### `GET /api/v1/admin/programs`, `POST /api/v1/admin/programs`, `GET/PATCH/DELETE /api/v1/admin/programs/:id`
 Full CRUD degree program management (B.Tech, M.S., Ph.D.).
+`durationYears` must be a positive whole number or a half-year increment (for example, `3`, `2.5`, or `3.5`); other fractional values are rejected.
 
 ##### POST Body:
 ```json
@@ -683,7 +715,7 @@ Full CRUD degree program management (B.Tech, M.S., Ph.D.).
 }
 ```
 
-#### `GET /api/v1/admin/departments/courses`, `POST /api/v1/admin/departments/courses`, `GET/PATCH/DELETE /api/v1/admin/departments/courses/:id`
+#### `GET /api/v1/admin/courses`, `POST /api/v1/admin/courses`, `GET/PATCH/DELETE /api/v1/admin/courses/:id`
 Full CRUD curricular course catalog and credit management.
 
 ##### POST Body:
@@ -715,7 +747,7 @@ Admin timetable CRUD. `GET` lists sessions with batch, semester, subject, and te
 }
 ```
 
-#### `GET /api/v1/admin/departments/years`, `POST /api/v1/admin/departments/years`, `GET/PATCH/DELETE /api/v1/admin/departments/years/:id`
+#### `GET /api/v1/admin/academic-years`, `POST /api/v1/admin/academic-years`, `GET/PATCH/DELETE /api/v1/admin/academic-years/:id`
 Full CRUD academic year calendar and term configuration.
 
 ##### POST Body:
@@ -728,11 +760,17 @@ Full CRUD academic year calendar and term configuration.
 }
 ```
 
+#### Admin batches and generated semesters
+
+`GET /api/v1/admin/batches`, `POST /api/v1/admin/batches`, `GET/PATCH/DELETE /api/v1/admin/batches/:id` manage program batches. Creating or updating a batch synchronizes its semesters to twice the selected program's `durationYears`. The list endpoint `GET /api/v1/admin/batches/semesters?batchId=:id` remains available for course and timetable forms.
+
+When an update would remove semesters referenced by courses, curriculum subjects, faculty assignments, attendance, or timetable entries, the update returns `409 Conflict` and keeps the existing batch and semesters.
+
 ---
 
-### Admin System Infrastructure & Compliance
+### Admin Backups
 
-#### `GET /api/v1/admin/system/backups` & `POST /api/v1/admin/system/backups`
+#### `GET /api/v1/admin/backups` & `POST /api/v1/admin/backups`
 Lists database backup history and initiates manual on-demand snapshots.
 
 ##### Response (`200 OK`)
@@ -776,7 +814,8 @@ Personalized staff dashboard with upcoming tasks, scheduled classes, and announc
     "profile": {
       "userName": "sarah_chen",
       "role": "employee",
-      "employeeType": "teacher"
+      "roles": ["Faculty"],
+      "permissions": ["academics:read", "attendance:read"]
     },
     "announcements": [
       {
@@ -792,12 +831,14 @@ Personalized staff dashboard with upcoming tasks, scheduled classes, and announc
 ---
 
 ### Teacher / Faculty Features
-> Sub-restricted to `employeeType: "teacher"` (or admin) via `requireEmployeeType("teacher")`.
+> Employee routes require the corresponding permission from an assigned role; administrators are permitted.
 
 #### `GET /api/v1/employee/teacher/sections`
+Requires `academics:read`.
 Lists batch and semester subject assignments for this professor.
 
 #### `GET /api/v1/employee/teacher/timetable`
+Requires `academics:read`.
 Returns the authenticated teacher's weekly sessions, each linked to a batch, semester, subject, and room.
 
 ##### Response (`200 OK`)
@@ -817,6 +858,7 @@ Returns the authenticated teacher's weekly sessions, each linked to a batch, sem
 
 #### `GET /api/v1/employee/teacher/attendance` & `POST /api/v1/employee/teacher/attendance`
 Retrieves class attendance roster and records session roll calls.
+GET requires `attendance:read`; POST requires `attendance:write`.
 
 ##### POST Body:
 ```json
@@ -832,6 +874,7 @@ Retrieves class attendance roster and records session roll calls.
 
 #### `GET /api/v1/employee/teacher/gradebook` & `POST /api/v1/employee/teacher/gradebook`
 Teacher examination gradebook and student grade submissions.
+GET requires `grades:read`; POST requires `grades:write`.
 
 ##### POST Body:
 ```json
@@ -847,9 +890,10 @@ Teacher examination gradebook and student grade submissions.
 ---
 
 ### IT Infrastructure & Security Features
-> Sub-restricted to `employeeType: "it"` (or admin) via `requireEmployeeType("it")`.
+> Employee routes require the corresponding `it:read` or `it:write` permission from an assigned role; administrators are permitted.
 
 #### `GET /api/v1/employee/it/infrastructure`
+Requires `it:read`.
 Live telemetry: memory footprint, process uptime, DB pool utilization, query latency.
 
 ##### Response (`200 OK`)
@@ -870,10 +914,12 @@ Live telemetry: memory footprint, process uptime, DB pool utilization, query lat
 ```
 
 #### `GET /api/v1/employee/it/security`
+Requires `it:read`.
 Firewall audit logs, active sessions count (queried from unrevoked `users_refresh_tokens`), and failed authentication events.
 
 #### `GET /api/v1/employee/it/tickets`, `POST /api/v1/employee/it/tickets`, `PATCH /api/v1/employee/it/tickets/:id`
 IT maintenance and technical support ticket ledger (list, create, update status/priority).
+GET requires `it:read`; POST and PATCH require `it:write`.
 
 ##### POST Body:
 ```json
@@ -895,12 +941,14 @@ IT maintenance and technical support ticket ledger (list, create, update status/
 ---
 
 ### Accounts & Financial Ledger Features
-> Sub-restricted to `employeeType: "accounts"` (or admin) via `requireEmployeeType("accounts")`.
+> Employee routes require the corresponding `finance:read` or `finance:write` permission from an assigned role; administrators are permitted.
 
 #### `GET /api/v1/employee/accounts/fees`
+Requires `finance:read`.
 Tuition payment collection transactions and student receivables.
 
 #### `POST /api/v1/employee/accounts/fees`
+Requires `finance:write`.
 Records receipt of a student tuition payment.
 
 ##### POST Body:
@@ -915,9 +963,11 @@ Records receipt of a student tuition payment.
 ```
 
 #### `GET /api/v1/employee/accounts/payroll`
+Requires `finance:read`.
 Faculty and staff salary disbursement ledgers.
 
 #### `GET /api/v1/employee/accounts/ledgers`
+Requires `finance:read`.
 Institutional general ledger accounts (YTD tuition revenues aggregated from completed `fee_payments`, accounts receivable, payroll expense, and operating surplus).
 
 ##### Response (`200 OK`)
@@ -1124,7 +1174,7 @@ Errors are normalized by the global `errorHandler` middleware (`src/middleware/e
 | **`201 Created`** | Resource successfully created | `POST /api/v1/admin/users/employee` |
 | **`400 Bad Request`** | Input validation (`ZodError`), FK violation (`23503`), or invalid UUID syntax (`22P02`) | Missing required fields, invalid UUID or date format |
 | **`401 Unauthorized`** | Missing, expired, invalid, or revoked JWT token | Calling protected endpoint without token, bad password, or revoked refresh token |
-| **`403 Forbidden`** | User role or specialization lacks required privilege | Student calling `/api/v1/admin/users`, Teacher calling `/api/v1/employee/it/*` |
+| **`403 Forbidden`** | User role or assigned permissions lack required privilege | Student calling `/api/v1/admin/users`, employee without `it:read` calling `/api/v1/employee/it/*` |
 | **`404 Not Found`** | Route or requested database entity does not exist | `GET /api/v1/invalid-route`, unknown `:id`, or missing student profile on `POST /student/tuition/pay` |
 | **`409 Conflict`** | Unique database constraint collision (`23505`) | Duplicate email address, username, employee code, or student code |
 | **`500 Internal Error`** | Unhandled server exception | Database connectivity interruption |
@@ -1139,7 +1189,7 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 
 | Module | Table File | Database Table Name | Description |
 | :--- | :--- | :--- | :--- |
-| **Authentication & Core** | `user.ts` | `users` | Unified user accounts (`userName`, `email`, `passwordHash`, `role`, `roleType`, `firstName`, `lastName`, `phoneNumber`, `isActive`, `isVerified`) |
+| **Authentication & Core** | `user.ts` | `users` | Unified user accounts (`userName`, `email`, `passwordHash`, `userType`, `firstName`, `lastName`, `phoneNumber`, `isActive`, `isVerified`) |
 | | `user-refresh-token.ts` | `users_refresh_tokens` | Active JWT session tokens per user (`user_id -> users.id`, `refresh_token`, `access_token`, `expires_at`, `access_expires_at`, `revoked_at`) |
 | **Academic Governance** | `department.ts` | `departments` | Academic divisions & faculties (`name`, `code`, `description`) |
 | | `program.ts` | `programs` | Degree programs (B.Tech, M.S., Ph.D.) linked to departments |
@@ -1154,6 +1204,7 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | | `curriculum-subject.ts` | `curriculum_subjects` | Subjects assigned to a curriculum & term |
 | | `timetable.ts` | `timetables` | Weekly batch, semester, subject, and teacher schedule slots |
 | **Employee Domain** | `employee.ts` | `employees` | Employee-specific details mapped 1-to-1 to `users.id` via `user_id` (`employee_code`, `department_id`, `designation`, `joining_date`, `employment_type`, `is_faculty`) |
+| | `employee-role.ts` | `employee_roles` | Many-to-many assignments between employees and dynamically created roles |
 | | `faculty-assignment.ts` | `faculty_assignments` | Teaching appointments per class, subject, & academic year |
 | **Student Domain** | `student.ts` | `students` | Student-specific details mapped 1-to-1 to `users.id` via `user_id` (`student_code`, `roll_number`, `date_of_birth`, `gender`, `blood_group`, `guardian_name`, `guardian_phone`, `address`) |
 | | `student-enrollment.ts` | `student_enrollments` | Program and academic year enrollment status |
@@ -1172,7 +1223,6 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | Enum Name | PostgreSQL Type | Permitted Values |
 | :--- | :--- | :--- |
 | **`roleEnum`** | `role_enum` | `"ADMIN"`, `"EMPLOYEE"`, `"STUDENT"` |
-| **`roleTypeEnum`** | `role_type_enum` | `"TEACHER"`, `"IT"`, `"ACCOUNTS"`, `"STAFF"` |
 | **`employmentTypeEnum`** | `employment_type_enum` | `"FULL_TIME"`, `"PART_TIME"`, `"CONTRACT"`, `"ADJUNCT"` |
 | **`subjectTypeEnum`** | `subject_type_enum` | `"THEORY"`, `"PRACTICAL"`, `"LAB"`, `"PROJECT"` |
 | **`dayOfWeekEnum`** | `day_of_week_enum` | `"MONDAY"`, `"TUESDAY"`, `"WEDNESDAY"`, `"THURSDAY"`, `"FRIDAY"`, `"SATURDAY"`, `"SUNDAY"` |
@@ -1242,7 +1292,7 @@ npm run seed
 # or
 npm run db:seed
 
-# Seed 60 dummy users from src/db/dummy_user.json (10 per role & roleType)
+# Seed dummy users from src/db/dummy_user.json
 npm run db:dummy-seed
 
 # Generate Drizzle migration SQL files from schema
@@ -1276,7 +1326,7 @@ All backend API routes are covered by an integration test suite built with **Vit
 | `tests/health.test.ts` | Root `/`, `/api/v1/health`, and `404` fallback behavior | 3 |
 | `tests/auth.test.ts` | `/auth/register` disabled (404), `/auth/login` DB token persistence, `access_token expired` / `refresh_token expired` middleware checks, DB existence + payload validation, `/auth/refresh` rotation, `/auth/logout` revocation | 10 |
 | `tests/admin.test.ts` | Role guards (401/403), dashboard KPIs/metrics, full CRUD for departments/programs/courses/years, user directory search + employee/student lifecycle CRUD, system backups/accreditation/settings | 16 |
-| `tests/employee.test.ts` | Role & specialization isolation (`teacher` vs `it` vs `accounts` vs `admin`), employee dashboard, teacher sections/attendance/gradebook, IT infrastructure/security/tickets CRUD, accounts fees/payroll/ledgers | 12 |
+| `tests/employee.test.ts` | Dynamic role-permission isolation, employee dashboard, teacher sections/attendance/gradebook, IT infrastructure/security/tickets CRUD, accounts fees/payroll/ledgers | 12 |
 | `tests/student.test.ts` | Student guard enforcement, portal, attendance, schedule, transcript, tuition & payment persistence (201/400/404), document vault upload/list/delete with ownership checks | 9 |
 
 ### Running Tests

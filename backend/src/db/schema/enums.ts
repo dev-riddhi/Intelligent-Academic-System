@@ -6,13 +6,6 @@ export const roleEnum = pgEnum("role_enum", [
   "STUDENT",
 ]);
 
-export const roleTypeEnum = pgEnum("role_type_enum", [
-  "TEACHER",
-  "IT",
-  "ACCOUNTS",
-  "STAFF",
-]);
-
 export const employmentTypeEnum = pgEnum("employment_type_enum", [
   "FULL_TIME",
   "PART_TIME",

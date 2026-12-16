@@ -1,27 +1,37 @@
 import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { requireIT } from "./it.middleware";
+import { requireEmployeePermission } from "../../../middleware/employee.middleware";
 import { ItController } from "./it.controller";
 import { createTicketSchema, updateTicketSchema } from "./it.validator";
 
 export const itRoutes = new Hono<AppEnv>();
 
-// Restrict to IT staff or Admin
-itRoutes.use("*", requireIT);
-
 // GET /employee/it/infrastructure
-itRoutes.get("/infrastructure", ItController.getInfrastructure);
+itRoutes.get(
+  "/infrastructure",
+  requireEmployeePermission("it:read"),
+  ItController.getInfrastructure
+);
 
 // GET /employee/it/security
-itRoutes.get("/security", ItController.getSecurity);
+itRoutes.get(
+  "/security",
+  requireEmployeePermission("it:read"),
+  ItController.getSecurity
+);
 
 // GET /employee/it/tickets
-itRoutes.get("/tickets", ItController.getTickets);
+itRoutes.get(
+  "/tickets",
+  requireEmployeePermission("it:read"),
+  ItController.getTickets
+);
 
 // POST /employee/it/tickets
 itRoutes.post(
   "/tickets",
+  requireEmployeePermission("it:write"),
   zValidator("json", createTicketSchema),
   ItController.createTicket
 );
@@ -29,6 +39,7 @@ itRoutes.post(
 // PATCH /employee/it/tickets/:id
 itRoutes.patch(
   "/tickets/:id",
+  requireEmployeePermission("it:write"),
   zValidator("json", updateTicketSchema),
   ItController.updateTicket
 );

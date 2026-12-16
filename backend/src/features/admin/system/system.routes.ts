@@ -6,12 +6,6 @@ import { updateSettingsSchema } from "./system.validator";
 
 export const adminSystemRoutes = new Hono<AppEnv>();
 
-// GET /admin/system/backups
-adminSystemRoutes.get("/backups", AdminSystemController.getBackups);
-
-// POST /admin/system/backups
-adminSystemRoutes.post("/backups", AdminSystemController.createBackup);
-
 // GET /admin/system/accreditation
 adminSystemRoutes.get("/accreditation", AdminSystemController.getAccreditation);
 

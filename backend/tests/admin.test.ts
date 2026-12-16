@@ -7,6 +7,7 @@ import {
   courses,
   academicYears,
   users,
+  roles,
 } from "../src/db/schema/index";
 import { api, loginAdmin, loginAs } from "./helpers/testClient";
 
@@ -22,6 +23,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
   let createdCourseId: string | null = null;
   let createdYearId: string | null = null;
   let createdEmpUserId: string | null = null;
+  let createdRoleId: string | null = null;
   let createdStuUserId: string | null = null;
   let fallbackDeptId = "";
 
@@ -29,14 +31,12 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     const admin = await loginAdmin();
     adminToken = admin.accessToken;
 
-    const stu = await loginAs("student@academia.edu", "SecurePassword123!", "student");
+    const stu = await loginAs("student@academia.edu", "SecurePassword123!");
     studentToken = stu.accessToken;
 
     const emp = await loginAs(
       "teacher@academia.edu",
-      "SecurePassword123!",
-      "employee",
-      "teacher"
+      "SecurePassword123!"
     );
     employeeToken = emp.accessToken;
 
@@ -58,6 +58,9 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     }
     if (createdEmpUserId) {
       await db.delete(users).where(eq(users.id, createdEmpUserId)).catch(() => {});
+    }
+    if (createdRoleId) {
+      await db.delete(roles).where(eq(roles.id, createdRoleId)).catch(() => {});
     }
     if (createdCourseId) {
       await db.delete(courses).where(eq(courses.id, createdCourseId)).catch(() => {});
@@ -125,7 +128,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     });
   });
 
-  describe("Departments, Programs, Courses & Years (/api/v1/admin/departments)", () => {
+  describe("Departments, Programs, Courses & Academic Years (/api/v1/admin)", () => {
     it("creates, lists, reads, updates Department", async () => {
       const createRes = await api()
         .post("/api/v1/admin/departments")
@@ -161,7 +164,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
     it("creates, lists, reads, updates Program", async () => {
       const createRes = await api()
-        .post("/api/v1/admin/departments/programs")
+        .post("/api/v1/admin/programs")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           departmentId: createdDeptId!,
@@ -174,27 +177,33 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       createdProgramId = createRes.body.data.id;
 
       const listRes = await api()
-        .get("/api/v1/admin/departments/programs")
+        .get("/api/v1/admin/programs")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.some((p: any) => p.id === createdProgramId)).toBe(true);
 
       const getRes = await api()
-        .get(`/api/v1/admin/departments/programs/${createdProgramId}`)
+        .get(`/api/v1/admin/programs/${createdProgramId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
 
       const patchRes = await api()
-        .patch(`/api/v1/admin/departments/programs/${createdProgramId}`)
+        .patch(`/api/v1/admin/programs/${createdProgramId}`)
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({ durationYears: 5 });
+        .send({ durationYears: 2.5 });
       expect(patchRes.status).toBe(200);
-      expect(patchRes.body.data.durationYears).toBe(5);
+      expect(patchRes.body.data.durationYears).toBe(2.5);
+
+      const invalidDurationRes = await api()
+        .patch(`/api/v1/admin/programs/${createdProgramId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ durationYears: 2.6 });
+      expect(invalidDurationRes.status).toBe(400);
     });
 
     it("creates, lists, reads, updates Course", async () => {
       const createRes = await api()
-        .post("/api/v1/admin/departments/courses")
+        .post("/api/v1/admin/courses")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           departmentId: createdDeptId!,
@@ -208,18 +217,18 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       createdCourseId = createRes.body.data.id;
 
       const listRes = await api()
-        .get("/api/v1/admin/departments/courses")
+        .get("/api/v1/admin/courses")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.some((c: any) => c.id === createdCourseId)).toBe(true);
 
       const getRes = await api()
-        .get(`/api/v1/admin/departments/courses/${createdCourseId}`)
+        .get(`/api/v1/admin/courses/${createdCourseId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
 
       const patchRes = await api()
-        .patch(`/api/v1/admin/departments/courses/${createdCourseId}`)
+        .patch(`/api/v1/admin/courses/${createdCourseId}`)
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ credits: 3 });
       expect(patchRes.status).toBe(200);
@@ -228,7 +237,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
     it("creates, lists, reads, updates Academic Year", async () => {
       const createRes = await api()
-        .post("/api/v1/admin/departments/years")
+        .post("/api/v1/admin/academic-years")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           name: `AY-Test-${suffix}`,
@@ -241,38 +250,95 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       createdYearId = createRes.body.data.id;
 
       const listRes = await api()
-        .get("/api/v1/admin/departments/years")
+        .get("/api/v1/admin/academic-years")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(listRes.status).toBe(200);
       expect(listRes.body.data.some((y: any) => y.id === createdYearId)).toBe(true);
 
       const getRes = await api()
-        .get(`/api/v1/admin/departments/years/${createdYearId}`)
+        .get(`/api/v1/admin/academic-years/${createdYearId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
 
       const patchRes = await api()
-        .patch(`/api/v1/admin/departments/years/${createdYearId}`)
+        .patch(`/api/v1/admin/academic-years/${createdYearId}`)
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ name: `AY-Test-Updated-${suffix}` });
       expect(patchRes.status).toBe(200);
     });
 
+    it("creates a batch with two semesters per program year", async () => {
+      const createRes = await api()
+        .post("/api/v1/admin/batches")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: `Robotics Batch ${suffix}`,
+          programId: createdProgramId!,
+          academicYearId: createdYearId!,
+        });
+
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.success).toBe(true);
+
+      const batch = createRes.body.data;
+      const expectedSemesters = batch.program.durationYears * 2;
+      expect(batch.semesters).toHaveLength(expectedSemesters);
+
+      const semestersRes = await api()
+        .get(`/api/v1/admin/batches/semesters?batchId=${batch.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(semestersRes.status).toBe(200);
+      expect(semestersRes.body.data).toHaveLength(expectedSemesters);
+      expect(semestersRes.body.data[0].number).toBe(1);
+      expect(semestersRes.body.data[expectedSemesters - 1].number).toBe(expectedSemesters);
+
+      const increaseDurationRes = await api()
+        .patch(`/api/v1/admin/programs/${createdProgramId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ durationYears: 3.5 });
+      expect(increaseDurationRes.status).toBe(200);
+
+      const expandedBatchRes = await api()
+        .patch(`/api/v1/admin/batches/${batch.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ name: `Expanded Robotics Batch ${suffix}` });
+      expect(expandedBatchRes.status).toBe(200);
+      expect(expandedBatchRes.body.data.semesters).toHaveLength(7);
+
+      const reduceDurationRes = await api()
+        .patch(`/api/v1/admin/programs/${createdProgramId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ durationYears: 2.5 });
+      expect(reduceDurationRes.status).toBe(200);
+
+      const reducedBatchRes = await api()
+        .patch(`/api/v1/admin/batches/${batch.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ programId: createdProgramId });
+      expect(reducedBatchRes.status).toBe(200);
+      expect(reducedBatchRes.body.data.semesters).toHaveLength(expectedSemesters);
+
+      const delRes = await api()
+        .delete(`/api/v1/admin/batches/${batch.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(delRes.status).toBe(200);
+    });
+
     it("deletes Course, Program, Academic Year, and Department cleanly", async () => {
       const delCourse = await api()
-        .delete(`/api/v1/admin/departments/courses/${createdCourseId}`)
+        .delete(`/api/v1/admin/courses/${createdCourseId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delCourse.status).toBe(200);
       createdCourseId = null;
 
       const delProgram = await api()
-        .delete(`/api/v1/admin/departments/programs/${createdProgramId}`)
+        .delete(`/api/v1/admin/programs/${createdProgramId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delProgram.status).toBe(200);
       createdProgramId = null;
 
       const delYear = await api()
-        .delete(`/api/v1/admin/departments/years/${createdYearId}`)
+        .delete(`/api/v1/admin/academic-years/${createdYearId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delYear.status).toBe(200);
       createdYearId = null;
@@ -288,7 +354,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
   describe("Users Directory Administration (/api/v1/admin/users)", () => {
     it("GET /api/v1/admin/users supports pagination, role filter, and search query q", async () => {
       const res = await api()
-        .get("/api/v1/admin/users?role=admin&page=1&limit=10")
+        .get("/api/v1/admin/users?userType=admin&page=1&limit=10")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
@@ -297,6 +363,13 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     });
 
     it("performs full Employee lifecycle (POST -> GET -> PATCH -> DELETE -> 404)", async () => {
+      const roleRes = await api()
+        .post("/api/v1/admin/roles")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ name: `Lifecycle Role ${suffix}`, permissionIds: [] });
+      expect(roleRes.status).toBe(201);
+      createdRoleId = roleRes.body.data.id;
+
       const empRes = await api()
         .post("/api/v1/admin/users/employee")
         .set("Authorization", `Bearer ${adminToken}`)
@@ -312,12 +385,14 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
           designation: "Assistant Professor",
           joiningDate: "2026-09-01",
           employmentType: "FULL_TIME",
-          roleType: "TEACHER",
           isFaculty: true,
+          roleIds: [createdRoleId],
         });
 
       expect(empRes.status).toBe(201);
       expect(empRes.body.data.user.passwordHash).toBeUndefined();
+      expect(empRes.body.data.roleIds).toEqual([createdRoleId]);
+      expect(empRes.body.data.assignedRoles[0].name).toBe(`Lifecycle Role ${suffix}`);
       const empId = empRes.body.data.id;
       const empUserId = empRes.body.data.userId;
       createdEmpUserId = empUserId;
@@ -334,6 +409,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         .get(`/api/v1/admin/users/employee/${empId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getByEmpId.status).toBe(200);
+      expect(getByEmpId.body.data.roleIds).toEqual([createdRoleId]);
 
       const getByUserId = await api()
         .get(`/api/v1/admin/users/employee/${empUserId}`)
@@ -415,21 +491,28 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     });
   });
 
-  describe("System Infrastructure & Compliance (/api/v1/admin/system)", () => {
-    it("GET & POST /api/v1/admin/system/backups", async () => {
+  describe("Backups (/api/v1/admin/backups)", () => {
+    it("GET & POST /api/v1/admin/backups", async () => {
       const getRes = await api()
-        .get("/api/v1/admin/system/backups")
+        .get("/api/v1/admin/backups")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
       expect(Array.isArray(getRes.body.data)).toBe(true);
 
       const postRes = await api()
-        .post("/api/v1/admin/system/backups")
+        .post("/api/v1/admin/backups")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(postRes.status).toBe(201);
       expect(postRes.body.data.status).toBe("VERIFIED");
-    });
 
+      const oldRouteRes = await api()
+        .get("/api/v1/admin/system/backups")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(oldRouteRes.status).toBe(404);
+    });
+  });
+
+  describe("System Infrastructure & Compliance (/api/v1/admin/system)", () => {
     it("GET /api/v1/admin/system/accreditation returns compliance standards", async () => {
       const res = await api()
         .get("/api/v1/admin/system/accreditation")

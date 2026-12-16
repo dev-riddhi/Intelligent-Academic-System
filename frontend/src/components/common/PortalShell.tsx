@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Sun, Moon, Menu, X } from 'lucide-react';
+import { LogOut, Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
 import { useTheme } from '@/provider/themeProvider';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from './Button';
+import { Dropdown } from './Dropdown';
 
 export interface PortalNavItem {
   name: string;
@@ -180,42 +181,66 @@ export function PortalShell({
             boxSizing: 'border-box',
           }}
         >
-          <div
-            className="rounded border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5"
-            style={{
-              width: '100%',
-              minWidth: 0,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              padding: '10px 12px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <Avatar style={{ width: '28px', height: '28px', flexShrink: 0 }} className="border border-zinc-300 dark:border-white/20">
-              <AvatarFallback className="bg-black text-white dark:bg-white dark:text-black text-[10px] font-bold">
-                {userInitials}
-              </AvatarFallback>
-            </Avatar>
-            <div style={{ minWidth: 0, flex: 1, overflow: 'hidden' }}>
-              <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
-                {userName}
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 block truncate">
-                {userSubtitle}
-              </span>
-            </div>
-          </div>
-
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            leftIcon={<LogOut style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
-            onClick={onLogout}
-          >
-            Sign Out
-          </Button>
+          <Dropdown
+            align="left"
+            width="218px"
+            ariaLabel="Account menu"
+            triggerClassName="border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5 hover:bg-zinc-100 dark:hover:bg-white/10"
+            triggerStyle={{ width: '100%', padding: '10px 12px' }}
+            trigger={
+              <>
+                <Avatar
+                  style={{ width: '28px', height: '28px', flexShrink: 0 }}
+                  className="border border-zinc-300 dark:border-white/20"
+                >
+                  <AvatarFallback className="bg-black text-white dark:bg-white dark:text-black text-[10px] font-bold">
+                    {userInitials}
+                  </AvatarFallback>
+                </Avatar>
+                <div style={{ minWidth: 0, flex: 1, overflow: 'hidden', textAlign: 'left' }}>
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
+                    {userName}
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 block truncate">
+                    {userSubtitle}
+                  </span>
+                </div>
+                <ChevronDown
+                  className="text-zinc-400"
+                  style={{ width: '13px', height: '13px', flexShrink: 0 }}
+                />
+              </>
+            }
+            items={[
+              { type: 'label', label: 'Account' },
+              {
+                type: 'custom',
+                content: (
+                  <div
+                    style={{
+                      padding: '2px 8px 6px 8px',
+                      minWidth: 0,
+                      boxSizing: 'border-box',
+                    }}
+                  >
+                    <span className="text-xs font-semibold text-zinc-900 dark:text-white block truncate">
+                      {userName}
+                    </span>
+                    <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 block truncate">
+                      {userSubtitle}
+                    </span>
+                  </div>
+                ),
+              },
+              { type: 'separator' },
+              {
+                label: 'Sign Out',
+                variant: 'danger',
+                icon: <LogOut style={{ width: '14px', height: '14px', flexShrink: 0 }} />,
+                onClick: onLogout,
+              },
+            ]}
+          />
         </div>
       </aside>
 
@@ -268,18 +293,25 @@ export function PortalShell({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
             {headerActions}
-            <Button
-              variant="secondary"
-              size="icon"
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              title="Toggle Theme"
-            >
-              {theme === 'dark' ? (
-                <Sun style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-              ) : (
-                <Moon style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-              )}
-            </Button>
+            <Dropdown
+              align="right"
+              width="150px"
+              ariaLabel="Theme"
+              triggerClassName="justify-center border border-zinc-200 dark:border-white/15 bg-zinc-100 dark:bg-white/10 hover:bg-zinc-200 dark:hover:bg-white/15"
+              triggerStyle={{ width: '34px', height: '34px', padding: 0 }}
+              trigger={
+                theme === 'dark' ? (
+                  <Sun style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                ) : (
+                  <Moon style={{ width: '14px', height: '14px', flexShrink: 0 }} />
+                )
+              }
+              items={[
+                { label: 'Light', checked: theme === 'light', onClick: () => setTheme('light') },
+                { label: 'Dark', checked: theme === 'dark', onClick: () => setTheme('dark') },
+                { label: 'System', checked: theme === 'system', onClick: () => setTheme('system') },
+              ]}
+            />
           </div>
         </header>
 

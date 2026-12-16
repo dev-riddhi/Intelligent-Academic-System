@@ -10,7 +10,7 @@ export const batches = pgTable(
     name: varchar("name", { length: 100 }).notNull(),
     programId: uuid("program_id")
       .notNull()
-      .references(() => programs.id, { onDelete: "restrict" }),
+      .references(() => programs.id, { onDelete: "cascade" }),
     academicYearId: uuid("academic_year_id")
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),

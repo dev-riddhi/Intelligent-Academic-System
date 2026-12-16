@@ -5,7 +5,10 @@ import {
   permissions,
   rolePermissions,
   userRoles,
+  employees,
+  employeeRoles,
 } from "../../../db/schema/index";
+import { AppError } from "../../../middleware/error.middleware";
 type CreateRoleInput = { name: string; description?: string; permissionIds: string[] };
 type UpdateRoleInput = { name?: string; description?: string; permissionIds?: string[] };
 
@@ -172,26 +175,60 @@ export class RolesModel {
   }
 
   static async assignRolesToUser(userId: string, roleIds: string[]) {
-    await db.delete(userRoles).where(eq(userRoles.userId, userId));
-    if (roleIds.length === 0) return [];
-
-    const validRoles = await db
-      .select({ id: roles.id })
-      .from(roles)
-      .where(inArray(roles.id, roleIds));
-
-    if (validRoles.length > 0) {
-      await db.insert(userRoles).values(
-        validRoles.map((r) => ({
-          userId,
-          roleId: r.id,
-        }))
-      );
+    const uniqueRoleIds = [...new Set(roleIds)];
+    if (uniqueRoleIds.length !== roleIds.length) {
+      throw new AppError(400, "Duplicate role IDs are not allowed");
     }
 
-    return await db.query.userRoles.findMany({
-      where: eq(userRoles.userId, userId),
-      with: { role: true },
+    const validRoles = uniqueRoleIds.length
+      ? await db
+      .select({ id: roles.id })
+      .from(roles)
+      .where(inArray(roles.id, uniqueRoleIds))
+      : [];
+
+    if (validRoles.length !== uniqueRoleIds.length) {
+      throw new AppError(400, "One or more roles do not exist");
+    }
+
+    const employee = await db.query.employees.findFirst({
+      where: eq(employees.userId, userId),
+    });
+
+    if (employee) {
+      return db.transaction(async (tx) => {
+        await tx
+          .delete(employeeRoles)
+          .where(eq(employeeRoles.employeeId, employee.id));
+        if (uniqueRoleIds.length > 0) {
+          await tx.insert(employeeRoles).values(
+            uniqueRoleIds.map((roleId) => ({
+              employeeId: employee.id,
+              roleId,
+            }))
+          );
+        }
+        return tx.query.employeeRoles.findMany({
+          where: eq(employeeRoles.employeeId, employee.id),
+          with: { role: true },
+        });
+      });
+    }
+
+    return db.transaction(async (tx) => {
+      await tx.delete(userRoles).where(eq(userRoles.userId, userId));
+      if (uniqueRoleIds.length > 0) {
+        await tx.insert(userRoles).values(
+          uniqueRoleIds.map((roleId) => ({
+            userId,
+            roleId,
+          }))
+        );
+      }
+      return tx.query.userRoles.findMany({
+        where: eq(userRoles.userId, userId),
+        with: { role: true },
+      });
     });
   }
 }

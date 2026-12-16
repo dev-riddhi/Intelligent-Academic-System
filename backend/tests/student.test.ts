@@ -26,7 +26,6 @@ describe("Student Domain Endpoints (/api/v1/student)", () => {
     const emp = await loginAs(
       "teacher@academia.edu",
       "SecurePassword123!",
-      "employee",
       "teacher"
     );
     employeeToken = emp.accessToken;
@@ -55,7 +54,7 @@ describe("Student Domain Endpoints (/api/v1/student)", () => {
     createdStudentId = createRes.body.data.id;
     createdUserId = createRes.body.data.userId;
 
-    const loginRes = await loginAs(stuEmail, stuPass, "student");
+    const loginRes = await loginAs(stuEmail, stuPass);
     studentToken = loginRes.accessToken;
   });
 

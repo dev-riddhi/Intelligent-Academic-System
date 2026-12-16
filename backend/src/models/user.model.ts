@@ -60,15 +60,13 @@ export class UserModel {
   }
 
   static async findMany(options?: {
-    role?: "ADMIN" | "EMPLOYEE" | "STUDENT";
-    roleType?: "TEACHER" | "IT" | "ACCOUNTS" | "STAFF";
+    userType?: "ADMIN" | "EMPLOYEE" | "STUDENT";
     isActive?: boolean;
     limit?: number;
     offset?: number;
   }) {
     const conditions = [];
-    if (options?.role) conditions.push(eq(users.role, options.role));
-    if (options?.roleType) conditions.push(eq(users.roleType, options.roleType));
+    if (options?.userType) conditions.push(eq(users.userType, options.userType));
     if (options?.isActive !== undefined) conditions.push(eq(users.isActive, options.isActive));
 
     return db.query.users.findMany({
@@ -85,6 +83,11 @@ export class UserModel {
         employee: {
           with: {
             department: true,
+            employeeRoles: {
+              with: {
+                role: true,
+              },
+            },
           },
         },
         student: true,
@@ -115,11 +118,11 @@ export class UserModel {
   }
 
   static async countAll(filter?: {
-    role?: "ADMIN" | "EMPLOYEE" | "STUDENT";
+    userType?: "ADMIN" | "EMPLOYEE" | "STUDENT";
     isActive?: boolean;
   }) {
     const conditions = [];
-    if (filter?.role) conditions.push(eq(users.role, filter.role));
+    if (filter?.userType) conditions.push(eq(users.userType, filter.userType));
     if (filter?.isActive !== undefined) conditions.push(eq(users.isActive, filter.isActive));
 
     const [result] = await db

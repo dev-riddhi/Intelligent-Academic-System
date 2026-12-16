@@ -1,6 +1,11 @@
-import { eq, or, desc, count, and } from "drizzle-orm";
+import { eq, or, desc, count, and, inArray } from "drizzle-orm";
 import { db } from "../../../../db/index";
-import { employees, users } from "../../../../db/schema/index";
+import {
+  employeeRoles,
+  employees,
+  roles,
+  users,
+} from "../../../../db/schema/index";
 import { AppError } from "../../../../middleware/error.middleware";
 import { AuthService } from "../../../auth/auth.service";
 import {
@@ -41,6 +46,11 @@ export class FacultyModel {
             semester: true,
           },
         },
+        employeeRoles: {
+          with: {
+            role: true,
+          },
+        },
       },
     });
 
@@ -76,6 +86,7 @@ export class FacultyModel {
         isFaculty: f.isFaculty,
         isActive: f.user?.isActive ?? true,
         assignments: f.facultyAssignments,
+        assignedRoles: f.employeeRoles.map((employeeRole) => employeeRole.role),
         createdAt: f.createdAt,
       })),
       pagination: {
@@ -108,6 +119,11 @@ export class FacultyModel {
             semester: true,
           },
         },
+        employeeRoles: {
+          with: {
+            role: true,
+          },
+        },
       },
     });
 
@@ -127,7 +143,42 @@ export class FacultyModel {
       email: faculty.user?.email,
       phoneNumber: faculty.user?.phoneNumber,
       userName: faculty.user?.userName,
+      roleIds: faculty.employeeRoles.map((employeeRole) => employeeRole.roleId),
+      assignedRoles: faculty.employeeRoles.map((employeeRole) => employeeRole.role),
     };
+  }
+
+  private static async syncEmployeeRoles(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    employeeId: string,
+    roleIds: string[]
+  ) {
+    const uniqueRoleIds = [...new Set(roleIds)];
+    if (uniqueRoleIds.length !== roleIds.length) {
+      throw new AppError(400, "Duplicate role IDs are not allowed");
+    }
+
+    if (uniqueRoleIds.length > 0) {
+      const validRoles = await tx
+        .select({ id: roles.id })
+        .from(roles)
+        .where(inArray(roles.id, uniqueRoleIds));
+      if (validRoles.length !== uniqueRoleIds.length) {
+        throw new AppError(400, "One or more roles do not exist");
+      }
+    }
+
+    await tx.delete(employeeRoles).where(eq(employeeRoles.employeeId, employeeId));
+    if (uniqueRoleIds.length > 0) {
+      await tx.insert(employeeRoles).values(
+        uniqueRoleIds.map((roleId) => ({ employeeId, roleId }))
+      );
+    }
+
+    return tx.query.employeeRoles.findMany({
+      where: eq(employeeRoles.employeeId, employeeId),
+      with: { role: true },
+    });
   }
 
   static async createFaculty(input: CreateFacultyInput) {
@@ -140,8 +191,7 @@ export class FacultyModel {
           userName: input.userName.trim(),
           email: input.email.toLowerCase().trim(),
           passwordHash,
-          role: "EMPLOYEE",
-          roleType: input.roleType || "TEACHER",
+          userType: "EMPLOYEE",
           firstName: input.firstName.trim(),
           lastName: input.lastName.trim(),
           phoneNumber: input.phoneNumber,
@@ -163,10 +213,18 @@ export class FacultyModel {
         })
         .returning();
 
+      const assignedRoles = await this.syncEmployeeRoles(
+        tx,
+        newFaculty.id,
+        input.roleIds || []
+      );
+
       const { passwordHash: _, ...safeUser } = newUser;
       return {
         ...newFaculty,
         user: safeUser,
+        roleIds: assignedRoles.map((employeeRole) => employeeRole.roleId),
+        assignedRoles: assignedRoles.map((employeeRole) => employeeRole.role),
       };
     });
   }
@@ -185,8 +243,7 @@ export class FacultyModel {
         input.firstName ||
         input.lastName ||
         input.phoneNumber ||
-        input.email ||
-        input.roleType
+        input.email
       ) {
         await tx
           .update(users)
@@ -197,7 +254,6 @@ export class FacultyModel {
             ...(input.email !== undefined
               ? { email: input.email.toLowerCase().trim() }
               : {}),
-            ...(input.roleType !== undefined ? { roleType: input.roleType } : {}),
             updatedAt: new Date(),
           })
           .where(eq(users.id, employee.userId));
@@ -223,7 +279,22 @@ export class FacultyModel {
         .where(eq(employees.id, employee.id))
         .returning();
 
-      return updated;
+      const assignedRoles =
+        input.roleIds !== undefined
+          ? await this.syncEmployeeRoles(tx, employee.id, input.roleIds)
+          : undefined;
+
+      return {
+        ...updated,
+        ...(assignedRoles
+          ? {
+              roleIds: assignedRoles.map((employeeRole) => employeeRole.roleId),
+              assignedRoles: assignedRoles.map(
+                (employeeRole) => employeeRole.role
+              ),
+            }
+          : {}),
+      };
     });
   }
 

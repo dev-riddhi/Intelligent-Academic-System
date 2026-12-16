@@ -27,5 +27,8 @@ export * from "./role";
 export * from "./permission";
 export * from "./role-permission";
 export * from "./user-role";
+export * from "./employee-role";
 export * from "./building";
 export * from "./room";
+export * from "./class";
+export * from "./employee-attendance";
