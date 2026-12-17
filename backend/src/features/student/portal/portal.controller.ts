@@ -68,6 +68,10 @@ export class StudentPortalController {
         status: activeEnrollment?.status || "UNENROLLED",
         degreeTrack: activeEnrollment?.program?.name ?? null,
         academicYear: activeEnrollment?.academicYear?.name ?? null,
+        batchName: activeEnrollment?.batch?.name ?? null,
+        className: activeEnrollment?.class
+          ? `${activeEnrollment.class.name} · Sec ${activeEnrollment.class.section}`
+          : null,
         cumulativeGpa,
         totalCreditsCompleted,
         academicAdvisor: null,

@@ -131,17 +131,17 @@ export default function AdminAccreditation() {
                 ) : (
                   paginatedStandards.map((s) => (
                     <TableRow key={s.code}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 16px' }}>
                         <Badge variant="neutral" size="sm">
                           {s.code}
                         </Badge>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '320px', padding: '12px 12px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
                           {s.title}
                         </span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
                         <Badge
                           variant={s.status.toUpperCase() === 'COMPLIANT' ? 'success' : 'neutral'}
                           size="sm"

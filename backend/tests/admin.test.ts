@@ -440,7 +440,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
     it("performs full Student lifecycle (POST -> GET -> PATCH -> DELETE -> 404)", async () => {
       const stuRes = await api()
-        .post("/api/v1/admin/users/student")
+        .post("/api/v1/admin/students")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           userName: `adm_stu_${suffix}`,
@@ -466,26 +466,26 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       createdStuUserId = stuUserId;
 
       const getRes = await api()
-        .get(`/api/v1/admin/users/student/${stuUserId}`)
+        .get(`/api/v1/admin/students/${stuUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getRes.status).toBe(200);
       expect(getRes.body.data.rollNumber).toBe(`ADM-ROLL-${suffix}`);
 
       const patchRes = await api()
-        .patch(`/api/v1/admin/users/student/${stuId}`)
+        .patch(`/api/v1/admin/students/${stuId}`)
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ address: "Updated Hall 2" });
       expect(patchRes.status).toBe(200);
       expect(patchRes.body.data.address).toBe("Updated Hall 2");
 
       const delRes = await api()
-        .delete(`/api/v1/admin/users/student/${stuUserId}`)
+        .delete(`/api/v1/admin/students/${stuUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delRes.status).toBe(200);
       createdStuUserId = null;
 
       const afterDel = await api()
-        .get(`/api/v1/admin/users/student/${stuId}`)
+        .get(`/api/v1/admin/students/${stuId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(afterDel.status).toBe(404);
     });

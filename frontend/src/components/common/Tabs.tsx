@@ -44,6 +44,7 @@ export function Tabs({
           return (
             <button
               key={tab.id}
+              aria-pressed={isActive}
               type="button"
               onClick={() => onChange(tab.id)}
               style={{
@@ -114,6 +115,7 @@ export function Tabs({
         padding: '3px',
         boxSizing: 'border-box',
         overflowX: 'auto',
+        maxWidth: '100%',
         ...style,
       }}
       className={`rounded-lg border border-zinc-200 bg-zinc-100/70 p-1 dark:border-white/10 dark:bg-white/5 ${className}`.trim()}
@@ -123,6 +125,7 @@ export function Tabs({
         return (
           <button
             key={tab.id}
+            aria-pressed={isActive}
             type="button"
             onClick={() => onChange(tab.id)}
             style={{
@@ -130,6 +133,7 @@ export function Tabs({
               alignItems: 'center',
               gap: '6px',
               height: '28px',
+              flexShrink: 0,
               padding: '0 12px',
               borderRadius: '6px',
               boxSizing: 'border-box',

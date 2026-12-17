@@ -5,9 +5,8 @@ import type { TimetableInput, UpdateTimetableInput } from "./timetable.validator
 
 export class AdminTimetableController {
   static async list(c: Context<AppEnv>) {
-    const batchId = c.req.query("batchId");
-    const semesterId = c.req.query("semesterId");
-    const data = await AdminTimetableModel.list({ batchId, semesterId });
+    const classId = c.req.query("classId");
+    const data = await AdminTimetableModel.list({ classId });
     return c.json({ success: true, data });
   }
 

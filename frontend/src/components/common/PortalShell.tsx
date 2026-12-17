@@ -20,6 +20,8 @@ export interface PortalShellProps {
   userName: string;
   userSubtitle: string;
   userInitials: string;
+  accountEmail?: string;
+  accountRoles?: string[];
   headerTitle: string;
   headerActions?: ReactNode;
   sidebarTopSlot?: ReactNode;
@@ -34,6 +36,8 @@ export function PortalShell({
   userName,
   userSubtitle,
   userInitials,
+  accountEmail,
+  accountRoles,
   headerTitle,
   headerActions,
   sidebarTopSlot,
@@ -116,7 +120,7 @@ export function PortalShell({
           flexShrink: 0,
           padding: '20px 14px',
           boxSizing: 'border-box',
-          overflowY: 'auto',
+          overflow: 'hidden',
         }}
       >
         <div
@@ -125,7 +129,10 @@ export function PortalShell({
             flexDirection: 'column',
             gap: '18px',
             width: '100%',
+            flex: 1,
+            minHeight: 0,
             minWidth: 0,
+            overflow: 'hidden',
             boxSizing: 'border-box',
           }}
         >
@@ -166,7 +173,9 @@ export function PortalShell({
           </div>
 
           {sidebarTopSlot}
-          {renderNavTiles()}
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', paddingRight: '2px', boxSizing: 'border-box' }}>
+            {renderNavTiles()}
+          </div>
         </div>
 
         <div
@@ -176,6 +185,7 @@ export function PortalShell({
             gap: '10px',
             width: '100%',
             minWidth: 0,
+            flexShrink: 0,
             paddingTop: '14px',
             borderTop: '1px solid var(--academic-border)',
             boxSizing: 'border-box',
@@ -227,8 +237,14 @@ export function PortalShell({
                       {userName}
                     </span>
                     <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400 block truncate">
-                      {userSubtitle}
+                      {accountEmail || userSubtitle}
                     </span>
+                    {accountRoles && accountRoles.length > 0 && (
+                      <div className="text-xs text-zinc-600 dark:text-zinc-300" style={{ paddingTop: '8px', overflowWrap: 'anywhere' }}>
+                        <span className="font-semibold">Assigned Roles</span>
+                        <div>{accountRoles.join(', ')}</div>
+                      </div>
+                    )}
                   </div>
                 ),
               },
@@ -274,10 +290,9 @@ export function PortalShell({
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle navigation menu"
-              className="md:hidden rounded text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+              className="md:hidden flex rounded text-zinc-600 dark:text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
               style={{
                 padding: '6px',
-                display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
@@ -317,7 +332,7 @@ export function PortalShell({
 
         {isMobileMenuOpen && (
           <div
-            className="md:hidden bg-black/70"
+            className="flex md:hidden bg-black/70"
             style={{
               position: 'fixed',
               top: 0,
@@ -325,7 +340,6 @@ export function PortalShell({
               bottom: 0,
               left: 0,
               zIndex: 50,
-              display: 'flex',
               boxSizing: 'border-box',
             }}
             onClick={() => setIsMobileMenuOpen(false)}
@@ -341,11 +355,11 @@ export function PortalShell({
                 justifyContent: 'space-between',
                 gap: '16px',
                 boxSizing: 'border-box',
-                overflowY: 'auto',
+                overflow: 'hidden',
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
                   <span className="font-bold text-xs text-zinc-900 dark:text-white capitalize truncate">
                     {brandTitle}
@@ -365,18 +379,22 @@ export function PortalShell({
                     <X style={{ width: '16px', height: '16px', flexShrink: 0 }} />
                   </button>
                 </div>
-                {renderNavTiles()}
+                <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', boxSizing: 'border-box' }}>
+                  {renderNavTiles()}
+                </div>
               </div>
 
-              <Button
-                variant="secondary"
-                size="sm"
-                fullWidth
-                leftIcon={<LogOut style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-                onClick={onLogout}
-              >
-                Sign Out
-              </Button>
+              <div style={{ flexShrink: 0 }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  leftIcon={<LogOut style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+                  onClick={onLogout}
+                >
+                  Sign Out
+                </Button>
+              </div>
             </div>
           </div>
         )}

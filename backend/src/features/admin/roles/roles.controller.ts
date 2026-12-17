@@ -1,3 +1,4 @@
+import { checkDelegation } from "../../../middleware/delegation";
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { RolesModel } from "./roles.model";
@@ -20,6 +21,7 @@ export class AdminRolesController {
 
   static async createRole(c: Context<AppEnv>) {
     const input = c.req.valid("json" as never) as CreateRoleInput;
+    await checkDelegation(c.get("user"), input);
     const created = await RolesModel.createRole(input);
     return c.json({ success: true, data: created }, 201);
   }
@@ -27,6 +29,7 @@ export class AdminRolesController {
   static async updateRole(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
     const input = c.req.valid("json" as never) as UpdateRoleInput;
+    await checkDelegation(c.get("user"), input);
     const updated = await RolesModel.updateRole(id, input);
     if (!updated) {
       return c.json({ success: false, error: "Role not found" }, 404);
@@ -52,6 +55,7 @@ export class AdminRolesController {
   static async assignUserRoles(c: Context<AppEnv>) {
     const userId = c.req.param("userId")!;
     const { roleIds } = c.req.valid("json" as never) as AssignUserRolesInput;
+    await checkDelegation(c.get("user"), { roleIds });
     const assigned = await RolesModel.assignRolesToUser(userId, roleIds);
     return c.json({
       success: true,

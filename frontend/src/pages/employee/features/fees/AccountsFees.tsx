@@ -3,6 +3,7 @@ import { Receipt, CheckCircle2, Clock, AlertTriangle, Plus } from 'lucide-react'
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Button,
   Badge,
   Card,
@@ -23,6 +24,7 @@ import {
   FormStack,
   Input,
   Select,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type AccountsFeeItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -100,18 +102,7 @@ export default function AccountsFees() {
   const settledCount = fees.filter((f) => f.status === 'COMPLETED').length;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Tuition & Fees"
         badge={isLoading ? 'Loading...' : `${settledCount} Settled`}
@@ -131,21 +122,12 @@ export default function AccountsFees() {
         }
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard label="Total Collected" value={`$${totalCollected.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Receipt} trend={`${fees.length} Receipts`} trendDirection="up" accentTheme="emerald" benchmark="Current Term" />
         <MetricCard label="Settled Rate" value={fees.length > 0 ? `${Math.round((settledCount / fees.length) * 100)}%` : '0%'} icon={CheckCircle2} trend="Completed" trendDirection="up" accentTheme="emerald" benchmark="Processed" />
         <MetricCard label="Payment Methods" value={fees.length > 0 ? `${new Set(fees.map((f) => f.paymentMethod)).size} Types` : '0'} icon={Clock} trend="Channels" trendDirection="neutral" accentTheme="scholar" benchmark="Verified" />
         <MetricCard label="Pending Audit" value={fees.filter((f) => f.status !== 'COMPLETED').length} icon={AlertTriangle} trend="In Review" trendDirection="neutral" accentTheme="gold" benchmark="Queue" />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -155,7 +137,7 @@ export default function AccountsFees() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="820px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '180px', padding: '12px 16px' }}>Transaction</TableHead>
@@ -168,40 +150,36 @@ export default function AccountsFees() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={6} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading fee records...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={6} message="Loading fee records..." />
                 ) : fees.length === 0 ? (
                   <TableEmptyState colSpan={6} title="No fee records" description="No accounts receivables recorded." />
                 ) : (
                   fees.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
                         <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block">{r.transactionId}</span>
                         <span className="text-[11px] text-zinc-500 truncate block">{r.remarks || '—'}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '180px', padding: '12px 12px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white block">
                           {r.student ? `${r.student.firstName} ${r.student.lastName}` : '—'}
                         </span>
                         <span className="font-mono text-[11px] text-zinc-500">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
                           ${parseFloat(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="font-mono text-[11px] text-zinc-700 dark:text-zinc-300">{r.paymentMethod}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
                           {r.paymentDate ? new Date(r.paymentDate).toLocaleDateString() : '—'}
                         </span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <Badge variant={r.status === 'COMPLETED' ? 'success' : 'warning'} size="sm" hasDot>
                           {r.status}
                         </Badge>
@@ -279,6 +257,6 @@ export default function AccountsFees() {
           </FormStack>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

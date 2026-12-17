@@ -3,23 +3,7 @@ import { eq } from "drizzle-orm";
 import { db, client } from "./index";
 import { permissions, roles, rolePermissions } from "./schema/index";
 
-const SEED_PERMISSIONS = [
-  { name: "users:read", description: "View users and directory", module: "Users" },
-  { name: "users:write", description: "Create and edit users", module: "Users" },
-  { name: "users:delete", description: "Delete users", module: "Users" },
-  { name: "roles:read", description: "View roles and permissions", module: "Roles" },
-  { name: "roles:write", description: "Create, edit, and assign roles", module: "Roles" },
-  { name: "academics:read", description: "View departments, programs, batches, and courses", module: "Academics" },
-  { name: "academics:write", description: "Manage departments, programs, batches, and courses", module: "Academics" },
-  { name: "attendance:read", description: "View attendance records", module: "Teacher" },
-  { name: "attendance:write", description: "Mark and update attendance", module: "Teacher" },
-  { name: "grades:read", description: "View exam results and gradebooks", module: "Teacher" },
-  { name: "grades:write", description: "Enter and publish grades", module: "Teacher" },
-  { name: "finance:read", description: "View fee payments and ledgers", module: "Accounts" },
-  { name: "finance:write", description: "Manage fees, payroll, and ledgers", module: "Accounts" },
-  { name: "it:read", description: "View IT infrastructure and tickets", module: "IT" },
-  { name: "it:write", description: "Manage IT systems, security, and tickets", module: "IT" },
-];
+import { SEED_PERMISSIONS } from "./permissions";
 
 const SEED_ROLES: Array<{
   name: string;
@@ -37,6 +21,8 @@ const SEED_ROLES: Array<{
       "attendance:write",
       "grades:read",
       "grades:write",
+      "notes:read",
+      "notes:write",
     ],
   },
   {

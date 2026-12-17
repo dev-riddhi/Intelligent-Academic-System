@@ -686,6 +686,38 @@ Deletes student record and cascades removal of associated `users` entity and `us
 
 ---
 
+### Student enrollment management
+
+All routes under `/api/v1/admin/enrollments` require an administrator bearer token.
+Create the student profile first. Use its `id` (the student ID) for enrollment.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| POST | `/admin/enrollments` | Create an enrollment and return the saved row with HTTP 201 |
+| GET | `/admin/enrollments` | List enrollments by enrollment date, newest first |
+| GET | `/admin/enrollments/:id` | Read one enrollment with student, program, academic year, batch and class details |
+| PATCH | `/admin/enrollments/:id` | Change the batch, class, enrollment date or status and return the updated row |
+
+Example request for `POST /api/v1/admin/enrollments`
+
+```json
+{
+  "studentId": "550e8400-e29b-41d4-a716-446655440001",
+  "programId": "550e8400-e29b-41d4-a716-446655440002",
+  "academicYearId": "550e8400-e29b-41d4-a716-446655440003",
+  "batchId": "550e8400-e29b-41d4-a716-446655440004",
+  "classId": "550e8400-e29b-41d4-a716-446655440005",
+  "enrollmentDate": "2026-08-01",
+  "status": "ACTIVE"
+}
+```
+
+Only the student, program and academic year IDs are required. The date defaults to the database's current date and status defaults to `ACTIVE`. The batch and class are optional. The batch must match the program and academic year. A class requires a batch and must belong to it. Changing or clearing the batch clears the previous class unless the request includes a valid replacement. Send `{"classId": null}` to clear only the class. Reassign enrollments before moving a class to a different batch.
+
+Filter the list by `studentId`, `programId`, `academicYearId`, `batchId`, `classId` or `status`. Pagination uses `limit` (1–100, default 50) and `offset` (default 0). Successful responses wrap the result in `{ "success": true, "data": ... }`.
+
+To preserve history, change status to `COMPLETED`, `SUSPENDED` or `DROPPED` before activating another enrollment. Reuse the existing record for the same student, program and year. Duplicate records and simultaneous active enrollments return 409. A mismatched batch returns 400. A missing enrollment returns 404.
+
 ### Admin Academic Governance
 
 #### `GET /api/v1/admin/departments`, `POST /api/v1/admin/departments`, `GET/PATCH/DELETE /api/v1/admin/departments/:id`
@@ -730,14 +762,13 @@ Full CRUD curricular course catalog and credit management.
 }
 ```
 
-#### `/api/v1/admin/timetables`
-Admin timetable CRUD. `GET` lists sessions with batch, semester, subject, and teacher details. `POST` creates a session; `PATCH /:id` edits it; `DELETE /:id` removes it. `GET /teachers` and `GET /subjects` provide form choices.
+#### `/api/v1/admin/timetable`
+Admin weekly timetable CRUD. Each recurring weekday/time slot belongs to a class; the class belongs to a batch and may be assigned a semester. `GET` lists slots with class, batch, semester, subject, and teacher details. `POST` creates a weekly slot; `PATCH /:id` edits it; `DELETE /:id` removes it. `GET /teachers` and `GET /subjects` provide form choices.
 
 ##### POST Body:
 ```json
 {
-  "batchId": "0192e2fb-721a-7db0-880d-13c588e1bb34",
-  "semesterId": "0192e2fb-721a-7db0-880d-13c588e1bb35",
+  "classId": "0192e2fb-721a-7db0-880d-13c588e1bb34",
   "subjectId": "0192e2fb-721a-7db0-880d-13c588e1bb36",
   "facultyId": "0192e2fb-721a-7db0-880d-13c588e1bb37",
   "dayOfWeek": "MONDAY",
@@ -762,7 +793,7 @@ Full CRUD academic year calendar and term configuration.
 
 #### Admin batches and generated semesters
 
-`GET /api/v1/admin/batches`, `POST /api/v1/admin/batches`, `GET/PATCH/DELETE /api/v1/admin/batches/:id` manage program batches. Creating or updating a batch synchronizes its semesters to twice the selected program's `durationYears`. The list endpoint `GET /api/v1/admin/batches/semesters?batchId=:id` remains available for course and timetable forms.
+`GET /api/v1/admin/batches`, `POST /api/v1/admin/batches`, `GET/PATCH/DELETE /api/v1/admin/batches/:id` manage program batches. Creating or updating a batch synchronizes its semesters to twice the selected program's `durationYears`. The list endpoint `GET /api/v1/admin/batches/semesters?batchId=:id` remains available for course forms. Classes are created through `/api/v1/admin/classes` and assigned to a batch; timetable entries select a class.
 
 When an update would remove semesters referenced by courses, curriculum subjects, faculty assignments, attendance, or timetable entries, the update returns `409 Conflict` and keeps the existing batch and semesters.
 
@@ -839,7 +870,7 @@ Lists batch and semester subject assignments for this professor.
 
 #### `GET /api/v1/employee/teacher/timetable`
 Requires `academics:read`.
-Returns the authenticated teacher's weekly sessions, each linked to a batch, semester, subject, and room.
+Returns the authenticated teacher's weekly sessions, each linked to a class, batch, semester, subject, and room.
 
 ##### Response (`200 OK`)
 ```json
@@ -849,7 +880,7 @@ Returns the authenticated teacher's weekly sessions, each linked to a batch, sem
     {
       "id": "fa-demo-01",
       "subject": { "name": "Artificial Intelligence & Neural Nets", "code": "CS405", "credits": 4 },
-      "class": { "name": "CSE Section A - Year 4", "semester": 7, "section": "A" },
+      "class": { "name": "CSE Section A - Year 4", "section": "A", "batch": { "name": "Batch 2023" }, "semester": { "name": "Semester 7" } },
       "isPrimary": true
     }
   ]
@@ -1049,7 +1080,7 @@ Student attendance records across all enrolled courses and overall compliance pe
 
 #### `GET /api/v1/student/schedule`
 Weekly class timetable with slot timings, course codes, classroom locations, and instructors.
-The schedule is derived from the student's active enrollment batch.
+The weekly schedule shows the active enrollment’s assigned class. A batch without a class assignment shows all classes in that batch. A student without an active batch has an empty schedule. Each slot includes its class name.
 
 ##### Response (`200 OK`)
 ```json
@@ -1066,7 +1097,8 @@ The schedule is derived from the student's active enrollment batch.
             "course": "CS405 Artificial Intelligence",
             "instructor": "Dr. Sarah Chen",
             "room": "Turing Hall 401",
-            "type": "LECTURE"
+            "type": "LECTURE",
+            "className": "CSE Section A · Sec A"
           }
         ]
       }
@@ -1196,18 +1228,19 @@ All database entities are built using **PostgreSQL** with UUIDv7 primary keys, e
 | | `academic-year.ts` | `academic_years` | Academic calendars with current-term indicator |
 | | `semester.ts` | `semesters` | Numerical terms/semesters linked to academic years |
 | | `batch.ts` | `batches` | Cohorts linked to program & academic year |
+| | `class.ts` | `classes` | Classes assigned to batches, with optional semester and room |
 | | `section.ts` | `sections` | Student sections within cohorts |
 | | `course.ts` | `courses` | Curricular courses & credit allocations |
 | | `subject.ts` | `subjects` | Subjects with THEORY/PRACTICAL/LAB/PROJECT classification |
 | | `subject-prerequisite.ts` | `subject_prerequisites` | Composite-key prerequisite dependencies |
 | | `curriculum.ts` | `curriculums` | Program degree curricula per academic year |
 | | `curriculum-subject.ts` | `curriculum_subjects` | Subjects assigned to a curriculum & term |
-| | `timetable.ts` | `timetables` | Weekly batch, semester, subject, and teacher schedule slots |
+| | `timetable.ts` | `timetables` | Weekly class, subject, and teacher schedule slots |
 | **Employee Domain** | `employee.ts` | `employees` | Employee-specific details mapped 1-to-1 to `users.id` via `user_id` (`employee_code`, `department_id`, `designation`, `joining_date`, `employment_type`, `is_faculty`) |
 | | `employee-role.ts` | `employee_roles` | Many-to-many assignments between employees and dynamically created roles |
 | | `faculty-assignment.ts` | `faculty_assignments` | Teaching appointments per class, subject, & academic year |
 | **Student Domain** | `student.ts` | `students` | Student-specific details mapped 1-to-1 to `users.id` via `user_id` (`student_code`, `roll_number`, `date_of_birth`, `gender`, `blood_group`, `guardian_name`, `guardian_phone`, `address`) |
-| | `student-enrollment.ts` | `student_enrollments` | Program and academic year enrollment status |
+| | `student-enrollment.ts` | `student_enrollments` | Program, academic year, optional batch and class, and enrollment status |
 | | `student-guardian.ts` | `student_guardians` | Emergency and parental contact records |
 | | `student-document.ts` | `student_documents` | Certificates, transcripts, & verification files |
 | | `attendance.ts` | `attendance` | Daily attendance roll call records per subject & class |

@@ -1,57 +1,30 @@
-import { Context, Next } from "hono";
-import { AppEnv } from "./auth.middleware";
+import type { MiddlewareHandler } from "hono";
+import type { AppEnv } from "./auth.middleware";
+import { getEmployeeAccess } from "../features/employee/employee-access.helper";
 
-/**
- * Middleware restricting access to users with the 'employee' or 'admin' role.
- */
-export const requireEmployee = async (c: Context<AppEnv>, next: Next) => {
+export const requireEmployee: MiddlewareHandler<AppEnv> = async (c, next) => {
   const user = c.get("user");
-  if (!user) {
-    return c.json({ success: false, error: "Unauthorized: Session missing" }, 401);
+  if (user.role === "admin") return next();
+  if (user.role !== "employee") {
+    return c.json({ success: false, error: "Staff access required" }, 403);
   }
-
-  if (user.role !== "employee" && user.role !== "admin") {
-    return c.json(
-      {
-        success: false,
-        error: `Forbidden: Employee privileges required. Current role: '${user.role}'`,
-      },
-      403
-    );
-  }
-
-  await next();
+  c.set("user", { ...user, ...await getEmployeeAccess(user.id) });
+  return next();
 };
 
-export const requireEmployeePermission = (permission: string) => {
-  return async (c: Context<AppEnv>, next: Next) => {
+export function requireEmployeePermission(permission: string): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
     const user = c.get("user");
-    if (!user) {
-      return c.json({ success: false, error: "Unauthorized: Session missing" }, 401);
-    }
-
-    if (user.role === "admin") {
-      await next();
-      return;
-    }
-
-    if (user.role !== "employee") {
-      return c.json(
-        { success: false, error: "Forbidden: Employee privileges required" },
-        403
-      );
-    }
-
-    if (!user.permissions?.includes(permission)) {
-      return c.json(
-        {
-          success: false,
-          error: `Forbidden: The '${permission}' permission is required`,
-        },
-        403
-      );
-    }
-
-    await next();
+    if (user.role === "admin" || user.permissions?.includes(permission)) return next();
+    return c.json({ success: false, error: "Missing permission " + permission }, 403);
   };
-};
+}
+
+export function requireModule(module: string): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const method = c.req.method;
+    const action = method === "GET" || method === "HEAD" ? "read"
+      : method === "DELETE" && module === "users" ? "delete" : "write";
+    return requireEmployeePermission(module + ":" + action)(c, next);
+  };
+}

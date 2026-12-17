@@ -1,20 +1,21 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { employees, semesters, subjects, timetables } from "../../../db/schema/index";
+import { classes, courses, employees, subjects, timetables } from "../../../db/schema/index";
 import type { TimetableInput, UpdateTimetableInput } from "./timetable.validator";
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+const teacherName = { columns: { firstName: true, lastName: true } } as const;
+
 const withDetails = {
-  batch: { with: { program: true, academicYear: true } },
-  semester: true,
+  class: { with: { batch: { with: { program: true, academicYear: true } } } },
   subject: true,
-  faculty: { with: { user: true } },
+  faculty: { with: { user: teacherName } },
 } as const;
 
 export class AdminTimetableModel {
-  static async list(filters?: { batchId?: string; semesterId?: string }) {
+  static async list(filters?: { classId?: string }) {
     const conditions = [];
-    if (filters?.batchId) conditions.push(eq(timetables.batchId, filters.batchId));
-    if (filters?.semesterId) conditions.push(eq(timetables.semesterId, filters.semesterId));
+    if (filters?.classId) conditions.push(eq(timetables.classId, filters.classId));
 
     return db.query.timetables.findMany({
       where: conditions.length > 0 ? and(...conditions) : undefined,
@@ -37,12 +38,44 @@ export class AdminTimetableModel {
   static async listTeachers() {
     return db.query.employees.findMany({
       where: eq(employees.isFaculty, true),
-      with: { user: true, department: true },
+      with: { user: teacherName, department: true },
     });
   }
 
-  private static async assertSlotAvailable(slot: TimetableInput, excludeId?: string) {
-    const sameDay = await db.query.timetables.findMany({
+  private static async resolveSubject(tx: Transaction, slot: TimetableInput) {
+    if (!slot.courseId) {
+      if (!slot.subjectId) throw new Error("Select a subject.");
+      return slot.subjectId;
+    }
+
+    const classRecord = await tx.query.classes.findFirst({ where: eq(classes.id, slot.classId) });
+    if (!classRecord) throw new Error("The selected class no longer exists.");
+    const course = await tx.query.courses.findFirst({ where: eq(courses.id, slot.courseId) });
+    if (!course) throw new Error("The selected course no longer exists.");
+    if (course.batchId && course.batchId !== classRecord.batchId) {
+      throw new Error("This course is not assigned to the selected class's batch.");
+    }
+
+    // Timetables reference subjects. Create the course's subject only as part of a successful save.
+    const { code, name, departmentId, credits } = course;
+    const [created] = await tx.insert(subjects).values({ code, name, departmentId, credits })
+      .onConflictDoNothing({ target: subjects.code }).returning({ id: subjects.id });
+    if (created) return created.id;
+
+    const subject = await tx.query.subjects.findFirst({ where: eq(subjects.code, code) });
+    if (!subject || subject.departmentId !== departmentId || subject.name !== name) {
+      throw new Error("A different subject already uses this course code.");
+    }
+    return subject.id;
+  }
+
+  private static async assertSlotAvailable(tx: Transaction, slot: TimetableInput, excludeId?: string) {
+    if (slot.startTime.slice(0, 5) >= slot.endTime.slice(0, 5)) {
+      throw new Error("The end time must be later than the start time.");
+    }
+    const classRecord = await tx.query.classes.findFirst({ where: eq(classes.id, slot.classId) });
+    if (!classRecord) throw new Error("Choose an existing class.");
+    const sameDay = await tx.query.timetables.findMany({
       where: eq(timetables.dayOfWeek, slot.dayOfWeek),
     });
 
@@ -56,8 +89,8 @@ export class AdminTimetableModel {
       const overlaps = newStart < rowEnd && newEnd > rowStart;
       if (!overlaps) continue;
 
-      if (row.batchId === slot.batchId && row.semesterId === slot.semesterId) {
-        throw new Error("Batch & semester already has a session in this time slot.");
+      if (row.classId === slot.classId) {
+        throw new Error("This class already has a session in this time slot.");
       }
       if (row.facultyId === slot.facultyId) {
         throw new Error("Selected teacher is already scheduled in this time slot.");
@@ -69,26 +102,28 @@ export class AdminTimetableModel {
   }
 
   static async create(data: TimetableInput) {
-    await this.assertSlotAvailable(data);
-    const [created] = await db.insert(timetables).values(data).returning();
-    return this.findById(created.id);
+    return db.transaction(async (tx) => {
+      await this.assertSlotAvailable(tx, data);
+      const subjectId = await this.resolveSubject(tx, data);
+      const { courseId, ...fields } = data;
+      const [created] = await tx.insert(timetables).values({ ...fields, subjectId }).returning();
+      return tx.query.timetables.findFirst({ where: eq(timetables.id, created.id), with: withDetails });
+    });
   }
 
   static async update(id: string, data: UpdateTimetableInput) {
-    const existing = await db.query.timetables.findFirst({
-      where: eq(timetables.id, id),
+    return db.transaction(async (tx) => {
+      const existing = await tx.query.timetables.findFirst({ where: eq(timetables.id, id) });
+      if (!existing) return null;
+      const merged = { ...existing, ...data };
+      await this.assertSlotAvailable(tx, merged, id);
+      const subjectId = await this.resolveSubject(tx, merged);
+      const { courseId, ...fields } = data;
+      await tx.update(timetables)
+        .set({ ...fields, subjectId, updatedAt: new Date() })
+        .where(eq(timetables.id, id));
+      return tx.query.timetables.findFirst({ where: eq(timetables.id, id), with: withDetails });
     });
-    if (!existing) return null;
-
-    const merged = { ...existing, ...data } as TimetableInput;
-    await this.assertSlotAvailable(merged, id);
-
-    await db
-      .update(timetables)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(timetables.id, id));
-
-    return this.findById(id);
   }
 
   static async delete(id: string) {

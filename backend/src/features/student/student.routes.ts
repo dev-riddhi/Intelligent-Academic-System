@@ -1,3 +1,5 @@
+import { marksRoutes } from "./marks/marks.routes";
+import { notesRoutes } from "./notes/notes.routes";
 import { Hono } from "hono";
 import { AppEnv, requireAuth } from "../../middleware/auth.middleware";
 import { requireStudent } from "../../middleware/student.middleware";
@@ -18,3 +20,5 @@ studentRouter.route("/attendance", studentAttendanceRoutes);
 studentRouter.route("/schedule", studentScheduleRoutes);
 studentRouter.route("/tuition", studentTuitionRoutes);
 studentRouter.route("/documents", studentDocumentsRoutes);
+studentRouter.route("/marks", marksRoutes);
+studentRouter.route("/notes", notesRoutes);

@@ -7,6 +7,10 @@ import type {
 } from "./attendance.validator";
 
 export class AdminAttendanceController {
+  static async options(c: Context<AppEnv>) {
+    return c.json({ success: true, data: await AdminAttendanceModel.options() });
+  }
+
   static async listStudents(c: Context<AppEnv>) {
     const data = await AdminAttendanceModel.listStudents();
     return c.json({ success: true, data });

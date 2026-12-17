@@ -5,6 +5,7 @@ import { students } from "./student";
 import { programs } from "./program";
 import { academicYears } from "./academic-year";
 import { batches } from "./batch";
+import { classes } from "./class";
 
 export const studentEnrollments = pgTable(
   "student_enrollments",
@@ -20,6 +21,9 @@ export const studentEnrollments = pgTable(
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),
     batchId: uuid("batch_id").references(() => batches.id, {
+      onDelete: "set null",
+    }),
+    classId: uuid("class_id").references(() => classes.id, {
       onDelete: "set null",
     }),
     enrollmentDate: date("enrollment_date").defaultNow().notNull(),

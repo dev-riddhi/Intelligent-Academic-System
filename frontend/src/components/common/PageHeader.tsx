@@ -85,7 +85,7 @@ export function PageHeader({
             flexDirection: 'column',
             gap: '6px',
             minWidth: 0,
-            flex: 1,
+            flex: '1 1 240px',
             boxSizing: 'border-box',
           }}
         >
@@ -104,6 +104,7 @@ export function PageHeader({
               style={{
                 fontSize: '24px',
                 lineHeight: 1.2,
+                overflowWrap: 'anywhere',
                 margin: 0,
               }}
             >
@@ -165,7 +166,8 @@ export function PageHeader({
               alignItems: 'center',
               gap: '10px',
               flexWrap: 'wrap',
-              flexShrink: 0,
+              minWidth: 0,
+              maxWidth: '100%',
               boxSizing: 'border-box',
             }}
           >

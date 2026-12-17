@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Save, CheckCircle2, Loader2 } from 'lucide-react';
+import { Save } from 'lucide-react';
 import {
   Button,
   Card,
@@ -9,6 +9,9 @@ import {
   FormGrid,
   FormStack,
   Input,
+  LoadingState,
+  Notice,
+  Checkbox,
 } from '@/components/common';
 import { adminApi, type AdminSettingsData } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -74,48 +77,14 @@ export default function AdminSettings() {
 
   return (
     <>
-      {toastMessage && (
-        <div
-          role="status"
-          className="academic-surface border border-emerald-500/30 rounded-lg text-xs font-medium text-emerald-800 dark:text-emerald-400"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 16px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <CheckCircle2
-            style={{ width: '16px', height: '16px', flexShrink: 0 }}
-            className="text-emerald-600 dark:text-emerald-400"
-          />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastMessage && <Notice variant="success">{toastMessage}</Notice>}
 
       <PageHeader title="Settings" />
 
       <Card>
         <CardContent>
           {loading ? (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '32px 0',
-                gap: '8px',
-                boxSizing: 'border-box',
-              }}
-              className="text-zinc-500 text-xs"
-            >
-              <Loader2
-                style={{ width: '16px', height: '16px', flexShrink: 0 }}
-                className="animate-spin text-zinc-400"
-              />
-              <span>Loading settings...</span>
-            </div>
+            <LoadingState message="Loading settings..." />
           ) : (
             <form onSubmit={handleSubmit}>
               <FormStack style={{ gap: '24px' }}>
@@ -178,53 +147,16 @@ export default function AdminSettings() {
                         boxSizing: 'border-box',
                       }}
                     >
-                      <label
-                        className="cursor-pointer"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          minWidth: 0,
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={settings.ferpaStrictPolicy || false}
-                          onChange={(e) =>
-                            setSettings({ ...settings, ferpaStrictPolicy: e.target.checked })
-                          }
-                          className="rounded border-zinc-300 dark:border-zinc-700"
-                          style={{ flexShrink: 0 }}
-                        />
-                        <span className="text-xs font-medium text-zinc-900 dark:text-white">
-                          Enforce Strict FERPA Policy
-                        </span>
-                      </label>
-
-                      <label
-                        className="cursor-pointer"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          minWidth: 0,
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={settings.allowSelfRegistration || false}
-                          onChange={(e) =>
-                            setSettings({ ...settings, allowSelfRegistration: e.target.checked })
-                          }
-                          className="rounded border-zinc-300 dark:border-zinc-700"
-                          style={{ flexShrink: 0 }}
-                        />
-                        <span className="text-xs font-medium text-zinc-900 dark:text-white">
-                          Allow Public Student Self-Registration
-                        </span>
-                      </label>
+                      <Checkbox
+                        label="Enforce Strict FERPA Policy"
+                        checked={settings.ferpaStrictPolicy || false}
+                        onChange={(e) => setSettings({ ...settings, ferpaStrictPolicy: e.target.checked })}
+                      />
+                      <Checkbox
+                        label="Allow Public Student Self-Registration"
+                        checked={settings.allowSelfRegistration || false}
+                        onChange={(e) => setSettings({ ...settings, allowSelfRegistration: e.target.checked })}
+                      />
                     </div>
                   </FormField>
                 </FormGrid>
@@ -245,17 +177,9 @@ export default function AdminSettings() {
                     type="submit"
                     variant="primary"
                     size="md"
-                    disabled={loading || saving}
-                    leftIcon={
-                      saving ? (
-                        <Loader2
-                          style={{ width: '14px', height: '14px', flexShrink: 0 }}
-                          className="animate-spin"
-                        />
-                      ) : (
-                        <Save style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-                      )
-                    }
+                    disabled={loading}
+                    isLoading={saving}
+                    leftIcon={<Save size={14} />}
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
                   </Button>

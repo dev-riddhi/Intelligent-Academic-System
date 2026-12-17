@@ -205,7 +205,7 @@ export default function AdminBatches() {
       <Card>
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="640px">
+            <Table minWidth="690px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '220px', padding: '12px 16px' }}>Batch Name</TableHead>

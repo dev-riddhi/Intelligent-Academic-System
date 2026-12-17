@@ -1,3 +1,5 @@
 **Frontend:** Frontend-specific conventions have not been defined yet; add them here when ready.
 
 **Backend:** For each feature under the `admin`, `employee`, and `student` groups, organize code into model, controller, validator, and routes files. Do not reference another feature’s model, controller, validator, or routes. Models own CRUD queries to database tables; controllers handle route logic by calling functions; validators use Zod to check JSON request structures; routes expose the feature’s API endpoints. Add a services file only when the feature needs simple services such as asynchronous notifications, and keep those services from repeatedly calling the server. Not every feature needs a services file.
+
+**Database migrations:** Never edit generated SQL migration files directly. Make schema changes in the Drizzle schema, then use `npm run db:generate` and `npm run db:migrate` from `backend/`. If a generated migration needs correction, update the Drizzle schema or migration inputs and regenerate it.

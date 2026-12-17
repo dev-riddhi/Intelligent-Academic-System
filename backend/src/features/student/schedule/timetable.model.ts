@@ -1,13 +1,12 @@
-import { eq, asc, and } from "drizzle-orm";
+import { eq, asc, and, inArray } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { academicYears, timetables } from "../../../db/schema/index";
+import { academicYears, classes, timetables } from "../../../db/schema/index";
 
 export type Timetable = typeof timetables.$inferSelect;
 export type NewTimetable = typeof timetables.$inferInsert;
 
 const timetableRelations = {
-  batch: true,
-  semester: true,
+  class: { with: { batch: true } },
   subject: true,
   faculty: { with: { user: true } },
 } as const;
@@ -20,14 +19,6 @@ export class TimetableModel {
     return db.query.timetables.findFirst({ where: eq(timetables.id, id), with: timetableRelations });
   }
 
-  static async findByBatchAndSemester(batchId: string, semesterId: string) {
-    return db.query.timetables.findMany({
-      where: and(eq(timetables.batchId, batchId), eq(timetables.semesterId, semesterId)),
-      orderBy: [asc(timetables.dayOfWeek), asc(timetables.startTime)],
-      with: timetableRelations,
-    });
-  }
-
   static async findByFacultyId(facultyId: string) {
     return db.query.timetables.findMany({
       where: eq(timetables.facultyId, facultyId),
@@ -36,10 +27,17 @@ export class TimetableModel {
     });
   }
 
-  static async findMany(options?: { batchId?: string; semesterId?: string; facultyId?: string }) {
+  static async findMany(options?: { batchId?: string; classId?: string | null; facultyId?: string }) {
     const conditions = [];
-    if (options?.batchId) conditions.push(eq(timetables.batchId, options.batchId));
-    if (options?.semesterId) conditions.push(eq(timetables.semesterId, options.semesterId));
+    if (options?.classId) conditions.push(eq(timetables.classId, options.classId));
+    if (options?.batchId) {
+      const groupClasses = await db.query.classes.findMany({
+        where: eq(classes.batchId, options.batchId),
+        columns: { id: true },
+      });
+      if (!groupClasses.length) return [];
+      conditions.push(inArray(timetables.classId, groupClasses.map((item) => item.id)));
+    }
     if (options?.facultyId) conditions.push(eq(timetables.facultyId, options.facultyId));
     return db.query.timetables.findMany({
       where: conditions.length ? and(...conditions) : undefined,

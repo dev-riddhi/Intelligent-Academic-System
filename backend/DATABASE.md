@@ -94,8 +94,9 @@ erDiagram
     academic_years ||--o{ batches : aligns
     academic_years ||--o{ curriculums : schedules
     batches ||--o{ sections : contains
-    batches ||--o{ timetables : schedules
-    semesters ||--o{ timetables : schedules
+    batches ||--o{ classes : groups
+    semesters ||--o{ classes : terms
+    classes ||--o{ timetables : schedules
     employees ||--o{ timetables : teaches
 ```
 

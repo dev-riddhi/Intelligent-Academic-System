@@ -163,65 +163,65 @@ export const employeeApi = {
     request<ApiResponse<EmployeeOverviewData>>('/employee/dashboard'),
 
   getTeacherSections: (): Promise<ApiResponse<TeacherSectionItem[]>> =>
-    request<ApiResponse<TeacherSectionItem[]>>('/employee/teacher/sections'),
+    request<ApiResponse<TeacherSectionItem[]>>('/employee/sections'),
 
-  getTeacherTimetable: (): Promise<ApiResponse<Array<{ id: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null; batch?: { name: string }; semester?: { name: string }; subject?: { name: string; code: string }; faculty?: { user?: { firstName: string; lastName: string } } }>>> => request('/employee/teacher/timetable'),
+  getTeacherTimetable: (): Promise<ApiResponse<Array<{ id: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null; class?: { name: string; section: string; batch?: { name: string } }; subject?: { name: string; code: string }; faculty?: { user?: { firstName: string; lastName: string } } }>>> => request('/employee/timetable'),
 
   getTeacherAttendance: (params?: { batchId?: string; semesterId?: string; subjectId?: string; date?: string }): Promise<ApiResponse<TeacherAttendanceRecord[]>> =>
-    request<ApiResponse<TeacherAttendanceRecord[]>>('/employee/teacher/attendance', { params }),
+    request<ApiResponse<TeacherAttendanceRecord[]>>('/employee/attendance', { params }),
 
   recordTeacherAttendance: (data: { studentId: string; batchId: string; semesterId: string; subjectId: string; date: string; status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'; remarks?: string }): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>('/employee/teacher/attendance', {
+    request<ApiResponse<any>>('/employee/attendance', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   getGradebook: (examId?: string): Promise<ApiResponse<TeacherGradebookItem[]>> =>
-    request<ApiResponse<TeacherGradebookItem[]>>('/employee/teacher/gradebook', {
+    request<ApiResponse<TeacherGradebookItem[]>>('/employee/marks', {
       params: examId ? { examId } : undefined,
     }),
 
   submitTeacherGrade: (data: { examId: string; studentId: string; marksObtained: number; grade?: string; remarks?: string; isAbsent?: boolean }): Promise<ApiResponse<TeacherGradebookItem>> =>
-    request<ApiResponse<TeacherGradebookItem>>('/employee/teacher/gradebook', {
+    request<ApiResponse<TeacherGradebookItem>>('/employee/marks', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   getITInfrastructure: (): Promise<ApiResponse<ITInfrastructureData>> =>
-    request<ApiResponse<ITInfrastructureData>>('/employee/it/infrastructure'),
+    request<ApiResponse<ITInfrastructureData>>('/employee/infrastructure'),
 
   getITSecurity: (): Promise<ApiResponse<ITSecurityData>> =>
-    request<ApiResponse<ITSecurityData>>('/employee/it/security'),
+    request<ApiResponse<ITSecurityData>>('/employee/security'),
 
   getITTickets: (): Promise<ApiResponse<ITTicketItem[]>> =>
-    request<ApiResponse<ITTicketItem[]>>('/employee/it/tickets'),
+    request<ApiResponse<ITTicketItem[]>>('/employee/tickets'),
 
   createITTicket: (data: { title: string; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; category: string; reportedBy?: string }): Promise<ApiResponse<ITTicketItem>> =>
-    request<ApiResponse<ITTicketItem>>('/employee/it/tickets', {
+    request<ApiResponse<ITTicketItem>>('/employee/tickets', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   updateITTicket: (id: string, data: { status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' }): Promise<ApiResponse<ITTicketItem>> =>
-    request<ApiResponse<ITTicketItem>>(`/employee/it/tickets/${id}`, {
+    request<ApiResponse<ITTicketItem>>(`/employee/tickets/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
 
   getAccountsFees: (): Promise<ApiResponse<AccountsFeeItem[]>> =>
-    request<ApiResponse<AccountsFeeItem[]>>('/employee/accounts/fees'),
+    request<ApiResponse<AccountsFeeItem[]>>('/employee/fees'),
 
   recordAccountsFee: (data: { studentId: string; transactionId: string; amount: number; paymentMethod: string; remarks?: string }): Promise<ApiResponse<AccountsFeeItem>> =>
-    request<ApiResponse<AccountsFeeItem>>('/employee/accounts/fees', {
+    request<ApiResponse<AccountsFeeItem>>('/employee/fees', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   getAccountsPayroll: (): Promise<ApiResponse<AccountsPayrollItem[]>> =>
-    request<ApiResponse<AccountsPayrollItem[]>>('/employee/accounts/payroll'),
+    request<ApiResponse<AccountsPayrollItem[]>>('/employee/payroll'),
 
   getAccountsLedgers: (): Promise<ApiResponse<AccountsLedgerItem[]>> =>
-    request<ApiResponse<AccountsLedgerItem[]>>('/employee/accounts/ledgers'),
+    request<ApiResponse<AccountsLedgerItem[]>>('/employee/ledgers'),
 };
 
 export default employeeApi;

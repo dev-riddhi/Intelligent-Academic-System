@@ -5,9 +5,11 @@ import { db, client } from "./index";
 import {
   users,
   employees,
+  students,
   departments,
   roles,
   userRoles,
+  employeeRoles,
 } from "./schema/index";
 
 const ROLE_USERS: Array<{
@@ -17,7 +19,6 @@ const ROLE_USERS: Array<{
   lastName: string;
   employeeCode: string;
   designation: string;
-  roleType: "TEACHER" | "IT" | "ACCOUNTS" | "STAFF";
   isFaculty: boolean;
   roleName: string;
 }> = [
@@ -28,7 +29,6 @@ const ROLE_USERS: Array<{
     lastName: "Turing",
     employeeCode: "EMP-TCH-001",
     designation: "Associate Professor",
-    roleType: "TEACHER",
     isFaculty: true,
     roleName: "Teacher",
   },
@@ -39,7 +39,6 @@ const ROLE_USERS: Array<{
     lastName: "Hopper",
     employeeCode: "EMP-IT-001",
     designation: "Systems Administrator",
-    roleType: "IT",
     isFaculty: false,
     roleName: "IT Administrator",
   },
@@ -50,7 +49,6 @@ const ROLE_USERS: Array<{
     lastName: "Lovelace",
     employeeCode: "EMP-ACC-001",
     designation: "Finance Officer",
-    roleType: "ACCOUNTS",
     isFaculty: false,
     roleName: "Accounts Officer",
   },
@@ -61,16 +59,14 @@ const ROLE_USERS: Array<{
     lastName: "Berners-Lee",
     employeeCode: "EMP-CRD-001",
     designation: "Academic Coordinator",
-    roleType: "STAFF",
     isFaculty: false,
     roleName: "Academic Coordinator",
   },
 ];
 
 export async function seedUsers() {
-  console.log("Seeding role-based employee users...");
+  console.log("Seeding role-based employee and student users...");
 
-  // Ensure at least one department exists
   const [defaultDept] = await db.select().from(departments).limit(1);
   if (!defaultDept) {
     throw new Error("No departments found. Run seedDepartments() first.");
@@ -78,9 +74,8 @@ export async function seedUsers() {
 
   const allRoles = await db.select().from(roles);
   const roleMap = new Map(allRoles.map((r) => [r.name, r.id]));
-  const empPasswordHash = await bcrypt.hash("Employee@123", 10);
+  const empPasswordHash = await bcrypt.hash("SecurePassword123!", 10);
 
-  // 2. Seed one Employee User per Role
   for (const u of ROLE_USERS) {
     let existingUser = await db.query.users.findFirst({
       where: eq(users.email, u.email),
@@ -112,19 +107,67 @@ export async function seedUsers() {
         isFaculty: u.isFaculty,
       });
 
-      console.log(`Created ${u.email} for role "${u.roleName}" (password: Employee@123)`);
+      console.log(`Created ${u.email} for role "${u.roleName}"`);
+    } else {
+      await db
+        .update(users)
+        .set({ passwordHash: empPasswordHash, userType: "EMPLOYEE", isActive: true })
+        .where(eq(users.id, existingUser.id));
     }
 
     const roleId = roleMap.get(u.roleName);
     if (roleId && existingUser) {
       await db
         .insert(userRoles)
-        .values({
-          userId: existingUser.id,
-          roleId,
-        })
+        .values({ userId: existingUser.id, roleId })
         .onConflictDoNothing();
+
+      const emp = await db.query.employees.findFirst({
+        where: eq(employees.userId, existingUser.id),
+      });
+      if (emp) {
+        await db
+          .insert(employeeRoles)
+          .values({ employeeId: emp.id, roleId })
+          .onConflictDoNothing();
+      }
     }
+  }
+
+  // Seed default student user
+  let studentUser = await db.query.users.findFirst({
+    where: eq(users.email, "student@academia.edu"),
+  });
+
+  if (!studentUser) {
+    const [createdStu] = await db
+      .insert(users)
+      .values({
+        userName: "student1",
+        email: "student@academia.edu",
+        passwordHash: empPasswordHash,
+        userType: "STUDENT",
+        isActive: true,
+        isVerified: true,
+        firstName: "John",
+        lastName: "Doe",
+      })
+      .returning();
+    studentUser = createdStu;
+
+    await db.insert(students).values({
+      userId: createdStu.id,
+      studentCode: "STU-2026-001",
+      rollNumber: "CS-2026-001",
+      dateOfBirth: "2004-05-15",
+      gender: "MALE",
+    });
+    console.log("Created student@academia.edu");
+  } else {
+    await db
+      .update(users)
+      .set({ passwordHash: empPasswordHash, userType: "STUDENT", isActive: true })
+      .where(eq(users.id, studentUser.id));
   }
 
   console.log("Users seeded successfully.");

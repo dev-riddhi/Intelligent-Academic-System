@@ -12,9 +12,11 @@ export class StudentModel {
       with: {
         user: true,
         enrollments: {
+          orderBy: (e, { desc }) => [desc(e.enrollmentDate), desc(e.updatedAt), desc(e.id)],
           with: {
             program: true,
             batch: true,
+            class: true,
             academicYear: true,
           },
         },
@@ -30,9 +32,11 @@ export class StudentModel {
       with: {
         user: true,
         enrollments: {
+          orderBy: (e, { desc }) => [desc(e.enrollmentDate), desc(e.updatedAt), desc(e.id)],
           with: {
             program: true,
             batch: true,
+            class: true,
             academicYear: true,
           },
         },

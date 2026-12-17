@@ -1,76 +1,23 @@
 import { eq } from "drizzle-orm";
-import { db } from "../../db/index";
-import { userRoles } from "../../db/schema/index";
+import { db } from "../../db";
+import { employees, employeeRoles, permissions, rolePermissions, roles } from "../../db/schema";
 
-export type EmployeeFeature = "teacher" | "it" | "accounts";
-
-const FEATURE_PERMISSIONS: Record<EmployeeFeature, string[]> = {
-  teacher: ["attendance:read", "attendance:write", "grades:read", "grades:write"],
-  it: ["it:read", "it:write"],
-  accounts: ["finance:read", "finance:write"],
-};
-
-export async function getEmployeeAccess(user: {
-  userId?: string;
-  id?: string;
-  role?: string;
-  roleType?: string | null;
-}) {
-  const roleUpper = (user.role || "").toUpperCase();
-  if (roleUpper === "ADMIN") {
-    return {
-      permissions: Object.values(FEATURE_PERMISSIONS).flat(),
-      accessibleFeatures: ["teacher", "it", "accounts"] as EmployeeFeature[],
-    };
-  }
-
-  const uid = user.userId || user.id;
-  const permissionSet = new Set<string>();
-
-  if (uid) {
-    const assigned = await db.query.userRoles.findMany({
-      where: eq(userRoles.userId, uid),
-      with: {
-        role: {
-          with: {
-            rolePermissions: {
-              with: {
-                permission: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    for (const ur of assigned) {
-      for (const rp of ur.role?.rolePermissions || []) {
-        if (rp.permission?.name) {
-          permissionSet.add(rp.permission.name);
-        }
-      }
+// Read assignments on every protected request so revocations affect open sessions.
+export async function getEmployeeAccess(userId: string) {
+  const rows = await db.select({ role: roles.name, permission: permissions.name })
+    .from(employees)
+    .innerJoin(employeeRoles, eq(employeeRoles.employeeId, employees.id))
+    .innerJoin(roles, eq(roles.id, employeeRoles.roleId))
+    .leftJoin(rolePermissions, eq(rolePermissions.roleId, roles.id))
+    .leftJoin(permissions, eq(permissions.id, rolePermissions.permissionId))
+    .where(eq(employees.userId, userId));
+  const grants = new Set<string>();
+  for (const { permission } of rows) {
+    if (!permission) continue;
+    grants.add(permission);
+    if (permission.endsWith(":write") || permission === "users:delete") {
+      grants.add(permission.split(":")[0] + ":read");
     }
   }
-
-  const accessibleFeatures: EmployeeFeature[] = [];
-  const roleTypeUpper = (user.roleType || "").toUpperCase();
-
-  for (const feature of ["teacher", "it", "accounts"] as EmployeeFeature[]) {
-    const required = FEATURE_PERMISSIONS[feature];
-    const hasPerm = required.some((p) => permissionSet.has(p));
-    const hasRoleTypeFallback =
-      permissionSet.size === 0 &&
-      ((feature === "teacher" && roleTypeUpper === "TEACHER") ||
-        (feature === "it" && roleTypeUpper === "IT") ||
-        (feature === "accounts" && roleTypeUpper === "ACCOUNTS"));
-
-    if (hasPerm || hasRoleTypeFallback) {
-      accessibleFeatures.push(feature);
-    }
-  }
-
-  return {
-    permissions: Array.from(permissionSet),
-    accessibleFeatures,
-  };
+  return { roles: [...new Set(rows.map(row => row.role))], permissions: [...grants] };
 }

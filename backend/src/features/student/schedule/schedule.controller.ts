@@ -23,11 +23,15 @@ export class StudentScheduleController {
         instructor: string;
         room: string;
         type: string;
+        className: string;
       }>;
     }> = [];
 
     if (activeEnrollment?.batchId) {
-      const slots = await TimetableModel.findMany({ batchId: activeEnrollment.batchId });
+      const slots = await TimetableModel.findMany({
+        batchId: activeEnrollment.batchId,
+        classId: activeEnrollment.classId,
+      });
       const grouped = new Map<
         string,
         Array<{
@@ -36,6 +40,7 @@ export class StudentScheduleController {
           instructor: string;
           room: string;
           type: string;
+          className: string;
         }>
       >();
 
@@ -52,6 +57,7 @@ export class StudentScheduleController {
             : s.faculty?.designation || "Assigned Faculty",
           room: s.roomNumber || "TBA",
           type: s.subject?.subjectType || "LECTURE",
+          className: `${s.class?.name || "Class"} · Sec ${s.class?.section || "A"}`,
         });
       }
 
@@ -64,7 +70,7 @@ export class StudentScheduleController {
     return c.json({
       success: true,
       data: {
-        term: currentYear?.name ?? null,
+        term: activeEnrollment?.academicYear?.name ?? currentYear?.name ?? null,
         weeklySchedule,
       },
     });

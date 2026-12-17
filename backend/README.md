@@ -64,7 +64,7 @@ backend/
 ## 🗄️ Database Architecture
 
 The system models academic workflows across six domains:
-1. **Academic**: Departments, Programs, Academic Years, Semesters, Batches, Sections, Courses, Subjects, Subject Prerequisites, Curriculums, Curriculum Subjects, Timetables, Buildings, Rooms.
+1. **Academic**: Departments, Programs, Academic Years, Semesters, Batches, Sections, Classes, Courses, Subjects, Subject Prerequisites, Curriculums, Curriculum Subjects, Weekly Timetables, Buildings, Rooms.
 2. **Employee & Faculty**: Employees (staff/professors), Refresh Tokens, Faculty Assignments.
 3. **Student**: Students, Refresh Tokens, Enrollments, Guardians, Uploaded Documents, Attendance.
 4. **Examination**: Exams, Exam Results.

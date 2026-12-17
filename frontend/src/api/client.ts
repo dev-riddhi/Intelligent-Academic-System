@@ -59,16 +59,33 @@ export const tokenStorage = {
 // Fetch Request Client & Token Refresh Queue
 // ==========================================
 
-let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
+let pendingRefresh: { token: string; promise: Promise<string> } | undefined;
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
-}
+function refreshAccessToken(refreshToken: string): Promise<string> {
+  if (pendingRefresh?.token === refreshToken) return pendingRefresh.promise;
 
-function onRefreshed(token: string) {
-  refreshSubscribers.forEach((cb) => cb(token));
-  refreshSubscribers = [];
+  const promise = request<ApiResponse<{ accessToken: string; refreshToken: string }>>('/auth/refresh', {
+    method: 'POST',
+    skipAuth: true,
+    body: JSON.stringify({ refreshToken }),
+  }).then(({ data }) => {
+    if (tokenStorage.getRefreshToken() !== refreshToken) {
+      throw new ApiError(401, 'Session changed. Please sign in again.');
+    }
+    tokenStorage.setAccessToken(data.accessToken);
+    tokenStorage.setRefreshToken(data.refreshToken);
+    return data.accessToken;
+  }).catch((err: unknown) => {
+    if (err instanceof ApiError && err.status === 401 && tokenStorage.getRefreshToken() === refreshToken) {
+      tokenStorage.clearTokens();
+      throw new ApiError(401, 'Session expired. Please sign in again.');
+    }
+    throw err;
+  }).finally(() => {
+    if (pendingRefresh?.token === refreshToken) pendingRefresh = undefined;
+  });
+  pendingRefresh = { token: refreshToken, promise };
+  return promise;
 }
 
 export interface RequestOptions extends RequestInit {
@@ -99,6 +116,7 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   }
 
   const token = tokenStorage.getAccessToken();
+  const refreshToken = skipAuth ? null : tokenStorage.getRefreshToken();
   if (!skipAuth && token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
@@ -114,37 +132,11 @@ export async function request<T>(endpoint: string, options: RequestOptions = {})
   }
 
   // Token refresh interceptor for 401 Unauthorized
-  if (response.status === 401 && !skipAuth && tokenStorage.getRefreshToken()) {
-    if (!isRefreshing) {
-      isRefreshing = true;
-      try {
-        const refreshRes = await fetch(`${apiUrl}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: tokenStorage.getRefreshToken() }),
-        });
-
-        if (refreshRes.ok) {
-          const resData: ApiResponse<{ accessToken: string; refreshToken: string }> = await refreshRes.json();
-          tokenStorage.setAccessToken(resData.data.accessToken);
-          tokenStorage.setRefreshToken(resData.data.refreshToken);
-          isRefreshing = false;
-          onRefreshed(resData.data.accessToken);
-        } else {
-          isRefreshing = false;
-          tokenStorage.clearTokens();
-          throw new ApiError(401, 'Session expired. Please log in again.');
-        }
-      } catch (err) {
-        isRefreshing = false;
-        tokenStorage.clearTokens();
-        throw err;
-      }
-    }
-
-    const retryToken = await new Promise<string>((resolve) => {
-      subscribeTokenRefresh((newToken) => resolve(newToken));
-    });
+  if (response.status === 401 && refreshToken && tokenStorage.getRefreshToken() === refreshToken) {
+    const currentToken = tokenStorage.getAccessToken();
+    const retryToken = currentToken && currentToken !== token
+      ? currentToken
+      : await refreshAccessToken(refreshToken);
 
     const retryHeaders = new Headers(headers);
     retryHeaders.set('Authorization', `Bearer ${retryToken}`);

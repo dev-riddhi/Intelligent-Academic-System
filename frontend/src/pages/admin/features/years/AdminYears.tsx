@@ -24,6 +24,7 @@ import {
   RowActions,
   Input,
   Pagination,
+  Checkbox,
 } from '@/components/common';
 import { adminApi, type AdminAcademicYearItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -218,27 +219,27 @@ export default function AdminYears() {
                 ) : (
                   paginatedYears.map((y) => (
                     <TableRow key={y.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '170px', padding: '12px 16px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
                           {y.name}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '130px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                           {y.startDate?.slice(0, 10) || '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '130px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">
                           {y.endDate?.slice(0, 10) || '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <Badge variant={y.isCurrent ? 'success' : 'neutral'} size="sm" hasDot>
                           {y.isCurrent ? 'Current' : 'Inactive'}
                         </Badge>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                         <RowActions
                           editTitle="Edit Year"
                           deleteTitle="Delete Year"
@@ -290,20 +291,11 @@ export default function AdminYears() {
               </FormField>
 
               <FormField label="Current Academic Year">
-                <label
-                  className="cursor-pointer"
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '36px', minWidth: 0 }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={formData.isCurrent}
-                    onChange={(e) => setFormData({ ...formData, isCurrent: e.target.checked })}
-                    style={{ flexShrink: 0 }}
-                  />
-                  <span className="text-xs font-medium text-zinc-900 dark:text-white truncate">
-                    Mark as current
-                  </span>
-                </label>
+                <Checkbox
+                  label="Mark as current"
+                  checked={formData.isCurrent}
+                  onChange={(e) => setFormData({ ...formData, isCurrent: e.target.checked })}
+                />
               </FormField>
 
               <FormField label="Start Date" required>

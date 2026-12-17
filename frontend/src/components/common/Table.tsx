@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileQuestion } from 'lucide-react';
+import { EmptyState, LoadingState, type EmptyStateProps } from './Feedback';
 
 export interface TableContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -145,49 +145,17 @@ export function TableCell({ align = 'left', children, className = '', style, ...
   );
 }
 
-export interface TableEmptyStateProps {
-  title?: string;
-  description?: string;
-  icon?: React.ReactNode;
-  action?: React.ReactNode;
+export interface TableEmptyStateProps extends EmptyStateProps {
   colSpan?: number;
 }
 
-export function TableEmptyState({
-  title = 'No records found',
-  description,
-  icon,
-  action,
-  colSpan = 5,
-}: TableEmptyStateProps) {
+export function TableEmptyState({ colSpan = 5, ...props }: TableEmptyStateProps) {
   return (
-    <tr>
-      <td
-        colSpan={colSpan}
-        style={{
-          padding: '36px 16px',
-          textAlign: 'center',
-          boxSizing: 'border-box',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            maxWidth: '300px',
-            margin: '0 auto',
-          }}
-        >
-          {icon || <FileQuestion style={{ width: '24px', height: '24px' }} className="text-zinc-400 dark:text-zinc-500" />}
-          <h4 className="text-xs font-semibold text-zinc-900 dark:text-white">{title}</h4>
-          {description && <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{description}</p>}
-          {action && <div style={{ marginTop: '6px' }}>{action}</div>}
-        </div>
-      </td>
-    </tr>
+    <TableRow>
+      <TableCell colSpan={colSpan} style={{ padding: 0 }}>
+        <EmptyState {...props} />
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -202,19 +170,8 @@ export function TableLoadingState({
 }: TableLoadingStateProps) {
   return (
     <TableRow>
-      <TableCell colSpan={colSpan} style={{ padding: '40px 16px' }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
-            boxSizing: 'border-box',
-          }}
-          className="text-zinc-500 text-xs"
-        >
-          <span>{message}</span>
-        </div>
+      <TableCell colSpan={colSpan} style={{ padding: 0 }}>
+        <LoadingState message={message} />
       </TableCell>
     </TableRow>
   );

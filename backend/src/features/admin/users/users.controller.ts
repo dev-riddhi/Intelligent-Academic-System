@@ -1,5 +1,6 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
+import { checkDelegation } from "../../../middleware/delegation";
 import { UserModel, FacultyModel, StudentModel } from "./models";
 import {
   CreateFacultyInput,
@@ -7,6 +8,10 @@ import {
 } from "./faculty.validator";
 
 export class AdminUsersController {
+  static async options(c: Context<AppEnv>) {
+    return c.json({ success: true, data: await UserModel.options() });
+  }
+
   static async listUsers(c: Context<AppEnv>) {
     const { userType, q, page, limit } = c.req.valid("query" as never) as {
       userType?: "admin" | "employee" | "student";
@@ -53,7 +58,11 @@ export class AdminUsersController {
     }
 
     const data = items.map((u) => {
-      const userTypeStr = u.userType.toLowerCase();
+      const userTypeStr = (
+        u.userType ||
+        (u as any).role ||
+        (u.student ? "STUDENT" : u.employee ? "EMPLOYEE" : "EMPLOYEE")
+      ).toLowerCase();
       const assignedRoles =
         u.employee?.employeeRoles?.map((employeeRole) => employeeRole.role) || [];
       let subRole = assignedRoles.map((assignedRole) => assignedRole.name).join(", ");
@@ -106,6 +115,7 @@ export class AdminUsersController {
 
   static async createEmployee(c: Context<AppEnv>) {
     const data = c.req.valid("json" as never) as CreateFacultyInput;
+    if (data.roleIds !== undefined) await checkDelegation(c.get("user"), { roleIds: data.roleIds });
     const created = await FacultyModel.createFaculty(data);
     return c.json({ success: true, data: created }, 201);
   }
@@ -125,6 +135,7 @@ export class AdminUsersController {
   static async updateEmployee(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
     const data = c.req.valid("json" as never) as UpdateFacultyInput;
+    if (data.roleIds !== undefined) await checkDelegation(c.get("user"), { roleIds: data.roleIds });
     const updated = await FacultyModel.updateFaculty(id, data);
     return c.json({ success: true, data: updated });
   }

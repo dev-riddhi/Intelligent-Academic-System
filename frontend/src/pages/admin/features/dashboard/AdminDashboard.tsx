@@ -7,17 +7,32 @@ import {
   CalendarCheck,
   ChevronRight,
   Download,
-  ArrowUpRight,
-  Loader2,
   Layers,
   Calendar,
+  Clock,
+  DoorOpen,
 } from 'lucide-react';
-import { MetricCard, Button, Badge, PageHeader, SearchInput } from '@/components/common';
-import { adminApi, type AdminStatsData, type AdminMetricsData, type AdminDepartmentItem } from './api';
+import {
+  MetricCard,
+  MetricGrid,
+  Button,
+  Badge,
+  PageHeader,
+  Card,
+  CardHeader,
+  CardContent,
+  LoadingState,
+  EmptyState,
+} from '@/components/common';
+import {
+  adminApi,
+  type AdminStatsData,
+  type AdminMetricsData,
+  type AdminDepartmentItem,
+} from './api';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<AdminStatsData | null>(null);
   const [metrics, setMetrics] = useState<AdminMetricsData | null>(null);
@@ -78,17 +93,6 @@ export default function AdminDashboard() {
     document.body.removeChild(link);
   };
 
-  const handleQuickSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/admin/users?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
-  const handleChipClick = (query: string, path: string) => {
-    navigate(query ? `${path}?q=${encodeURIComponent(query)}` : path);
-  };
-
   return (
     <>
       <PageHeader
@@ -117,16 +121,7 @@ export default function AdminDashboard() {
         }
       />
 
-      <section
-        style={{
-          width: '100%',
-          minWidth: 0,
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard
           label="Scholars"
           value={loading ? '...' : (stats?.totalStudents !== undefined ? stats.totalStudents.toLocaleString() : '0')}
@@ -163,10 +158,10 @@ export default function AdminDashboard() {
           accentTheme="emerald"
           benchmark="Campus Rate"
         />
-      </section>
+      </MetricGrid>
 
       <div
-        className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px]"
+        className="grid grid-cols-1 lg:grid-cols-2"
         style={{
           width: '100%',
           minWidth: 0,
@@ -174,226 +169,14 @@ export default function AdminDashboard() {
           boxSizing: 'border-box',
         }}
       >
-        <div
-          style={{
-            width: '100%',
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <section
-            className="academic-surface rounded-lg"
-            style={{
-              width: '100%',
-              minWidth: 0,
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-              }}
-            >
-              <h2 className="text-xs font-semibold text-slate-900 dark:text-white truncate">
-                Registry Search
-              </h2>
-              <Badge variant="neutral" size="sm">
-                Users
-              </Badge>
-            </div>
-
-            <form
-              onSubmit={handleQuickSearch}
-              style={{
-                width: '100%',
-                minWidth: 0,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                flexWrap: 'wrap',
-                boxSizing: 'border-box',
-              }}
-            >
-              <div style={{ flex: 1, minWidth: '200px', boxSizing: 'border-box' }}>
-                <SearchInput
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  onClear={() => setSearchQuery('')}
-                  placeholder="Search scholars, faculty, codes..."
-                  inputSize="md"
-                />
-              </div>
-              <Button
-                type="submit"
-                variant="primary"
-                size="md"
-                rightIcon={<ArrowUpRight style={{ width: '12px', height: '12px', flexShrink: 0 }} />}
-              >
-                Search
-              </Button>
-            </form>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                flexWrap: 'wrap',
-                width: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-              }}
-            >
-              {[
-                { label: 'Students', query: 'student', path: '/admin/users' },
-                { label: 'Faculty', query: 'faculty', path: '/admin/users' },
-                { label: 'Departments', query: '', path: '/admin/departments' },
-                { label: 'Programs', query: '', path: '/admin/programs' },
-                { label: 'Courses', query: '', path: '/admin/courses' },
-                { label: 'Years', query: '', path: '/admin/years' },
-              ].map((chip) => (
-                <button
-                  key={chip.label}
-                  type="button"
-                  onClick={() => handleChipClick(chip.query, chip.path)}
-                  className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
-                  style={{
-                    height: '24px',
-                    padding: '2px 8px',
-                    fontSize: '11px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    boxSizing: 'border-box',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section
-            className="academic-surface rounded-lg"
-            style={{
-              width: '100%',
-              minWidth: 0,
-              padding: '24px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                width: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-              }}
-            >
-              <h2 className="text-xs font-semibold text-zinc-950 dark:text-white truncate">
-                Institutional Metrics
-              </h2>
-              <Badge variant="neutral" size="sm">
-                Performance
-              </Badge>
-            </div>
-
+        <Card as="section">
+          <CardHeader title="Modules" badge={<Badge variant="neutral">Quick Access</Badge>} />
+          <CardContent>
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
-                gap: '16px',
-                width: '100%',
-                minWidth: 0,
-                boxSizing: 'border-box',
-              }}
-            >
-              <div
-                className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-center"
-                style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0, boxSizing: 'border-box' }}
-              >
-                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Graduation Rate</span>
-                <span className="text-sm font-bold text-zinc-950 dark:text-white font-mono truncate">
-                  {metrics?.graduationRate4Yr || '—'}
-                </span>
-              </div>
-              <div
-                className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-center"
-                style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0, boxSizing: 'border-box' }}
-              >
-                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Campus Capacity</span>
-                <span className="text-sm font-bold text-black dark:text-white font-mono truncate">
-                  {metrics?.campusCapacity || '—'}
-                </span>
-              </div>
-              <div
-                className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-center"
-                style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0, boxSizing: 'border-box' }}
-              >
-                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Research YTD</span>
-                <span className="text-sm font-bold text-zinc-950 dark:text-white font-mono truncate">
-                  {metrics?.researchFundingYTD || '—'}
-                </span>
-              </div>
-              <div
-                className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-center"
-                style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0, boxSizing: 'border-box' }}
-              >
-                <span className="text-[10px] text-zinc-500 dark:text-zinc-400 truncate">Faculty Ratio</span>
-                <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400 font-mono truncate">
-                  {metrics?.studentFacultyRatio || '—'}
-                </span>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div
-          style={{
-            width: '100%',
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '24px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <section
-            className="academic-surface rounded-lg"
-            style={{
-              padding: '16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <h2 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-              Modules
-            </h2>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: '8px',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+                gap: '10px',
                 width: '100%',
                 minWidth: 0,
                 boxSizing: 'border-box',
@@ -401,109 +184,57 @@ export default function AdminDashboard() {
             >
               {[
                 { label: 'Users', icon: Users, path: '/admin/users' },
+                { label: 'Students', icon: GraduationCap, path: '/admin/students' },
                 { label: 'Programs', icon: Layers, path: '/admin/programs' },
+                { label: 'Batches', icon: Layers, path: '/admin/batches' },
+                { label: 'Classes', icon: GraduationCap, path: '/admin/classes' },
                 { label: 'Courses', icon: BookOpen, path: '/admin/courses' },
+                { label: 'Timetable', icon: Clock, path: '/admin/timetable' },
+                { label: 'Attendance', icon: CalendarCheck, path: '/admin/attendance' },
+                { label: 'Buildings & Rooms', icon: DoorOpen, path: '/admin/rooms' },
                 { label: 'Years', icon: Calendar, path: '/admin/years' },
-              ].map((act) => {
-                const Icon = act.icon;
-                return (
-                  <button
-                    key={act.label}
-                    type="button"
-                    onClick={() => navigate(act.path)}
-                    className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800/80 hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors cursor-pointer text-left group"
-                    style={{
-                      height: '56px',
-                      padding: '8px 12px',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between',
-                      minWidth: 0,
-                      boxSizing: 'border-box',
-                    }}
-                  >
-                    <Icon style={{ width: '16px', height: '16px', flexShrink: 0 }} className="text-black dark:text-white" />
-                    <span className="text-[11px] font-medium text-zinc-700 dark:text-zinc-200 group-hover:text-black dark:group-hover:text-white transition-colors truncate">
-                      {act.label}
-                    </span>
-                  </button>
-                );
-              })}
+              ].map(({ label, icon: ModuleIcon, path }) => (
+                <Button
+                  key={label}
+                  variant="outline"
+                  onClick={() => navigate(path)}
+                  leftIcon={<ModuleIcon size={16} />}
+                  style={{ height: '56px', padding: '8px 12px', flexDirection: 'column', alignItems: 'flex-start', minWidth: 0 }}
+                >
+                  {label}
+                </Button>
+              ))}
             </div>
-          </section>
+          </CardContent>
+        </Card>
 
-          <section
-            className="academic-surface rounded-lg"
-            style={{
-              padding: '16px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '16px',
-              boxSizing: 'border-box',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-              <h2 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Departments
-              </h2>
-              <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
-                {departments.length} Total
-              </span>
-            </div>
-
+        <Card as="section">
+          <CardHeader title="Departments" actions={<Badge variant="neutral">{departments.length} Total</Badge>} />
+          <CardContent>
             {loading ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: '24px 0',
-                  gap: '8px',
-                  boxSizing: 'border-box',
-                }}
-                className="text-zinc-500 text-xs"
-              >
-                <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                <span>Loading departments...</span>
-              </div>
+              <LoadingState message="Loading departments..." />
             ) : departments.length === 0 ? (
-              <span className="text-xs text-zinc-500 text-center" style={{ padding: '16px 0', display: 'block' }}>
-                No departments recorded
-              </span>
+              <EmptyState title="No departments recorded" />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', minWidth: 0 }}>
-                {departments.slice(0, 5).map((dept) => (
-                  <button
+                {departments.slice(0, 6).map((dept) => (
+                  <Button
                     key={dept.id}
-                    type="button"
+                    variant="outline"
+                    fullWidth
                     onClick={() => navigate('/admin/departments')}
-                    className="rounded border border-zinc-200 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-900/60 text-xs text-left cursor-pointer hover:border-zinc-400 dark:hover:border-zinc-600 transition-colors"
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                      minWidth: 0,
-                      boxSizing: 'border-box',
-                    }}
+                    rightIcon={<ChevronRight size={14} />}
+                    className="text-left"
+                    style={{ height: 'auto', padding: '8px 14px', justifyContent: 'space-between', minWidth: 0 }}
                   >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0, flex: 1 }}>
-                      <span className="text-xs font-medium text-zinc-900 dark:text-white truncate">
-                        {dept.name}
-                      </span>
-                      <span className="text-[10px] font-mono text-zinc-500 truncate">
-                        {dept.code}
-                      </span>
-                    </div>
-                    <ChevronRight style={{ width: '14px', height: '14px', flexShrink: 0 }} className="text-zinc-400" />
-                  </button>
+                    <span className="block truncate">{dept.name}</span>
+                    <span className="block truncate text-[10px] font-mono text-zinc-500">{dept.code}</span>
+                  </Button>
                 ))}
               </div>
             )}
-          </section>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </>
   );

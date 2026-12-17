@@ -32,3 +32,5 @@ export * from "./building";
 export * from "./room";
 export * from "./class";
 export * from "./employee-attendance";
+export * from "./student-note";
+export * from "./ticket";

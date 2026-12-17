@@ -6,3 +6,5 @@ export * from './features/schedule';
 export * from './features/attendance';
 export * from './features/documents';
 export * from './features/tuition';
+export * from './features/marks';
+export * from './features/notes';

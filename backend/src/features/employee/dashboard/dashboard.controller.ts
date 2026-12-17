@@ -4,6 +4,11 @@ import { EmployeeModel } from "./employee.model";
 import { NotificationModel } from "./notification.model";
 
 export class EmployeeDashboardController {
+  static access(c: Context<AppEnv>) {
+    const { permissions = [], roles = [], role } = c.get("user");
+    return c.json({ success: true, data: { role, permissions, roles } });
+  }
+
   static async getDashboard(c: Context<AppEnv>) {
     const user = c.get("user");
     const employee = await EmployeeModel.findByUserId(user.id);
@@ -36,7 +41,7 @@ export class EmployeeDashboardController {
           activeTasks:
             dbNotifications.filter((n) => !n.isRead).length || stats.assignmentsCount,
           upcomingSessions: stats.upcomingSessions,
-          pendingApprovals: stats.pendingApprovals,
+          pendingApprovals: user.role === "admin" || user.permissions?.includes("finance:read") ? stats.pendingApprovals : 0,
         },
       },
     });

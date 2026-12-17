@@ -5,6 +5,7 @@ export * from './Icon';
 export * from './Input';
 export * from './Select';
 export * from './FormField';
+export * from './Feedback';
 export * from './Dropdown';
 export * from './Card';
 export * from './Table';

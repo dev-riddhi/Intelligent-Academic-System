@@ -1,16 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Lock,
-  Mail,
-  ArrowRight,
-  Sun,
-  Moon,
-  AlertCircle,
-} from 'lucide-react';
+import { Lock, Mail, ArrowRight, Sun, Moon } from 'lucide-react';
 import { useAuth } from '@/pages/auth/provider';
 import { useTheme } from '@/provider/themeProvider';
-import { Button, Input } from '@/components/common';
+import { Button, Input, Card, CardHeader, CardContent, Notice, FormStack } from '@/components/common';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -125,100 +118,58 @@ export default function Login() {
         </Button>
       </header>
 
-      {/* 2. Main Institutional Card Container */}
-      <main
-        className="academic-surface rounded-xl border border-zinc-200 dark:border-white/10 shadow-xl"
-        style={{
-          width: '100%',
-          maxWidth: '420px',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '28px 24px',
-          boxSizing: 'border-box',
-          gap: '20px',
-        }}
-      >
-        {/* Header info */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-          <h1 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">
-            Sign In
-          </h1>
-        </div>
-
-        {/* Error Banner */}
-        {errorMessage && (
-          <div
-            className="rounded border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/25 text-rose-700 dark:text-rose-300"
-            style={{
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: '8px',
-              padding: '8px 12px',
-              boxSizing: 'border-box',
-              fontSize: '12px',
-              lineHeight: 1.4,
-              minWidth: 0,
-            }}
-          >
-            <AlertCircle style={{ width: '14px', height: '14px', flexShrink: 0, marginTop: '2px' }} />
-            <span style={{ wordBreak: 'break-word', flex: 1 }}>{errorMessage}</span>
-          </div>
-        )}
-
-        {/* Form */}
-        <form
-          onSubmit={handleSubmit}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '14px',
-            width: '100%',
-            boxSizing: 'border-box',
-          }}
-        >
-          <Input
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            leftIcon={
-              <Mail
-                className="text-zinc-400 dark:text-zinc-500"
-                style={{ width: '14px', height: '14px' }}
+      <Card as="main" className="shadow-xl" style={{ maxWidth: '420px' }}>
+        <CardHeader>
+          <h1 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">Sign In</h1>
+        </CardHeader>
+        <CardContent style={{ gap: '16px' }}>
+          {errorMessage && <Notice variant="error">{errorMessage}</Notice>}
+          <form onSubmit={handleSubmit}>
+            <FormStack>
+              <Input
+                label="Email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                leftIcon={
+                  <Mail
+                    className="text-zinc-400 dark:text-zinc-500"
+                    style={{ width: '14px', height: '14px' }}
+                  />
+                }
               />
-            }
-          />
 
-          <Input
-            label="Password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            leftIcon={
-              <Lock
-                className="text-zinc-400 dark:text-zinc-500"
-                style={{ width: '14px', height: '14px' }}
+              <Input
+                label="Password"
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                leftIcon={
+                  <Lock
+                    className="text-zinc-400 dark:text-zinc-500"
+                    style={{ width: '14px', height: '14px' }}
+                  />
+                }
               />
-            }
-          />
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="md"
-            fullWidth
-            isLoading={isLoading}
-            rightIcon={<ArrowRight style={{ width: '14px', height: '14px' }} />}
-            style={{ marginTop: '4px' }}
-          >
-            {isLoading ? 'Verifying...' : 'Sign In'}
-          </Button>
-        </form>
-      </main>
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                fullWidth
+                isLoading={isLoading}
+                rightIcon={<ArrowRight style={{ width: '14px', height: '14px' }} />}
+              >
+                {isLoading ? 'Verifying...' : 'Sign In'}
+              </Button>
+            </FormStack>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

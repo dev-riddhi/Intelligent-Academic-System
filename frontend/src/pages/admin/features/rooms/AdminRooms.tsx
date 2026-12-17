@@ -24,6 +24,7 @@ import {
   Select,
   RowActions,
   Input,
+  Tabs,
 } from '@/components/common';
 import {
   adminApi,
@@ -262,32 +263,14 @@ export default function AdminRooms() {
           </>
         }
       >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '8px',
-            width: '100%',
-            minWidth: 0,
-            boxSizing: 'border-box',
-          }}
-        >
-          <Button
-            variant={activeTab === 'rooms' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('rooms')}
-          >
-            Rooms ({rooms.length})
-          </Button>
-          <Button
-            variant={activeTab === 'buildings' ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setActiveTab('buildings')}
-          >
-            Buildings ({buildings.length})
-          </Button>
-        </div>
+        <Tabs
+          activeTab={activeTab}
+          onChange={(id) => setActiveTab(id === 'rooms' ? 'rooms' : 'buildings')}
+          tabs={[
+            { id: 'rooms', label: 'Rooms', count: rooms.length },
+            { id: 'buildings', label: 'Buildings', count: buildings.length },
+          ]}
+        />
       </PageHeader>
 
       <ListToolbar
@@ -347,25 +330,25 @@ export default function AdminRooms() {
                   ) : (
                     filteredBuildings.map((b) => (
                       <TableRow key={b.id}>
-                        <TableCell style={{ width: '200px', padding: '12px 16px' }}>
+                        <TableCell style={{ width: '180px', padding: '12px 16px' }}>
                           <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">
                             {b.name}
                           </span>
                         </TableCell>
-                        <TableCell style={{ width: '110px', padding: '12px 12px' }}>
+                        <TableCell style={{ width: '90px', padding: '12px 12px' }}>
                           <Badge variant="neutral">{b.code}</Badge>
                         </TableCell>
-                        <TableCell style={{ minWidth: '180px', padding: '12px 12px' }}>
+                        <TableCell style={{ minWidth: '150px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
                             {b.address || '—'}
                           </span>
                         </TableCell>
-                        <TableCell style={{ width: '100px', padding: '12px 12px' }}>
+                        <TableCell style={{ width: '90px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300">
                             {b.floors}
                           </span>
                         </TableCell>
-                        <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
+                        <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                           <RowActions
                             editTitle="Edit Building"
                             deleteTitle="Delete Building"
@@ -420,31 +403,31 @@ export default function AdminRooms() {
                   ) : (
                     filteredRooms.map((r) => (
                       <TableRow key={r.id}>
-                        <TableCell style={{ width: '180px', padding: '12px 16px' }}>
+                        <TableCell style={{ width: '150px', padding: '12px 16px' }}>
                           <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">
                             {r.name}
                           </span>
                         </TableCell>
-                        <TableCell style={{ width: '110px', padding: '12px 12px' }}>
+                        <TableCell style={{ width: '90px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300">
                             {r.roomNumber}
                           </span>
                         </TableCell>
-                        <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
+                        <TableCell style={{ minWidth: '130px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
                             {r.building?.name || '—'}{' '}
                             {r.building?.code ? `(${r.building.code})` : ''}
                           </span>
                         </TableCell>
-                        <TableCell style={{ width: '120px', padding: '12px 12px' }}>
+                        <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                           <Badge variant="neutral">{r.roomType}</Badge>
                         </TableCell>
-                        <TableCell style={{ width: '100px', padding: '12px 12px' }}>
+                        <TableCell style={{ width: '80px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300">
                             {r.capacity} seats
                           </span>
                         </TableCell>
-                        <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
+                        <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                           <RowActions
                             editTitle="Edit Room"
                             deleteTitle="Delete Room"

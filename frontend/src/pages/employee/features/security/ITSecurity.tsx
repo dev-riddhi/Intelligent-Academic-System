@@ -3,6 +3,7 @@ import { ShieldAlert, ShieldCheck, Key, Lock } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Badge,
   Card,
   CardHeader,
@@ -15,6 +16,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type ITSecurityLog, type ITSecurityData } from './api';
 
@@ -41,34 +43,14 @@ export default function ITSecurity() {
   }, []);
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Security"
         badge={data?.firewallStatus || 'Active'}
         badgeVariant="emerald"
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard
           label="MFA Compliance"
           value={isLoading ? '...' : (data?.mfaComplianceRate || '—')}
@@ -105,7 +87,7 @@ export default function ITSecurity() {
           accentTheme="emerald"
           benchmark="Unrevoked"
         />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -115,7 +97,7 @@ export default function ITSecurity() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="760px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '180px', padding: '12px 16px' }}>Timestamp</TableHead>
@@ -127,29 +109,25 @@ export default function ITSecurity() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading events...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading events..." />
                 ) : logs.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No security events" description="No recent incidents recorded." />
                 ) : (
                   logs.map((log, idx) => (
                     <TableRow key={idx}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{log.timestamp}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '180px', padding: '12px 12px' }}>
                         <span className="text-xs font-semibold text-zinc-900 dark:text-white">{log.event}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '160px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{log.user}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{log.ip}</span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
                         <Badge variant={log.status === 'SUCCESS' ? 'success' : 'warning'} size="sm" hasDot>
                           {log.status}
                         </Badge>
@@ -162,6 +140,6 @@ export default function ITSecurity() {
           </TableContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

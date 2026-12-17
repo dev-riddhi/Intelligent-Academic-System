@@ -16,39 +16,11 @@ import {
   StudentTuition,
 } from '@/pages/student';
 
-import {
-  EmployeeLayout,
-  EmployeeDashboard,
-  TeacherSections,
-  TeacherTimetable,
-  TeacherAttendance,
-  TeacherGradebook,
-  ITInfrastructure,
-  ITSecurity,
-  ITTickets,
-  AccountsFees,
-  AccountsPayroll,
-  AccountsLedgers,
-} from '@/pages/employee';
-
-import {
-  AdminLayout,
-  AdminDashboard,
-  AdminUsers,
-  AdminDepartments,
-  AdminPrograms,
-  AdminBatches,
-  AdminRooms,
-  AdminCourses,
-  AdminTimetable,
-  AdminClasses,
-  AdminAttendance,
-  AdminYears,
-  AdminAccreditation,
-  AdminSettings,
-  AdminBackups,
-  AdminRoles,
-} from '@/pages/admin';
+import { EmployeeLayout, EmployeeDashboard } from '@/pages/employee';
+import { AdminLayout } from '@/pages/admin';
+import { StaffPage, staffPages } from '@/pages/employee/features/staffPages';
+import StudentMarks from '@/pages/student/features/marks/StudentMarks';
+import StudentNotes from '@/pages/student/features/notes/StudentNotes';
 
 export default function App() {
   return (
@@ -75,6 +47,9 @@ export default function App() {
         <Route path="schedule" element={<StudentSchedule />} />
         <Route path="attendance" element={<StudentAttendance />} />
         <Route path="documents" element={<StudentDocuments />} />
+        <Route path="marks" element={<StudentMarks />} />
+        <Route path="notes" element={<StudentNotes />} />
+        <Route path="exams" element={<Navigate to="/student/marks" replace />} />
         <Route path="tuition" element={<StudentTuition />} />
       </Route>
 
@@ -89,18 +64,11 @@ export default function App() {
         <Route index element={<Navigate to="/employee/dashboard" replace />} />
         <Route path="dashboard" element={<EmployeeDashboard />} />
 
-        <Route path="sections" element={<TeacherSections />} />
-        <Route path="timetable" element={<TeacherTimetable />} />
-        <Route path="attendance" element={<TeacherAttendance />} />
-        <Route path="gradebook" element={<TeacherGradebook />} />
-
-        <Route path="infrastructure" element={<ITInfrastructure />} />
-        <Route path="security" element={<ITSecurity />} />
-        <Route path="tickets" element={<ITTickets />} />
-
-        <Route path="fees" element={<AccountsFees />} />
-        <Route path="payroll" element={<AccountsPayroll />} />
-        <Route path="ledgers" element={<AccountsLedgers />} />
+        <Route path="gradebook" element={<Navigate to="/employee/marks" replace />} />
+        {staffPages.map(page => (
+          <Route key={page.path} path={page.path === 'dashboard' ? 'overview' : page.path}
+            element={<StaffPage page={page} />} />
+        ))}
       </Route>
 
       <Route
@@ -112,27 +80,14 @@ export default function App() {
         }
       >
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="roles" element={<AdminRoles />} />
-        <Route path="departments" element={<AdminDepartments />} />
-        <Route path="programs" element={<AdminPrograms />} />
-        <Route path="batches" element={<AdminBatches />} />
-        <Route path="rooms" element={<AdminRooms />} />
-        <Route path="courses" element={<AdminCourses />} />
-        <Route path="timetable" element={<AdminTimetable />} />
-        <Route path="classes" element={<AdminClasses />} />
-        <Route path="attendance" element={<AdminAttendance />} />
-        <Route path="years" element={<AdminYears />} />
-        <Route path="accreditation" element={<AdminAccreditation />} />
-        <Route path="settings" element={<AdminSettings />} />
-        <Route path="backups" element={<AdminBackups />} />
+        {staffPages.map(page => (
+          <Route key={page.path} path={page.path} element={<StaffPage page={page} />} />
+        ))}
       </Route>
 
       <Route path="/" element={<HomeRedirect />} />
 
       <Route path="/dashboard" element={<Navigate to="/admin/dashboard" replace />} />
-      <Route path="/students" element={<Navigate to="/admin/users" replace />} />
       <Route path="/faculty" element={<Navigate to="/admin/departments" replace />} />
       <Route path="/courses" element={<Navigate to="/admin/courses" replace />} />
       <Route path="/attendance" element={<Navigate to="/employee/attendance" replace />} />

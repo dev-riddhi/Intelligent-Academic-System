@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ShieldCheck, Trash2, Upload, Loader2, FileText } from 'lucide-react';
+import { ShieldCheck, Trash2, Upload, FileText } from 'lucide-react';
 import {
   PageHeader,
   Button,
@@ -7,6 +7,9 @@ import {
   Card,
   CardHeader,
   CardContent,
+  CardFooter,
+  LoadingState,
+  EmptyState,
 } from '@/components/common';
 import { studentApi, type StudentDocumentItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -88,18 +91,7 @@ export default function StudentDocuments() {
   };
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Documents"
         badge={`${documents.length} Files`}
@@ -125,36 +117,9 @@ export default function StudentDocuments() {
 
         <CardContent>
           {loading ? (
-            <div
-              className="text-zinc-500 text-xs"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '48px 16px',
-                gap: '8px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-              <span>Loading documents...</span>
-            </div>
+            <LoadingState message="Loading documents..." />
           ) : documents.length === 0 ? (
-            <div
-              className="text-zinc-500 text-xs"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '48px 16px',
-                gap: '8px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <FileText style={{ width: '32px', height: '32px', flexShrink: 0 }} className="text-zinc-400 stroke-[1.5]" />
-              <span>No student documents uploaded</span>
-            </div>
+            <EmptyState title="No student documents uploaded" icon={<FileText size={32} className="text-zinc-400" />} />
           ) : (
             <div
               style={{
@@ -167,22 +132,9 @@ export default function StudentDocuments() {
               }}
             >
               {documents.map((doc) => (
-                <div
-                  key={doc.id}
-                  className="academic-surface rounded-lg border border-zinc-200 dark:border-white/10 hover:border-black dark:hover:border-white transition-colors"
-                  style={{
-                    width: '100%',
-                    padding: '16px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                    gap: '14px',
-                    boxSizing: 'border-box',
-                    minWidth: 0,
-                  }}
-                >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
+                <Card key={doc.id} className="transition-colors" style={{ justifyContent: 'space-between' }}>
+                  <CardContent style={{ gap: '8px', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', minWidth: 0 }}>
                       <Badge variant="neutral" size="sm">
                         {doc.documentType || 'PDF'}
                       </Badge>
@@ -205,19 +157,8 @@ export default function StudentDocuments() {
                         {doc.uploadedAt ? new Date(doc.uploadedAt).toLocaleDateString() : '—'}
                       </span>
                     </div>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      width: '100%',
-                      paddingTop: '10px',
-                      borderTop: '1px solid var(--academic-border)',
-                      boxSizing: 'border-box',
-                      minWidth: 0,
-                    }}
-                  >
+                  </CardContent>
+                  <CardFooter style={{ justifyContent: 'flex-end' }}>
                     <Button
                       variant="ghost"
                       size="sm"
@@ -227,13 +168,13 @@ export default function StudentDocuments() {
                     >
                       Delete
                     </Button>
-                  </div>
-                </div>
+                  </CardFooter>
+                </Card>
               ))}
             </div>
           )}
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

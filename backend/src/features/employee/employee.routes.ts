@@ -1,24 +1,47 @@
 import { Hono } from "hono";
 import { AppEnv, requireAuth } from "../../middleware/auth.middleware";
-import { requireEmployee } from "../../middleware/employee.middleware";
+import { requireEmployee, requireModule } from "../../middleware/employee.middleware";
 import { employeeDashboardRoutes } from "./dashboard/dashboard.routes";
-import { teacherRoutes } from "./teacher/teacher.routes";
-import { requireTeacherAccess } from "./teacher/teacher.middleware";
-import { itRoutes } from "./it/it.routes";
-import { requireITAccess } from "./it/it.middleware";
-import { accountsRoutes } from "./accounts/accounts.routes";
-import { requireAccountsAccess } from "./accounts/accounts.middleware";
+import { feesRoutes } from "./fees/fees.routes";
+import { ledgersRoutes } from "./ledgers/ledgers.routes";
+import { payrollRoutes } from "./payroll/payroll.routes";
+import { securityRoutes } from "./security/security.routes";
+import { infrastructureRoutes } from "./infrastructure/infrastructure.routes";
+import { ticketsRoutes } from "./tickets/tickets.routes";
+import { sectionsRoutes } from "./sections/sections.routes";
+import { timetableRoutes } from "./timetable/timetable.routes";
+import { attendanceRoutes } from "./attendance/attendance.routes";
+import { marksRoutes } from "./marks/marks.routes";
+import { notesRoutes } from "./notes/notes.routes";
 
 export const employeeRouter = new Hono<AppEnv>();
-
-// Restrict all employee domain routes using employee guard (admins also permitted)
 employeeRouter.use("*", requireAuth, requireEmployee);
-
-// Feature-grouped sub-routers with role-permission middlewares
 employeeRouter.route("/dashboard", employeeDashboardRoutes);
-employeeRouter.use("/teacher/*", requireTeacherAccess);
-employeeRouter.route("/teacher", teacherRoutes);
-employeeRouter.use("/it/*", requireITAccess);
-employeeRouter.route("/it", itRoutes);
-employeeRouter.use("/accounts/*", requireAccountsAccess);
-employeeRouter.route("/accounts", accountsRoutes);
+
+function feature(path: string, module: string, router: Hono<AppEnv>) {
+  employeeRouter.use(path + "/*", requireModule(module));
+  employeeRouter.route(path, router);
+}
+feature("/fees", "finance", feesRoutes);
+feature("/ledgers", "finance", ledgersRoutes);
+feature("/payroll", "finance", payrollRoutes);
+feature("/security", "it", securityRoutes);
+feature("/infrastructure", "it", infrastructureRoutes);
+feature("/tickets", "it", ticketsRoutes);
+feature("/sections", "academics", sectionsRoutes);
+feature("/timetable", "academics", timetableRoutes);
+feature("/attendance", "attendance", attendanceRoutes);
+feature("/marks", "grades", marksRoutes);
+feature("/notes", "notes", notesRoutes);
+
+// Older clients keep the same permission checks while switching to feature URLs.
+feature("/accounts/fees", "finance", feesRoutes);
+feature("/accounts/ledgers", "finance", ledgersRoutes);
+feature("/accounts/payroll", "finance", payrollRoutes);
+feature("/it/security", "it", securityRoutes);
+feature("/it/infrastructure", "it", infrastructureRoutes);
+feature("/it/tickets", "it", ticketsRoutes);
+feature("/teacher/sections", "academics", sectionsRoutes);
+feature("/teacher/timetable", "academics", timetableRoutes);
+feature("/teacher/attendance", "attendance", attendanceRoutes);
+feature("/teacher/gradebook", "grades", marksRoutes);

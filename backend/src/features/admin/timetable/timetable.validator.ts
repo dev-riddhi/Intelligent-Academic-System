@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-const timeRegex = /^\d{2}:\d{2}(:\d{2})?$/;
+const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
-export const timetableSchema = z.object({
-  batchId: z.string().uuid(),
-  semesterId: z.string().uuid(),
-  subjectId: z.string().uuid(),
+const timetableFields = z.object({
+  classId: z.string().uuid(),
+  subjectId: z.string().uuid().optional(),
+  courseId: z.string().uuid().optional(),
   facultyId: z.string().uuid(),
   dayOfWeek: z.enum([
     "MONDAY",
@@ -21,7 +21,15 @@ export const timetableSchema = z.object({
   roomNumber: z.string().max(50).optional().nullable(),
 });
 
-export const updateTimetableSchema = timetableSchema.partial();
+export const timetableSchema = timetableFields.refine(
+  ({ subjectId, courseId }) => Boolean(subjectId) !== Boolean(courseId),
+  "Select a subject or a course."
+);
+
+export const updateTimetableSchema = timetableFields.partial().refine(
+  ({ subjectId, courseId }) => !(subjectId && courseId),
+  "Select only one subject or course."
+);
 
 export type TimetableInput = z.infer<typeof timetableSchema>;
 export type UpdateTimetableInput = z.infer<typeof updateTimetableSchema>;

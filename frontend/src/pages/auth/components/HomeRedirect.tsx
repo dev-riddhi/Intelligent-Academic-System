@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/common';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../provider/authContext';
 import { tokenStorage } from '@/api/client';
@@ -6,20 +7,7 @@ export function HomeRedirect() {
   const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div
-        style={{
-          width: '100%',
-          height: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxSizing: 'border-box',
-        }}
-      >
-        <span className="text-xs font-mono text-zinc-500">Authenticating...</span>
-      </div>
-    );
+    return <LoadingState fullPage message="Authenticating..." />;
   }
 
   if (!isAuthenticated || !user || !tokenStorage.getAccessToken()) {

@@ -3,6 +3,7 @@ export * from '@/pages/admin/provider';
 export * from '@/pages/admin/components';
 export * from './features/dashboard';
 export * from './features/users';
+export * from './features/students';
 export * from './features/roles';
 export * from './features/departments';
 export * from './features/programs';

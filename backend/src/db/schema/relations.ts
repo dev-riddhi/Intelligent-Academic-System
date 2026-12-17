@@ -89,7 +89,6 @@ export const semestersRelations = relations(semesters, ({ one, many }) => ({
     references: [batches.id],
   }),
   curriculumSubjects: many(curriculumSubjects),
-  timetables: many(timetables),
   facultyAssignments: many(facultyAssignments),
   attendanceRecords: many(attendance),
 }));
@@ -105,7 +104,6 @@ export const batchesRelations = relations(batches, ({ one, many }) => ({
   }),
   sections: many(sections),
   semesters: many(semesters),
-  timetables: many(timetables),
   facultyAssignments: many(facultyAssignments),
   enrollments: many(studentEnrollments),
 }));
@@ -216,13 +214,9 @@ export const facultyAssignmentsRelations = relations(
 );
 
 export const timetablesRelations = relations(timetables, ({ one }) => ({
-  batch: one(batches, {
-    fields: [timetables.batchId],
-    references: [batches.id],
-  }),
-  semester: one(semesters, {
-    fields: [timetables.semesterId],
-    references: [semesters.id],
+  class: one(classes, {
+    fields: [timetables.classId],
+    references: [classes.id],
   }),
   subject: one(subjects, {
     fields: [timetables.subjectId],
@@ -266,6 +260,10 @@ export const studentEnrollmentsRelations = relations(
     batch: one(batches, {
       fields: [studentEnrollments.batchId],
       references: [batches.id],
+    }),
+    class: one(classes, {
+      fields: [studentEnrollments.classId],
+      references: [classes.id],
     }),
   })
 );
@@ -411,19 +409,16 @@ export const roomsRelations = relations(rooms, ({ one }) => ({
   }),
 }));
 
-export const classesRelations = relations(classes, ({ one }) => ({
+export const classesRelations = relations(classes, ({ one, many }) => ({
+  program: one(programs, {
+    fields: [classes.programId],
+    references: [programs.id],
+  }),
   batch: one(batches, {
     fields: [classes.batchId],
     references: [batches.id],
   }),
-  semester: one(semesters, {
-    fields: [classes.semesterId],
-    references: [semesters.id],
-  }),
-  room: one(rooms, {
-    fields: [classes.roomId],
-    references: [rooms.id],
-  }),
+  timetables: many(timetables),
 }));
 
 export const employeeAttendanceRelations = relations(

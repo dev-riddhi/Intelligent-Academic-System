@@ -10,6 +10,8 @@ export interface StudentPortalData {
   status?: string;
   degreeTrack?: string;
   academicYear?: string;
+  batchName?: string | null;
+  className?: string | null;
   cumulativeGpa?: number;
   totalCreditsCompleted?: number;
   academicAdvisor?: string;
@@ -21,6 +23,7 @@ export interface StudentScheduleSlot {
   instructor: string;
   room: string;
   type: string;
+  className: string;
 }
 
 export interface StudentScheduleDay {

@@ -1,8 +1,7 @@
 import { pgTable, varchar, time, uuid, index } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 import { dayOfWeekEnum } from "../enums";
-import { batches } from "./batch";
-import { semesters } from "./semester";
+import { classes } from "./class";
 import { subjects } from "./subject";
 import { employees } from "./employee";
 
@@ -10,12 +9,9 @@ export const timetables = pgTable(
   "timetables",
   {
     id: primaryUuid(),
-    batchId: uuid("batch_id")
+    classId: uuid("class_id")
       .notNull()
-      .references(() => batches.id, { onDelete: "cascade" }),
-    semesterId: uuid("semester_id")
-      .notNull()
-      .references(() => semesters.id, { onDelete: "cascade" }),
+      .references(() => classes.id, { onDelete: "cascade" }),
     subjectId: uuid("subject_id")
       .notNull()
       .references(() => subjects.id, { onDelete: "cascade" }),
@@ -29,8 +25,7 @@ export const timetables = pgTable(
     ...timestamps,
   },
   (table) => [
-    index("timetables_batch_semester_day_idx").on(table.batchId, table.semesterId, table.dayOfWeek),
-    index("timetables_semester_id_idx").on(table.semesterId),
+    index("timetables_class_day_idx").on(table.classId, table.dayOfWeek),
     index("timetables_faculty_id_idx").on(table.facultyId),
     index("timetables_subject_id_idx").on(table.subjectId),
   ]

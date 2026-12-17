@@ -3,6 +3,7 @@ import { Server, Database, Cpu, Activity, RefreshCw } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Badge,
   Card,
   CardHeader,
@@ -16,6 +17,7 @@ import {
   TableCell,
   TableEmptyState,
   Button,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type ITInfrastructureData } from '@/api';
 
@@ -52,18 +54,7 @@ export default function ITInfrastructure() {
   };
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Infrastructure"
         badge={isLoading ? 'Loading...' : `${data?.database?.status || 'Active'}`}
@@ -80,16 +71,7 @@ export default function ITInfrastructure() {
         }
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard
           label="Server Uptime"
           value={data ? formatUptime(data.uptimeSeconds) : '—'}
@@ -126,7 +108,7 @@ export default function ITInfrastructure() {
           accentTheme="emerald"
           benchmark="Database"
         />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -139,34 +121,26 @@ export default function ITInfrastructure() {
             <Table minWidth="650px">
               <TableHeader>
                 <TableRow isHeader>
-                  <TableHead>Service Name</TableHead>
-                  <TableHead>Latency</TableHead>
-                  <TableHead align="right">Status</TableHead>
+                  <TableHead style={{ width: '300px' }}>Service Name</TableHead>
+                  <TableHead style={{ width: '170px' }}>Latency</TableHead>
+                  <TableHead align="right" style={{ width: '180px' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={3} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading service telemetry...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={3} message="Loading service telemetry..." />
                 ) : !data?.services || data.services.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={3}>
-                      <TableEmptyState title="No active services" description="No running services probed." />
-                    </TableCell>
-                  </TableRow>
+                  <TableEmptyState colSpan={3} title="No active services" description="No running services probed." />
                 ) : (
                   data.services.map((s, idx) => (
                     <TableRow key={idx}>
-                      <TableCell>
+                      <TableCell style={{ width: '300px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white block">{s.name}</span>
                       </TableCell>
-                      <TableCell>
+                      <TableCell style={{ width: '170px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{s.latencyMs} ms</span>
                       </TableCell>
-                      <TableCell align="right">
+                      <TableCell align="right" style={{ width: '180px' }}>
                         <Badge variant={s.status === 'HEALTHY' ? 'success' : 'warning'} size="sm" hasDot>
                           {s.status}
                         </Badge>
@@ -179,6 +153,6 @@ export default function ITInfrastructure() {
           </TableContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

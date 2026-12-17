@@ -266,7 +266,7 @@ export default function AdminCourses() {
       <Card>
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="740px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '120px', padding: '12px 16px' }}>Code</TableHead>
@@ -293,27 +293,27 @@ export default function AdminCourses() {
                         : departments.find((d) => d.id === c.departmentId)?.name || '—';
                     return (
                       <TableRow key={c.id}>
-                        <TableCell style={{ padding: '12px 16px' }}>
+                        <TableCell style={{ width: '120px', padding: '12px 16px' }}>
                           <Badge variant="neutral" size="sm">
                             {c.code}
                           </Badge>
                         </TableCell>
-                        <TableCell style={{ padding: '12px 12px' }}>
+                        <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                           <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
                             {c.name}
                           </span>
                         </TableCell>
-                        <TableCell style={{ padding: '12px 12px' }}>
+                        <TableCell style={{ width: '200px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
                             {deptName}
                           </span>
                         </TableCell>
-                        <TableCell align="right" style={{ padding: '12px 12px' }}>
+                        <TableCell align="right" style={{ width: '90px', padding: '12px 12px' }}>
                           <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
                             {c.credits}.0
                           </span>
                         </TableCell>
-                        <TableCell align="right" style={{ padding: '12px 16px' }}>
+                        <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                           <RowActions
                             editTitle="Edit Course"
                             deleteTitle="Delete Course"

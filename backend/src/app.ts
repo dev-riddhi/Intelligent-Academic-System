@@ -1,4 +1,7 @@
 import { Hono } from "hono";
+import fs from "node:fs";
+import path from "node:path";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 import { prettyJSON } from "hono/pretty-json";
@@ -24,16 +27,28 @@ app.use(
 );
 app.use("*", prettyJSON());
 
-// Root health & welcome
-app.get("/", (c) => {
-  return c.json({
-    message: "Welcome to Intelligent Academic System API",
-    docs: "/api/v1/health",
-  });
-});
-
 // API Feature Routes
 app.route("/api/v1", apiRouter);
+
+const publicDir = path.resolve(process.cwd(), "public");
+const hasFrontendBundle = fs.existsSync(path.join(publicDir, "index.html"));
+
+if (hasFrontendBundle) {
+  app.use("/*", serveStatic({ root: "./public" }));
+  app.get("*", (c, next) => {
+    if (c.req.path.startsWith("/api/")) return next();
+    const html = fs.readFileSync(path.join(publicDir, "index.html"), "utf-8");
+    return c.html(html);
+  });
+} else {
+  // Root health & welcome when running API standalone
+  app.get("/", (c) => {
+    return c.json({
+      message: "Welcome to Intelligent Academic System API",
+      docs: "/api/v1/health",
+    });
+  });
+}
 
 // 404 Not Found
 app.notFound((c) => {

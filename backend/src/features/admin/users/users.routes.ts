@@ -3,10 +3,11 @@ import { zValidator } from "@hono/zod-validator";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AdminUsersController } from "./users.controller";
 import { createFacultySchema, updateFacultySchema } from "./faculty.validator";
-import { createStudentSchema, updateStudentSchema } from "./student.validator";
 import { queryUsersSchema } from "./users.validator";
 
 export const adminUsersRoutes = new Hono<AppEnv>();
+
+adminUsersRoutes.get("/options", AdminUsersController.options);
 
 // GET /admin/users
 adminUsersRoutes.get(
@@ -22,13 +23,6 @@ adminUsersRoutes.post(
   AdminUsersController.createEmployee
 );
 
-// POST /admin/users/student
-adminUsersRoutes.post(
-  "/student",
-  zValidator("json", createStudentSchema),
-  AdminUsersController.createStudent
-);
-
 // GET /admin/users/employee/:id
 adminUsersRoutes.get("/employee/:id", AdminUsersController.getEmployeeById);
 
@@ -41,16 +35,3 @@ adminUsersRoutes.patch(
 
 // DELETE /admin/users/employee/:id
 adminUsersRoutes.delete("/employee/:id", AdminUsersController.deleteEmployee);
-
-// GET /admin/users/student/:id
-adminUsersRoutes.get("/student/:id", AdminUsersController.getStudentById);
-
-// PATCH /admin/users/student/:id
-adminUsersRoutes.patch(
-  "/student/:id",
-  zValidator("json", updateStudentSchema),
-  AdminUsersController.updateStudent
-);
-
-// DELETE /admin/users/student/:id
-adminUsersRoutes.delete("/student/:id", AdminUsersController.deleteStudent);

@@ -5,6 +5,8 @@ import {
   departments,
   programs,
   academicYears,
+  batches,
+  semesters,
   classes,
   subjects,
   exams,
@@ -35,6 +37,8 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   let deptId = "";
   let programId = "";
   let yearId = "";
+  let batchId = "";
+  let semesterId = "";
   let classId = "";
   let subjectId = "";
   let examId = "";
@@ -182,13 +186,32 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       .returning();
     yearId = y.id;
 
-    const [c] = await db
-      .insert(classes)
+    const [b] = await db
+      .insert(batches)
       .values({
         programId,
         academicYearId: yearId,
+        name: `Emp Batch ${suffix}`,
+      })
+      .returning();
+    batchId = b.id;
+
+    const [sem] = await db
+      .insert(semesters)
+      .values({
+        batchId,
+        name: `Sem 1 ${suffix}`,
+        number: 1,
+      })
+      .returning();
+    semesterId = sem.id;
+
+    const [c] = await db
+      .insert(classes)
+      .values({
+        batchId,
+        semesterId,
         name: `Test Class ${suffix}`,
-        semester: 1,
         section: "T",
       })
       .returning();
@@ -252,7 +275,8 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
         .values({
           employeeId: teacherEmp.id,
           subjectId,
-          classId,
+          batchId,
+          semesterId,
           academicYearId: yearId,
           isPrimary: true,
         })
@@ -277,6 +301,8 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
     if (examId) await db.delete(exams).where(eq(exams.id, examId)).catch(() => {});
     if (subjectId) await db.delete(subjects).where(eq(subjects.id, subjectId)).catch(() => {});
     if (classId) await db.delete(classes).where(eq(classes.id, classId)).catch(() => {});
+    if (semesterId) await db.delete(semesters).where(eq(semesters.id, semesterId)).catch(() => {});
+    if (batchId) await db.delete(batches).where(eq(batches.id, batchId)).catch(() => {});
     if (yearId) await db.delete(academicYears).where(eq(academicYears.id, yearId)).catch(() => {});
     if (programId) await db.delete(programs).where(eq(programs.id, programId)).catch(() => {});
     if (deptId) await db.delete(departments).where(eq(departments.id, deptId)).catch(() => {});
@@ -349,7 +375,8 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
         .set("Authorization", `Bearer ${teacherToken}`)
         .send({
           studentId: testStudentId,
-          classId,
+          batchId,
+          semesterId,
           subjectId,
           date: "2026-11-26",
           status: "PRESENT",
@@ -360,7 +387,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       expect(postRes.body.data.status).toBe("PRESENT");
 
       const getRes = await api()
-        .get(`/api/v1/employee/teacher/attendance?classId=${classId}&date=2026-11-26`)
+        .get(`/api/v1/employee/teacher/attendance?batchId=${batchId}&date=2026-11-26`)
         .set("Authorization", `Bearer ${teacherToken}`);
       expect(getRes.status).toBe(200);
       expect(
@@ -442,7 +469,7 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       expect(patchRes.body.data.status).toBe("RESOLVED");
 
       const notFound = await api()
-        .patch("/api/v1/employee/it/tickets/TICK-DOES-NOT-EXIST")
+        .patch("/api/v1/employee/it/tickets/00000000-0000-0000-0000-000000000000")
         .set("Authorization", `Bearer ${itToken}`)
         .send({ status: "CLOSED" });
       expect(notFound.status).toBe(404);

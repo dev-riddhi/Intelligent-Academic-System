@@ -1,3 +1,4 @@
+import { batches, semesters, subjects } from "../../../db/schema";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "../../../db/index";
 import {
@@ -12,15 +13,22 @@ import type {
 } from "./attendance.validator";
 
 export class AdminAttendanceModel {
+  static async options() {
+    const [batchList, terms, subjectList] = await Promise.all([
+      db.select().from(batches), db.select().from(semesters), db.select().from(subjects),
+    ]);
+    return { batches: batchList, semesters: terms, subjects: subjectList };
+  }
+
   static async listStudents() {
     return db.query.students.findMany({
-      with: { user: true },
+      with: { user: { columns: { firstName: true, lastName: true } }, enrollments: { columns: { batchId: true, status: true } } },
     });
   }
 
   static async listEmployees() {
     return db.query.employees.findMany({
-      with: { user: true, department: true },
+      with: { user: { columns: { firstName: true, lastName: true, email: true } }, department: true },
     });
   }
 
@@ -40,7 +48,7 @@ export class AdminAttendanceModel {
       where: conditions.length > 0 ? and(...conditions) : undefined,
       orderBy: [desc(attendance.date)],
       with: {
-        student: { with: { user: true } },
+        student: { with: { user: { columns: { firstName: true, lastName: true, email: true } } } },
         subject: true,
         batch: true,
         semester: true,
@@ -94,7 +102,7 @@ export class AdminAttendanceModel {
       where: date ? eq(employeeAttendance.date, date) : undefined,
       orderBy: [desc(employeeAttendance.date)],
       with: {
-        employee: { with: { user: true, department: true } },
+        employee: { with: { user: { columns: { firstName: true, lastName: true, email: true } }, department: true } },
       },
     });
   }

@@ -3,7 +3,8 @@ import { CalendarCheck, CheckCircle2, Clock, Plus } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
-  Badge,
+  MetricGrid,
+  StatusIndicator,
   Card,
   CardHeader,
   CardContent,
@@ -23,7 +24,8 @@ import {
   FormStack,
   Input,
   Select,
-  SearchInput,
+  TableLoadingState,
+  ListToolbar,
 } from '@/components/common';
 import { employeeApi, type TeacherAttendanceRecord, type TeacherSectionItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -135,18 +137,7 @@ export default function TeacherAttendance() {
   const rate = records.length > 0 ? `${Math.round((presentCount / records.length) * 100)}%` : '0%';
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Roll Call"
         badge={isLoading ? 'Loading...' : `Rate: ${rate}`}
@@ -163,21 +154,12 @@ export default function TeacherAttendance() {
         }
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard label="Total Logged" value={records.length} icon={CalendarCheck} trend={`${presentCount} Present`} trendDirection="up" accentTheme="emerald" benchmark="Roll Call" />
         <MetricCard label="Present Rate" value={rate} icon={CheckCircle2} trend="Current Class" trendDirection="up" accentTheme="emerald" benchmark="Recorded" />
         <MetricCard label="Absences" value={records.filter((r) => r.status === 'ABSENT').length} icon={Clock} trend="Absent" trendDirection="neutral" accentTheme="scholar" benchmark="Logged" />
         <MetricCard label="Session Date" value={sessionDate} icon={CalendarCheck} trend="Active" trendDirection="neutral" accentTheme="scholar" benchmark="Filter" />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -220,21 +202,18 @@ export default function TeacherAttendance() {
           }
         />
 
-        <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--academic-border)' }}>
-          <div style={{ width: '100%', maxWidth: '300px', minWidth: 0, boxSizing: 'border-box' }}>
-            <SearchInput
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery('')}
-              placeholder="Search scholar..."
-              inputSize="sm"
-            />
-          </div>
-        </div>
+        <ListToolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Search scholar..."
+          searchMaxWidth="300px"
+          className="border-b border-border"
+          style={{ padding: '12px 20px' }}
+        />
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="650px">
+            <Table minWidth="700px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '200px', padding: '12px 16px' }}>Student</TableHead>
@@ -246,34 +225,28 @@ export default function TeacherAttendance() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading roll call records...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading roll call records..." />
                 ) : filteredRecords.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No attendance entries" description="No roll call entries found for selected criteria." />
                 ) : (
                   filteredRecords.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '200px', padding: '12px 16px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white block">
                           {r.student ? `${r.student.firstName} ${r.student.lastName}` : 'Scholar'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{r.student?.rollNumber || r.id.slice(0, 8)}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-800 dark:text-zinc-200 font-mono">{r.subject?.code || '—'}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400">{r.date}</span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
-                        <Badge variant={r.status === 'PRESENT' ? 'success' : r.status === 'LATE' ? 'warning' : 'failure'} size="sm" hasDot>
-                          {r.status}
-                        </Badge>
+                      <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
+                        <StatusIndicator status={r.status} label={r.status} size="sm" />
                       </TableCell>
                     </TableRow>
                   ))
@@ -358,6 +331,6 @@ export default function TeacherAttendance() {
           </FormStack>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

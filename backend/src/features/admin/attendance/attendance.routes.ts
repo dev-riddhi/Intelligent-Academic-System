@@ -9,6 +9,8 @@ import {
 
 export const adminAttendanceRoutes = new Hono<AppEnv>();
 
+adminAttendanceRoutes.get("/options", AdminAttendanceController.options);
+
 adminAttendanceRoutes.get("/students/directory", AdminAttendanceController.listStudents);
 adminAttendanceRoutes.get("/students", AdminAttendanceController.listStudentAttendance);
 adminAttendanceRoutes.post(

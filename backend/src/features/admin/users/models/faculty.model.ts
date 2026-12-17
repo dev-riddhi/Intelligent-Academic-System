@@ -115,8 +115,11 @@ export class FacultyModel {
         timetables: {
           with: {
             subject: true,
-            batch: true,
-            semester: true,
+            class: {
+              with: {
+                batch: true,
+              },
+            },
           },
         },
         employeeRoles: {

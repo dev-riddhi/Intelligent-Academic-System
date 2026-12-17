@@ -1,26 +1,28 @@
 import React from 'react';
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends React.HTMLAttributes<HTMLElement> {
+  as?: 'div' | 'main' | 'section';
   children: React.ReactNode;
   className?: string;
   style?: React.CSSProperties;
 }
 
-export function Card({ children, className = '', style, ...props }: CardProps) {
+export function Card({ as: Container = 'div', children, className = '', style, ...props }: CardProps) {
   return (
-    <div
+    <Container
       style={{
         display: 'flex',
         flexDirection: 'column',
         boxSizing: 'border-box',
         width: '100%',
+        minWidth: 0,
         ...style,
       }}
       className={`academic-surface rounded-lg ${className}`.trim()}
       {...props}
     >
       {children}
-    </div>
+    </Container>
   );
 }
 
@@ -54,6 +56,7 @@ export function CardHeader({
           borderBottom: '1px solid var(--academic-border)',
           boxSizing: 'border-box',
           gap: '12px',
+          minWidth: 0,
           ...style,
         }}
         className={className}
@@ -98,7 +101,8 @@ export function CardHeader({
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            flexShrink: 0,
+            minWidth: 0,
+            flexWrap: 'wrap',
           }}
         >
           {actions}
@@ -126,6 +130,7 @@ export function CardContent({
         padding: noPadding ? '0' : '20px',
         boxSizing: 'border-box',
         width: '100%',
+        minWidth: 0,
         display: 'flex',
         flexDirection: 'column',
         ...style,

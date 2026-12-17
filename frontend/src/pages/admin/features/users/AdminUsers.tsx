@@ -1,10 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import {
-  UserPlus,
-  GraduationCap,
-  Briefcase,
-  CheckCircle2,
-} from 'lucide-react';
+import { UserPlus, GraduationCap, Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -26,12 +21,16 @@ import {
   PageHeader,
   ListToolbar,
   FormField,
+  Checkbox,
   FormGrid,
   FormStack,
   Select,
   RowActions,
   Input,
   Pagination,
+  Notice,
+  Tabs,
+  MultiSelect,
 } from '@/components/common';
 import {
   adminApi,
@@ -302,6 +301,7 @@ export default function AdminUsers() {
             departmentId: formData.departmentId || undefined,
             designation: formData.designation.trim() || undefined,
             employmentType: formData.employmentType,
+            isFaculty: formData.isFaculty,
             roleIds: selectedRoleIds,
           });
         } else {
@@ -376,25 +376,7 @@ export default function AdminUsers() {
 
   return (
     <>
-      {toastMessage && (
-        <div
-          role="status"
-          className="academic-surface border border-emerald-500/30 rounded-lg text-xs font-semibold text-emerald-800 dark:text-emerald-400"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '8px 16px',
-            boxSizing: 'border-box',
-          }}
-        >
-          <CheckCircle2
-            style={{ width: '16px', height: '16px', flexShrink: 0 }}
-            className="text-emerald-600 dark:text-emerald-400"
-          />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {toastMessage && <Notice variant="success">{toastMessage}</Notice>}
 
       <PageHeader
         title="Users"
@@ -460,7 +442,7 @@ export default function AdminUsers() {
                 ) : (
                   paginatedUsers.map((u) => (
                     <TableRow key={u.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '210px', padding: '12px 16px' }}>
                         <div
                           style={{
                             display: 'flex',
@@ -494,7 +476,7 @@ export default function AdminUsers() {
                         </div>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 12px' }}>
                         <div
                           style={{
                             display: 'flex',
@@ -525,19 +507,19 @@ export default function AdminUsers() {
                         </div>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="text-xs font-mono text-zinc-700 dark:text-zinc-300 truncate block">
                           {u.code}
                         </span>
                       </TableCell>
 
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-800 dark:text-zinc-200 truncate block">
                           {u.department}
                         </span>
                       </TableCell>
 
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                         <RowActions
                           editTitle="Edit User"
                           deleteTitle="Revoke User Access"
@@ -580,53 +562,15 @@ export default function AdminUsers() {
         <form id="add-member-form" onSubmit={handleSaveUser}>
           <FormStack>
             {!editingUser && (
-              <div
-                className="rounded-lg bg-zinc-100 dark:bg-white/5 border border-zinc-200 dark:border-white/10"
-                style={{
-                  width: '100%',
-                  maxWidth: '320px',
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 1fr',
-                  gap: '8px',
-                  padding: '8px',
-                  boxSizing: 'border-box',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setNewUserType('employee')}
-                  className={`text-xs font-semibold rounded-md transition-all cursor-pointer ${newUserType === 'employee' ? 'bg-white dark:bg-zinc-800 text-black dark:text-white shadow-xs' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                  style={{
-                    height: '32px',
-                    padding: '6px 12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <Briefcase style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-                  <span>Staff</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNewUserType('student')}
-                  className={`text-xs font-semibold rounded-md transition-all cursor-pointer ${newUserType === 'student' ? 'bg-white dark:bg-zinc-800 text-black dark:text-white shadow-xs' : 'text-zinc-500 hover:text-black dark:hover:text-white'}`}
-                  style={{
-                    height: '32px',
-                    padding: '6px 12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <GraduationCap style={{ width: '14px', height: '14px', flexShrink: 0 }} />
-                  <span>Student</span>
-                </button>
-              </div>
+              <Tabs
+                activeTab={newUserType}
+                onChange={(id) => setNewUserType(id === 'student' ? 'student' : 'employee')}
+                tabs={[
+                  { id: 'employee', label: 'Staff', icon: <Briefcase size={14} /> },
+                  { id: 'student', label: 'Student', icon: <GraduationCap size={14} /> },
+                ]}
+                style={{ alignSelf: 'flex-start' }}
+              />
             )}
 
             <FormGrid>
@@ -699,73 +643,20 @@ export default function AdminUsers() {
                   </FormField>
 
                   <FormField label="Assigned Roles (Multiple allowed)">
-                    <div
-                      className="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md"
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '8px',
-                        padding: '10px 12px',
-                        width: '100%',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                      }}
-                    >
-                      {roles.length === 0 ? (
-                        <div
-                          className="text-xs text-zinc-500 dark:text-zinc-400"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            flexWrap: 'wrap',
-                            gap: '6px',
-                            minWidth: 0,
-                          }}
-                        >
-                          <span>No custom roles created yet.</span>
-                          <Link
-                            to="/admin/roles"
-                            className="font-semibold text-zinc-900 dark:text-white underline"
-                          >
-                            Create a role
-                          </Link>
-                        </div>
-                      ) : (
-                        roles.map((r) => {
-                          const checked = selectedRoleIds.includes(r.id);
-                          return (
-                            <label
-                              key={r.id}
-                              className="text-xs text-zinc-800 dark:text-zinc-200 cursor-pointer select-none"
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '6px',
-                                padding: '4px 8px',
-                                borderRadius: '4px',
-                                border: '1px solid rgba(161,161,170,0.25)',
-                                flexShrink: 0,
-                              }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={checked}
-                                onChange={(e) => {
-                                  if (e.target.checked) {
-                                    setSelectedRoleIds((prev) => [...prev, r.id]);
-                                  } else {
-                                    setSelectedRoleIds((prev) =>
-                                      prev.filter((id) => id !== r.id)
-                                    );
-                                  }
-                                }}
-                              />
-                              <span>{r.name}</span>
-                            </label>
-                          );
-                        })
-                      )}
-                    </div>
+                    {roles.length === 0 ? (
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        No custom roles created yet.{' '}
+                        <Link to="/admin/roles" className="font-semibold text-zinc-900 dark:text-white underline">
+                          Create a role
+                        </Link>
+                      </div>
+                    ) : (
+                      <MultiSelect
+                        options={roles.map((role) => ({ value: role.id, label: role.name }))}
+                        selectedValues={selectedRoleIds}
+                        onChange={setSelectedRoleIds}
+                      />
+                    )}
                   </FormField>
 
                   <FormField label="Designation" required>
@@ -787,6 +678,14 @@ export default function AdminUsers() {
                       />
                     </FormField>
                   )}
+
+                  <FormField label="Teaching">
+                    <Checkbox
+                      label="Faculty member (available for timetables)"
+                      checked={formData.isFaculty}
+                      onChange={(e) => setFormData({ ...formData, isFaculty: e.target.checked })}
+                    />
+                  </FormField>
 
                   <FormField label="Employment Type">
                     <Select

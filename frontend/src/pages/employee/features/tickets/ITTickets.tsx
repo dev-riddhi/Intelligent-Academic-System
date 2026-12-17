@@ -22,6 +22,7 @@ import {
   FormStack,
   Input,
   Select,
+  TableLoadingState,
 } from '@/components/common';
 import { employeeApi, type ITTicketItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -112,18 +113,7 @@ export default function ITTickets() {
   const openCount = tickets.filter((t) => t.status !== 'RESOLVED' && t.status !== 'CLOSED').length;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="IT Tickets"
         badge={isLoading ? 'Loading...' : `${openCount} Open`}
@@ -148,7 +138,7 @@ export default function ITTickets() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="770px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '140px', padding: '12px 16px' }}>Ticket</TableHead>
@@ -160,26 +150,22 @@ export default function ITTickets() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={5} align="center">
-                      <span className="text-xs text-zinc-500 py-6 block font-mono">Loading tickets...</span>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={5} message="Loading tickets..." />
                 ) : tickets.length === 0 ? (
                   <TableEmptyState colSpan={5} title="No active tickets" description="No service incidents reported." />
                 ) : (
                   tickets.map((t) => (
                     <TableRow key={t.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 16px' }}>
                         <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white">{t.id}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                         <span className="text-xs font-semibold text-zinc-900 dark:text-white">{t.title}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '150px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{t.reportedBy || 'Staff'}</span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <Badge
                           variant={t.priority === 'CRITICAL' ? 'failure' : t.priority === 'HIGH' ? 'warning' : 'neutral'}
                           size="sm"
@@ -187,7 +173,7 @@ export default function ITTickets() {
                           {t.priority}
                         </Badge>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '150px', padding: '12px 16px' }}>
                         <Select
                           selectSize="sm"
                           fullWidth={false}
@@ -262,6 +248,6 @@ export default function ITTickets() {
           </FormStack>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

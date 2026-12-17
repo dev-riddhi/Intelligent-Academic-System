@@ -1,4 +1,22 @@
 import React from 'react';
+import { Card } from './Card';
+
+export function MetricGrid({ children }: { children: React.ReactNode }) {
+  return (
+    <section
+      style={{
+        width: '100%',
+        minWidth: 0,
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))',
+        gap: '16px',
+        boxSizing: 'border-box',
+      }}
+    >
+      {children}
+    </section>
+  );
+}
 
 export interface MetricCardProps {
   label: string;
@@ -73,8 +91,8 @@ export function MetricCard({
     trendDirection === 'up' ? '↑' : trendDirection === 'down' ? '↓' : '';
 
   return (
-    <div
-      className={`academic-surface rounded-lg transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 ${currentTheme.accentBorder} ${className}`}
+    <Card
+      className={`transition-all duration-200 hover:border-zinc-400 dark:hover:border-zinc-600 ${currentTheme.accentBorder} ${className}`}
       style={{
         width: '100%',
         minWidth: 0,
@@ -235,7 +253,7 @@ export function MetricCard({
           </span>
         )}
       </div>
-    </div>
+    </Card>
   );
 }
 

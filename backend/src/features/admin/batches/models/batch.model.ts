@@ -8,6 +8,7 @@ import {
   facultyAssignments,
   programs,
   semesters,
+  studentEnrollments,
   timetables,
 } from "../../../../db/schema/index";
 import { AppError } from "../../../../middleware/error.middleware";
@@ -86,12 +87,21 @@ export class BatchModel {
 
   static async update(id: string, data: Partial<NewBatch>) {
     return db.transaction(async (tx) => {
-      const current = await tx.query.batches.findFirst({
-        where: eq(batches.id, id),
-      });
+      const [current] = await tx.select().from(batches)
+        .where(eq(batches.id, id)).for("update");
       if (!current) return undefined;
 
       const programId = data.programId ?? current.programId;
+      const yearId = data.academicYearId ?? current.academicYearId;
+      if (programId.toLowerCase() !== current.programId || yearId.toLowerCase() !== current.academicYearId) {
+        const enrollment = await tx.query.studentEnrollments.findFirst({
+          columns: { id: true },
+          where: eq(studentEnrollments.batchId, id),
+        });
+        if (enrollment) {
+          throw new AppError(409, "Cannot change the program or year of a batch with enrollments");
+        }
+      }
       const program = await tx.query.programs.findFirst({
         where: eq(programs.id, programId),
         columns: { durationYears: true },
@@ -131,10 +141,6 @@ export class BatchModel {
 
       if (semestersToRemove.length > 0) {
         const semesterIds = semestersToRemove.map((semester) => semester.id);
-        const timetableRef = await tx.query.timetables.findFirst({
-          where: inArray(timetables.semesterId, semesterIds),
-          columns: { id: true },
-        });
         const courseRef = await tx.query.courses.findFirst({
           where: inArray(courses.semesterId, semesterIds),
           columns: { id: true },
@@ -152,7 +158,7 @@ export class BatchModel {
           columns: { id: true },
         });
 
-        if (timetableRef || courseRef || curriculumRef || assignmentRef || attendanceRef) {
+        if (courseRef || curriculumRef || assignmentRef || attendanceRef) {
           throw new AppError(
             409,
             "Cannot reduce the semester count because one or more semesters are in use"

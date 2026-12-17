@@ -7,8 +7,7 @@ import {
   FileText,
   CreditCard,
   Award,
-  BookMarked,
-  Library,
+  NotebookPen,
 } from 'lucide-react';
 import { useAuth } from '@/pages/auth';
 import { Badge, PortalShell, type PortalNavItem } from '@/components/common';
@@ -17,11 +16,10 @@ import { StudentProvider, useStudent } from '../provider';
 const studentNavItems: PortalNavItem[] = [
   { name: 'Portal', url: '/student/portal', icon: LayoutDashboard },
   { name: 'Schedule', url: '/student/schedule', icon: Calendar },
-  { name: 'Registrations', url: '/student/registrations', icon: BookMarked },
-  { name: 'Exams', url: '/student/exams', icon: Award },
+  { name: 'Marks', url: '/student/marks', icon: Award },
+  { name: 'Notes', url: '/student/notes', icon: NotebookPen },
   { name: 'Attendance', url: '/student/attendance', icon: CheckCircle2 },
   { name: 'Tuition', url: '/student/tuition', icon: CreditCard },
-  { name: 'Library', url: '/student/library', icon: Library },
   { name: 'Documents', url: '/student/documents', icon: FileText },
 ];
 

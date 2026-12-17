@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { CreditCard, DollarSign, Clock, CheckCircle2, Download, Loader2 } from 'lucide-react';
+import { CreditCard, DollarSign, Clock, CheckCircle2, Download } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Button,
   Badge,
   Card,
@@ -23,6 +24,7 @@ import {
   FormStack,
   Input,
   Select,
+  TableLoadingState,
 } from '@/components/common';
 import { studentApi, type StudentTuitionData, type StudentTuitionHistoryItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
@@ -102,18 +104,7 @@ export default function StudentTuition() {
   const history: StudentTuitionHistoryItem[] = tuitionData?.paymentHistory || [];
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Tuition & Fees"
         badge={summary?.paymentStatus ? summary.paymentStatus.replace(/_/g, ' ') : 'Tuition'}
@@ -140,16 +131,7 @@ export default function StudentTuition() {
         }
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard
           label="Term Tuition"
           value={loading ? '...' : (summary?.totalTuitionPerTerm || '$0.00')}
@@ -186,7 +168,7 @@ export default function StudentTuition() {
           accentTheme="scholar"
           benchmark="Due"
         />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -196,7 +178,7 @@ export default function StudentTuition() {
 
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="810px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '180px', padding: '12px 16px' }}>Transaction ID</TableHead>
@@ -209,24 +191,7 @@ export default function StudentTuition() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={6}>
-                      <div
-                        className="text-zinc-500 text-xs"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '40px 16px',
-                          gap: '8px',
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading payment records...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={6} message="Loading payment records..." />
                 ) : history.length === 0 ? (
                   <TableEmptyState colSpan={6} title="No payment transactions recorded" />
                 ) : (
@@ -328,6 +293,6 @@ export default function StudentTuition() {
           </FormStack>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

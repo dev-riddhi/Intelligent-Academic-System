@@ -143,7 +143,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
             {leftIcon}
           </span>
         ) : null}
-        {children && <span>{children}</span>}
+        {children && <span style={{ minWidth: 0 }}>{children}</span>}
         {!isLoading && rightIcon && (
           <span
             style={{

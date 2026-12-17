@@ -1,3 +1,4 @@
+import { useStaffAccess } from '../../provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/pages/auth';
 import {
@@ -14,6 +15,7 @@ import {
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Badge,
   Card,
   CardHeader,
@@ -31,7 +33,7 @@ import { employeeApi, type EmployeeOverviewData } from '@/api';
 
 export default function EmployeeDashboard() {
   const { user } = useAuth();
-  const permissions = user?.permissions || [];
+  const { permissions, roles } = useStaffAccess();
   const canViewAcademics = permissions.includes('academics:read');
   const canViewIT = permissions.includes('it:read');
   const canViewFinance = permissions.includes('finance:read');
@@ -72,41 +74,21 @@ export default function EmployeeDashboard() {
   const stats = dashboard?.quickStats;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Dashboard"
-        badge={user?.roles.length ? `${user.roles.length} roles` : 'EMPLOYEE'}
+        badge={roles.length ? `${roles.length} roles` : 'EMPLOYEE'}
         badgeVariant="scholar"
       />
 
       {canViewAcademics && (
         <>
-          <div
-            style={{
-              width: '100%',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px',
-              minWidth: 0,
-              boxSizing: 'border-box',
-            }}
-          >
+          <MetricGrid>
             <MetricCard label="Teaching Sections" value={sections.length} icon={BookOpen} trend="Assigned" trendDirection="up" accentTheme="scholar" benchmark="Active" />
             <MetricCard label="Upcoming Sessions" value={stats?.upcomingSessions || 0} icon={CalendarCheck} trend="Schedule" trendDirection="up" accentTheme="emerald" benchmark="This Week" />
             <MetricCard label="Active Tasks" value={stats?.activeTasks || 0} icon={Award} trend="Action Items" trendDirection="neutral" accentTheme="scholar" benchmark="Pending" />
             <MetricCard label="Approvals" value={stats?.pendingApprovals || 0} icon={Users} trend="Advising" trendDirection="neutral" accentTheme="scholar" benchmark="In Queue" />
-          </div>
+          </MetricGrid>
 
           <Card>
             <CardHeader
@@ -118,10 +100,10 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Course</TableHead>
-                      <TableHead>Section</TableHead>
-                      <TableHead>Credits</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '230px' }}>Course</TableHead>
+                      <TableHead style={{ width: '160px' }}>Section</TableHead>
+                      <TableHead style={{ width: '110px' }}>Credits</TableHead>
+                      <TableHead align="right" style={{ width: '150px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -134,7 +116,7 @@ export default function EmployeeDashboard() {
                     ) : (
                       sections.map((s) => (
                         <TableRow key={s.id}>
-                          <TableCell>
+                          <TableCell style={{ width: '230px' }}>
                             <span className="font-bold text-xs text-zinc-900 dark:text-white block font-mono">
                               {s.subject?.code || '—'}
                             </span>
@@ -142,17 +124,17 @@ export default function EmployeeDashboard() {
                               {s.subject?.name || '—'}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '160px' }}>
                             <span className="text-xs text-zinc-800 dark:text-zinc-200">
                               {s.batch?.name || s.id.slice(0, 6)}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '110px' }}>
                             <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
                               {s.subject?.credits != null ? `${s.subject.credits} Credits` : '—'}
                             </span>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '150px' }}>
                             <Badge variant={s.isPrimary ? 'success' : 'neutral'} size="sm">
                               {s.isPrimary ? 'Primary' : 'Co-Instructor'}
                             </Badge>
@@ -170,21 +152,12 @@ export default function EmployeeDashboard() {
 
       {canViewIT && (
         <>
-          <div
-            style={{
-              width: '100%',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px',
-              minWidth: 0,
-              boxSizing: 'border-box',
-            }}
-          >
+          <MetricGrid>
             <MetricCard label="Open Tickets" value={tickets.length} icon={Headphones} trend="Service Desk" trendDirection="neutral" accentTheme="scholar" benchmark="In Queue" />
             <MetricCard label="Active Tasks" value={stats?.activeTasks || 0} icon={Server} trend="Infrastructure" trendDirection="up" accentTheme="emerald" benchmark="Assigned" />
             <MetricCard label="Critical Incidents" value={tickets.filter((t) => t.priority === 'CRITICAL').length} icon={Server} trend="High Priority" trendDirection="neutral" accentTheme="gold" benchmark="Critical" />
             <MetricCard label="Approvals" value={stats?.pendingApprovals || 0} icon={Users} trend="Provisioning" trendDirection="neutral" accentTheme="scholar" benchmark="Pending" />
-          </div>
+          </MetricGrid>
 
           <Card>
             <CardHeader
@@ -196,10 +169,10 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Ticket</TableHead>
-                      <TableHead>Title</TableHead>
-                      <TableHead>Priority</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '140px' }}>Ticket</TableHead>
+                      <TableHead style={{ width: '240px' }}>Title</TableHead>
+                      <TableHead style={{ width: '120px' }}>Priority</TableHead>
+                      <TableHead align="right" style={{ width: '150px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -212,18 +185,18 @@ export default function EmployeeDashboard() {
                     ) : (
                       tickets.slice(0, 5).map((t) => (
                         <TableRow key={t.id}>
-                          <TableCell>
+                          <TableCell style={{ width: '140px' }}>
                             <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white">{t.id}</span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '240px' }}>
                             <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">{t.title}</span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '120px' }}>
                             <Badge variant={t.priority === 'CRITICAL' ? 'failure' : 'warning'} size="sm">
                               {t.priority}
                             </Badge>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '150px' }}>
                             <Badge variant="neutral" size="sm">
                               {t.status}
                             </Badge>
@@ -241,21 +214,12 @@ export default function EmployeeDashboard() {
 
       {canViewFinance && (
         <>
-          <div
-            style={{
-              width: '100%',
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px',
-              minWidth: 0,
-              boxSizing: 'border-box',
-            }}
-          >
+          <MetricGrid>
             <MetricCard label="Recent Receipts" value={fees.length} icon={Receipt} trend="Recorded" trendDirection="up" accentTheme="emerald" benchmark="Invoices" />
             <MetricCard label="Active Tasks" value={stats?.activeTasks || 0} icon={Banknote} trend="Ledgers" trendDirection="neutral" accentTheme="scholar" benchmark="Queue" />
             <MetricCard label="Pending Settlements" value={fees.filter((f) => f.status !== 'COMPLETED').length} icon={Receipt} trend="In Review" trendDirection="neutral" accentTheme="gold" benchmark="Pending" />
             <MetricCard label="Approvals" value={stats?.pendingApprovals || 0} icon={FileSpreadsheet} trend="Disbursements" trendDirection="neutral" accentTheme="scholar" benchmark="In Queue" />
-          </div>
+          </MetricGrid>
 
           <Card>
             <CardHeader
@@ -267,10 +231,10 @@ export default function EmployeeDashboard() {
                 <Table minWidth="650px">
                   <TableHeader>
                     <TableRow isHeader>
-                      <TableHead>Transaction</TableHead>
-                      <TableHead>Student</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead align="right">Status</TableHead>
+                      <TableHead style={{ width: '180px' }}>Transaction</TableHead>
+                      <TableHead style={{ width: '210px' }}>Student</TableHead>
+                      <TableHead style={{ width: '130px' }}>Amount</TableHead>
+                      <TableHead align="right" style={{ width: '130px' }}>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -283,20 +247,20 @@ export default function EmployeeDashboard() {
                     ) : (
                       fees.slice(0, 5).map((f) => (
                         <TableRow key={f.id}>
-                          <TableCell>
+                          <TableCell style={{ width: '180px' }}>
                             <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white block">{f.transactionId}</span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '210px' }}>
                             <span className="text-xs font-semibold text-zinc-900 dark:text-white">
                               {f.student ? `${f.student.firstName} ${f.student.lastName}` : '—'}
                             </span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell style={{ width: '130px' }}>
                             <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-bold">
                               ${parseFloat(f.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                             </span>
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" style={{ width: '130px' }}>
                             <Badge variant={f.status === 'COMPLETED' ? 'success' : 'warning'} size="sm" hasDot>
                               {f.status}
                             </Badge>
@@ -319,24 +283,25 @@ export default function EmployeeDashboard() {
           <CardContent>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {dashboard.announcements.map((a) => (
-                <div
+                <CardContent
                   key={a.id}
-                  className="rounded border border-zinc-200 dark:border-white/10 p-3 bg-zinc-50 dark:bg-white/5 flex flex-col gap-1"
+                  className="rounded border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/5"
+                  style={{ padding: '8px 14px', gap: '4px' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="text-xs font-bold text-zinc-900 dark:text-white">{a.title}</span>
+                    <span className="text-xs font-bold text-zinc-900 dark:text-white truncate" style={{ minWidth: 0 }}>{a.title}</span>
                     <Badge variant={a.priority === 'HIGH' ? 'warning' : 'neutral'} size="sm">
                       {a.priority}
                     </Badge>
                   </div>
                   <p className="text-xs text-zinc-600 dark:text-zinc-400">{a.message}</p>
                   <span className="text-[10px] font-mono text-zinc-400">{a.date}</span>
-                </div>
+                </CardContent>
               ))}
             </div>
           </CardContent>
         </Card>
       )}
-    </div>
+    </>
   );
 }

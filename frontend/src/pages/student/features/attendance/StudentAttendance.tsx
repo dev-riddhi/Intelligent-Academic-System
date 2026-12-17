@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
-import { CalendarCheck, CheckCircle2, Clock, AlertTriangle, Loader2 } from 'lucide-react';
+import { CalendarCheck, CheckCircle2, Clock, AlertTriangle } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
+  MetricGrid,
   Badge,
+  StatusIndicator,
   Card,
   CardHeader,
   CardContent,
@@ -15,6 +17,7 @@ import {
   TableHead,
   TableCell,
   TableEmptyState,
+  TableLoadingState,
 } from '@/components/common';
 import { studentApi, type StudentAttendanceData, type StudentAttendanceRecordItem } from './api';
 
@@ -51,34 +54,14 @@ export default function StudentAttendance() {
   const lateCount = records.filter((r) => r.status.toUpperCase() === 'LATE').length;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '1600px',
-        margin: '0 auto',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '20px',
-        minWidth: 0,
-        boxSizing: 'border-box',
-      }}
-    >
+    <>
       <PageHeader
         title="Attendance"
         badge={summary?.attendanceRate ? `Rate: ${summary.attendanceRate}` : 'Attendance'}
         badgeVariant="emerald"
       />
 
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '16px',
-          minWidth: 0,
-          boxSizing: 'border-box',
-        }}
-      >
+      <MetricGrid>
         <MetricCard
           label="Logged Sessions"
           value={loading ? '...' : (summary?.totalSessions !== undefined ? `${summary.totalSessions}` : `${records.length}`)}
@@ -115,7 +98,7 @@ export default function StudentAttendance() {
           accentTheme="scholar"
           benchmark="Recorded"
         />
-      </div>
+      </MetricGrid>
 
       <Card>
         <CardHeader
@@ -136,24 +119,7 @@ export default function StudentAttendance() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableRow>
-                    <TableCell colSpan={4}>
-                      <div
-                        className="text-zinc-500 text-xs"
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: '40px 16px',
-                          gap: '8px',
-                          boxSizing: 'border-box',
-                        }}
-                      >
-                        <Loader2 style={{ width: '16px', height: '16px', flexShrink: 0 }} className="animate-spin text-zinc-400" />
-                        <span>Loading attendance records...</span>
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableLoadingState colSpan={4} message="Loading attendance records..." />
                 ) : records.length === 0 ? (
                   <TableEmptyState colSpan={4} title="No attendance records logged" />
                 ) : (
@@ -186,21 +152,7 @@ export default function StudentAttendance() {
                           </div>
                         </TableCell>
                         <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
-                          <Badge
-                            variant={
-                              statusUpper === 'PRESENT'
-                                ? 'success'
-                                : statusUpper === 'LATE'
-                                  ? 'warning'
-                                  : statusUpper === 'ABSENT'
-                                    ? 'failure'
-                                    : 'neutral'
-                            }
-                            size="sm"
-                            hasDot
-                          >
-                            {statusUpper}
-                          </Badge>
+                          <StatusIndicator status={statusUpper} label={statusUpper} size="sm" />
                         </TableCell>
                       </TableRow>
                     );
@@ -211,6 +163,6 @@ export default function StudentAttendance() {
           </TableContainer>
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }

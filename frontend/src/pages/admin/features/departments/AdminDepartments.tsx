@@ -172,7 +172,7 @@ export default function AdminDepartments() {
       <Card>
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="680px">
+            <Table minWidth="690px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '120px', padding: '12px 16px' }}>Code</TableHead>
@@ -191,22 +191,22 @@ export default function AdminDepartments() {
                 ) : (
                   paginatedDepartments.map((d) => (
                     <TableRow key={d.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '120px', padding: '12px 16px' }}>
                         <Badge variant="neutral" size="sm">
                           {d.code}
                         </Badge>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '240px', padding: '12px 12px' }}>
                         <span className="font-semibold text-xs text-zinc-900 dark:text-white truncate block">
                           {d.name}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
                           {d.description || '—'}
                         </span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
                         <RowActions
                           editTitle="Edit Department"
                           deleteTitle="Delete Department"

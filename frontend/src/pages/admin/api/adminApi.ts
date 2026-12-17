@@ -167,13 +167,15 @@ export interface AdminSemesterItem {
 }
 
 export interface AdminTimetableItem {
-  id: string; batchId: string; semesterId: string; subjectId: string; facultyId: string;
+  id: string; classId: string; subjectId: string; facultyId: string;
   dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null;
-  batch?: { id: string; name: string };
-  semester?: { id: string; name: string; number: number };
+  class?: AdminClassItem;
   subject?: { id: string; name: string; code: string; credits: number };
   faculty?: { id: string; designation: string; user?: { firstName: string; lastName: string } };
 }
+
+type TimetableSession = Omit<AdminTimetableItem, 'id' | 'class' | 'subject' | 'faculty' | 'subjectId'> &
+  ({ subjectId: string; courseId?: never } | { courseId: string; subjectId?: never });
 
 export interface AdminAccreditationStandard {
   code: string;
@@ -250,24 +252,42 @@ export const adminApi = {
       method: 'DELETE',
     }),
 
+  getStudents: (params?: { q?: string; page?: number; limit?: number }): Promise<ApiResponse<AdminStudentItem[]>> =>
+    request('/admin/students', { params }),
+
   getStudentById: (id: string): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/student/${id}`),
+    request<ApiResponse<any>>(`/admin/students/${id}`),
 
   createStudent: (data: Record<string, any>): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>('/admin/users/student', {
+    request<ApiResponse<any>>('/admin/students', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   updateStudent: (id: string, data: Record<string, any>): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/student/${id}`, {
+    request<ApiResponse<any>>(`/admin/students/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
 
   deleteStudent: (id: string): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/student/${id}`, {
+    request<ApiResponse<any>>(`/admin/students/${id}`, {
       method: 'DELETE',
+    }),
+
+  getEnrollments: (params?: Partial<Omit<EnrollmentInput, 'enrollmentDate'>> & { limit?: number; offset?: number }): Promise<ApiResponse<AdminEnrollment[]>> =>
+    request('/admin/enrollments', { params }),
+
+  createEnrollment: (data: EnrollmentInput): Promise<ApiResponse<AdminEnrollment>> =>
+    request('/admin/enrollments', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateEnrollment: (id: string, data: Pick<EnrollmentInput, 'batchId' | 'classId' | 'status' | 'enrollmentDate'>): Promise<ApiResponse<AdminEnrollment>> =>
+    request(`/admin/enrollments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
     }),
 
   getDepartments: (): Promise<ApiResponse<AdminDepartmentItem[]>> =>
@@ -468,19 +488,22 @@ export const adminApi = {
       params: batchId ? { batchId } : undefined,
     }),
 
-  getTimetables: (): Promise<ApiResponse<AdminTimetableItem[]>> => request('/admin/timetable'),
+  getTimetables: (classId?: string): Promise<ApiResponse<AdminTimetableItem[]>> =>
+    request('/admin/timetable', { params: classId ? { classId } : undefined }),
   getTimetableTeachers: (): Promise<ApiResponse<Array<{ id: string; designation: string; user?: { firstName: string; lastName: string } }>>> => request('/admin/timetable/teachers'),
   getTimetableSubjects: (): Promise<ApiResponse<Array<{ id: string; name: string; code: string; credits: number }>>> => request('/admin/timetable/subjects'),
-  createTimetable: (data: Omit<AdminTimetableItem, 'id' | 'batch' | 'semester' | 'subject' | 'faculty'>): Promise<ApiResponse<AdminTimetableItem>> => request('/admin/timetable', { method: 'POST', body: JSON.stringify(data) }),
-  updateTimetable: (id: string, data: Partial<Omit<AdminTimetableItem, 'id' | 'batch' | 'semester' | 'subject' | 'faculty'>>): Promise<ApiResponse<AdminTimetableItem>> => request(`/admin/timetable/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  createTimetable: (data: TimetableSession): Promise<ApiResponse<AdminTimetableItem>> =>
+    request('/admin/timetable', { method: 'POST', body: JSON.stringify(data) }),
+  updateTimetable: (id: string, data: Partial<TimetableSession>): Promise<ApiResponse<AdminTimetableItem>> =>
+    request(`/admin/timetable/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteTimetable: (id: string): Promise<ApiResponse<{ id: string }>> => request(`/admin/timetable/${id}`, { method: 'DELETE' }),
 
   // Classes
   getClasses: (batchId?: string): Promise<ApiResponse<AdminClassItem[]>> =>
     request('/admin/classes', { params: batchId ? { batchId } : undefined }),
-  createClass: (data: { batchId: string; semesterId?: string | null; roomId?: string | null; name: string; section?: string; capacity?: number }): Promise<ApiResponse<AdminClassItem>> =>
+  createClass: (data: { batchId: string; name: string; section?: string; capacity?: number }): Promise<ApiResponse<AdminClassItem>> =>
     request('/admin/classes', { method: 'POST', body: JSON.stringify(data) }),
-  updateClass: (id: string, data: Partial<{ batchId: string; semesterId?: string | null; roomId?: string | null; name: string; section?: string; capacity?: number }>): Promise<ApiResponse<AdminClassItem>> =>
+  updateClass: (id: string, data: Partial<{ batchId: string; name: string; section?: string; capacity?: number }>): Promise<ApiResponse<AdminClassItem>> =>
     request(`/admin/classes/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteClass: (id: string): Promise<ApiResponse<any>> =>
     request(`/admin/classes/${id}`, { method: 'DELETE' }),
@@ -501,17 +524,52 @@ export const adminApi = {
 
 };
 
+export type EnrollmentStatus = 'ACTIVE' | 'COMPLETED' | 'SUSPENDED' | 'DROPPED';
+
+export interface EnrollmentInput {
+  studentId: string;
+  programId: string;
+  academicYearId: string;
+  batchId?: string | null;
+  classId?: string | null;
+  status?: EnrollmentStatus;
+  enrollmentDate?: string;
+}
+
+export interface AdminEnrollment extends Required<EnrollmentInput> {
+  id: string;
+  program?: AdminProgramItem;
+  academicYear?: AdminAcademicYearItem;
+  batch?: AdminBatchItem | null;
+  class?: AdminClassItem | null;
+}
+
+export interface AdminStudentItem {
+  id: string;
+  userId: string;
+  userName: string;
+  name: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber?: string | null;
+  studentCode: string;
+  rollNumber: string;
+  dateOfBirth: string;
+  gender: string;
+  guardianName?: string | null;
+  guardianPhone?: string | null;
+  address?: string | null;
+  enrollments: AdminEnrollment[];
+}
+
 export interface AdminClassItem {
   id: string;
   batchId: string;
-  semesterId?: string | null;
-  roomId?: string | null;
   name: string;
   section: string;
   capacity: number;
-  batch?: { id: string; name: string };
-  semester?: { id: string; name: string; number: number } | null;
-  room?: { id: string; name: string; roomNumber: string } | null;
+  batch?: { id: string; name: string; program?: { id: string; name: string; code: string }; academicYear?: { id: string; name: string } };
 }
 
 export default adminApi;

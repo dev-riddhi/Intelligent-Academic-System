@@ -32,7 +32,7 @@ describe("Student Domain Endpoints (/api/v1/student)", () => {
 
     // Create a dedicated student via Admin endpoint so DB rows (payments, documents) are real
     const createRes = await api()
-      .post("/api/v1/admin/users/student")
+      .post("/api/v1/admin/students")
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         userName: `vitest_stu_${suffix}`,

@@ -167,19 +167,19 @@ export default function AdminBackups() {
                 ) : (
                   paginatedBackups.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell style={{ padding: '12px 16px' }}>
+                      <TableCell style={{ width: '140px', padding: '12px 16px' }}>
                         <span className="font-mono text-xs font-bold text-zinc-900 dark:text-white truncate block">
                           {s.id}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '170px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-600 dark:text-zinc-400 truncate block">
                           {s.timestamp || s.createdAt
                             ? new Date(s.timestamp || s.createdAt!).toLocaleString()
                             : '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ width: '100px', padding: '12px 12px' }}>
                         <span className="font-mono text-xs text-zinc-800 dark:text-zinc-200">
                           {s.sizeMb
                             ? `${s.sizeMb.toFixed(1)} MB`
@@ -188,12 +188,12 @@ export default function AdminBackups() {
                               : '—'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '140px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate block">
                           {s.type ? s.type.replace(/_/g, ' ') : 'Database Snapshot'}
                         </span>
                       </TableCell>
-                      <TableCell align="right" style={{ padding: '12px 16px' }}>
+                      <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                         <Badge
                           variant={s.status.toUpperCase() === 'VERIFIED' ? 'success' : 'neutral'}
                           size="sm"

@@ -1,3 +1,4 @@
+import { LoadingState } from '@/components/common';
 import React from 'react';
 import { useAuth } from '../provider/authContext';
 import { tokenStorage } from '@/api/client';
@@ -7,7 +8,7 @@ export function PublicAuthRoute({ children }: { children: React.ReactElement }) 
   const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return null;
+    return <LoadingState fullPage message="Authenticating..." />;
   }
 
   if (isAuthenticated && user && tokenStorage.getAccessToken()) {

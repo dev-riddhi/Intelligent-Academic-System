@@ -129,4 +129,20 @@ export function FormStack({ children, className = '', style }: FormStackProps) {
   );
 }
 
+interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
+  label: string;
+}
+
+export function Checkbox({ label, ...props }: CheckboxProps) {
+  return (
+    <label
+      className="cursor-pointer text-xs font-medium text-zinc-900 dark:text-white"
+      style={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: '36px', minWidth: 0, boxSizing: 'border-box' }}
+    >
+      <input type="checkbox" style={{ flexShrink: 0 }} {...props} />
+      <span>{label}</span>
+    </label>
+  );
+}
+
 export default FormField;
