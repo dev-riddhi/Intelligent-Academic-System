@@ -14,6 +14,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:admin-seed": "tsx src/db/seed-admin.ts",
     "db:seed-roles": "tsx src/db/seed-roles.ts",
+    "db:seed-departments": "tsx src/db/seed-departments.ts",
     "seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "test:watch": "vitest"

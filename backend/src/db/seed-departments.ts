@@ -1,36 +1,56 @@
 import "dotenv/config";
+import { eq } from "drizzle-orm";
 import { db, client } from "./index";
 import { departments } from "./schema/index";
 
-const SEED_DEPARTMENTS = [
+const DEFAULT_DEPARTMENTS = [
   {
     name: "Computer Science & Engineering",
     code: "CSE",
-    description: "Department of Computer Science and Software Engineering",
+    description: "Department of Computer Science and Engineering",
   },
   {
-    name: "Electrical & Electronics Engineering",
+    name: "Electrical & Electronic Engineering",
     code: "EEE",
-    description: "Department of Electrical and Electronics Engineering",
-  },
-  {
-    name: "Mechanical Engineering",
-    code: "ME",
-    description: "Department of Mechanical and Manufacturing Engineering",
+    description: "Department of Electrical and Electronic Engineering",
   },
   {
     name: "Business Administration",
     code: "BBA",
-    description: "School of Business and Management",
+    description: "Department of Business Administration",
+  },
+  {
+    name: "Civil Engineering",
+    code: "CE",
+    description: "Department of Civil Engineering",
+  },
+  {
+    name: "English & Humanities",
+    code: "ENG",
+    description: "Department of English and Humanities",
+  },
+  {
+    name: "Mathematics & Natural Sciences",
+    code: "MNS",
+    description: "Department of Mathematics and Natural Sciences",
   },
 ];
 
 export async function seedDepartments() {
-  console.log("Seeding departments...");
-  await db.insert(departments).values(SEED_DEPARTMENTS).onConflictDoNothing();
-  const all = await db.select().from(departments);
-  console.log(`Departments ready (${all.length} total).`);
-  return all;
+  console.log("Seeding default departments...");
+
+  for (const dept of DEFAULT_DEPARTMENTS) {
+    const existing = await db.query.departments.findFirst({
+      where: eq(departments.code, dept.code),
+    });
+
+    if (!existing) {
+      await db.insert(departments).values(dept);
+      console.log(`Created department: ${dept.code} - ${dept.name}`);
+    } else {
+      console.log(`Department ${dept.code} already exists.`);
+    }
+  }
 }
 
 const isDirectRun = process.argv[1]?.endsWith("seed-departments.ts");
