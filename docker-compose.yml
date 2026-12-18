@@ -4,15 +4,15 @@ services:
     container_name: ias-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-intelligent_academic_system}
+      POSTGRES_USER: ${DATABASE_X_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_X_PASSWORD}
+      POSTGRES_DB: ${DATABASE_X_NAME:-intelligent_academic_system}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d intelligent_academic_system"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -31,8 +31,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-intelligent_academic_system}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
+      DATABASE_URL: postgresql://${DATABASE_X_USER:-postgres}:${DATABASE_X_PASSWORD}@postgres:5432/${DATABASE_X_NAME:-intelligent_academic_system}
+      JWT_SECRET: ${JWT_SECRET:-${JWT_ACCESS_SECRET}}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8000}
 
