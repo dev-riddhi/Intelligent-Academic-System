@@ -21,10 +21,7 @@ const envSchema = z.object({
   ADMIN_LAST_NAME: z.string().default("Pendelton"),
 });
 
-const parsedEnv = envSchema.safeParse({
-  ...process.env,
-  DATABASE_URL: process.env.DATABASE_URL || process.env.DATABASE_X_URL,
-});
+const parsedEnv = envSchema.safeParse(process.env);
 
 if (!parsedEnv.success) {
   console.error("❌ Invalid environment variables:", parsedEnv.error.format());

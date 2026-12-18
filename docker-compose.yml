@@ -4,9 +4,9 @@ services:
     container_name: ias-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${DATABASE_X_USER:-postgres}
-      POSTGRES_PASSWORD: ${DATABASE_X_PASSWORD}
-      POSTGRES_DB: ${DATABASE_X_NAME:-intelligent_academic_system}
+      POSTGRES_USER: ${DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_NAME:-intelligent_academic_system}
     ports:
       - "5432:5432"
     volumes:
@@ -31,8 +31,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8000
-      DATABASE_URL: postgresql://${DATABASE_X_USER:-postgres}:${DATABASE_X_PASSWORD}@postgres:5432/${DATABASE_X_NAME:-intelligent_academic_system}
-      DATABASE_X_URL: postgresql://${DATABASE_X_USER:-postgres}:${DATABASE_X_PASSWORD}@postgres:5432/${DATABASE_X_NAME:-intelligent_academic_system}
+      DATABASE_URL: postgresql://${DATABASE_USER:-postgres}:${DATABASE_PASSWORD}@postgres:5432/${DATABASE_NAME:-intelligent_academic_system}
       JWT_SECRET: ${JWT_SECRET:-${JWT_ACCESS_SECRET}}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8000}
