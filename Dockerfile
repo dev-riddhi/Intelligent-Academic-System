@@ -31,4 +31,4 @@ COPY --from=backend-builder /app/backend/drizzle.config.ts ./drizzle.config.ts
 COPY --from=frontend-builder /app/frontend/dist ./public
 
 EXPOSE 8000
-CMD ["node", "--import", "tsx", "dist/index.js"]
+CMD ["sh", "-c", "npm run db:generate && npm run db:migrate && node --import tsx dist/index.js"]
