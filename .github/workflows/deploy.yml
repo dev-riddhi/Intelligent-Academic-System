@@ -18,5 +18,11 @@ jobs:
           script: |
             cd ~/Intelligent-Academic-System
             git pull origin production
+            if [ ! -f .env ] && [ ! -f backend/.env ]; then
+              cp backend/example.env .env
+              sed -i "s|^DATABASE_PASSWORD=.*|DATABASE_PASSWORD=$(openssl rand -hex 16)|" .env
+              sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -hex 32)|" .env
+              sed -i "s|^JWT_REFRESH_SECRET=.*|JWT_REFRESH_SECRET=$(openssl rand -hex 32)|" .env
+            fi
             if [ -f .env ]; then sudo docker compose up -d --build; else sudo docker compose --env-file backend/.env up -d --build; fi
             sudo docker image prune -f
