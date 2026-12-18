@@ -17,11 +17,12 @@ RUN npm run build
 # Stage 3: Production Runtime (hosts both Backend API & Frontend SPA)
 FROM node:22-alpine AS runner
 WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=8000
 
 COPY backend/package*.json ./
-RUN npm ci --omit=dev && npm install --no-save tsx drizzle-kit
+RUN npm ci --omit=dev && npm install tsx drizzle-kit
+
+ENV NODE_ENV=production
+ENV PORT=8000
 
 COPY --from=backend-builder /app/backend/dist ./dist
 COPY --from=backend-builder /app/backend/src ./src
