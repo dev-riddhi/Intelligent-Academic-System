@@ -26,7 +26,6 @@ ENV PORT=8000
 
 COPY --from=backend-builder /app/backend/dist ./dist
 COPY --from=backend-builder /app/backend/src ./src
-COPY --from=backend-builder /app/backend/drizzle ./drizzle
 COPY --from=backend-builder /app/backend/drizzle.config.ts ./drizzle.config.ts
 COPY --from=frontend-builder /app/frontend/dist ./public
 

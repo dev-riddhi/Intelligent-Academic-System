@@ -1,2 +1,0 @@
-ALTER TABLE "programs" ALTER COLUMN "duration_years" SET DATA TYPE real;--> statement-breakpoint
-ALTER TABLE "programs" ADD CONSTRAINT "programs_duration_years_half_step_check" CHECK ("programs"."duration_years" > 0 AND "programs"."duration_years" * 2 = floor("programs"."duration_years" * 2));
