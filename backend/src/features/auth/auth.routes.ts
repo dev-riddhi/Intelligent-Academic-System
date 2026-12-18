@@ -6,7 +6,11 @@ import {
   AppEnv,
 } from "../../middleware/auth.middleware";
 import { AuthController } from "./auth.controller";
-import { loginSchema, refreshTokenSchema } from "./auth.validator";
+import {
+  loginSchema,
+  refreshTokenSchema,
+  changePasswordSchema,
+} from "./auth.validator";
 
 export const authRoutes = new Hono<AppEnv>();
 
@@ -31,3 +35,11 @@ authRoutes.post(
 
 // GET /auth/me
 authRoutes.get("/me", requireAuth, AuthController.me);
+
+// PATCH /auth/change-password
+authRoutes.patch(
+  "/change-password",
+  requireAuth,
+  zValidator("json", changePasswordSchema),
+  AuthController.changePassword
+);

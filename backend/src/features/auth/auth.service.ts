@@ -10,7 +10,7 @@ import {
 } from "../../middleware/auth.middleware";
 import { AppError } from "../../middleware/error.middleware";
 import { UserRefreshTokenModel } from "./user-refresh-token.model";
-import { LoginInput } from "./auth.validator";
+import { LoginInput, ChangePasswordInput } from "./auth.validator";
 
 function parseExpiryToMs(expiry: string): number {
   const match = expiry.trim().match(/^(\d+)([smhd])$/i);
@@ -228,6 +228,32 @@ export class AuthService {
 
   static async revokeRefreshToken(token: string) {
     await UserRefreshTokenModel.revoke(token);
+    return true;
+  }
+
+  static async changePassword(userId: string, data: ChangePasswordInput) {
+    const user = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+    });
+
+    if (!user) {
+      throw new AppError(404, "User not found");
+    }
+
+    const isValid = await AuthService.verifyPassword(
+      data.currentPassword,
+      user.passwordHash
+    );
+    if (!isValid) {
+      throw new AppError(400, "Current password is incorrect");
+    }
+
+    const passwordHash = await AuthService.hashPassword(data.newPassword);
+    await db
+      .update(users)
+      .set({ passwordHash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+
     return true;
   }
 }

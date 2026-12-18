@@ -68,6 +68,15 @@ export const authApi = {
 
   me: (): Promise<ApiResponse<EmployeeUser>> =>
     request<ApiResponse<EmployeeUser>>('/auth/me'),
+
+  changePassword: (payload: {
+    currentPassword: string;
+    newPassword: string;
+  }): Promise<ApiResponse<{ message: string }>> =>
+    request<ApiResponse<{ message: string }>>('/auth/change-password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export default authApi;

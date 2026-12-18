@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { LogOut, Sun, Moon, Menu, X, ChevronDown } from 'lucide-react';
+import { LogOut, Sun, Moon, Menu, X, ChevronDown, KeyRound } from 'lucide-react';
 import { useTheme } from '@/provider/themeProvider';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from './Button';
+import { ChangePasswordModal } from './ChangePasswordModal';
 import { Dropdown } from './Dropdown';
 
 export interface PortalNavItem {
@@ -47,6 +48,7 @@ export function PortalShell({
   const location = useLocation();
   const { theme, setTheme } = useTheme();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const isCurrentRoute = (url: string) => location.pathname === url;
 
@@ -250,6 +252,11 @@ export function PortalShell({
               },
               { type: 'separator' },
               {
+                label: 'Change Password',
+                icon: <KeyRound style={{ width: '14px', height: '14px', flexShrink: 0 }} />,
+                onClick: () => setIsChangePasswordOpen(true),
+              },
+              {
                 label: 'Sign Out',
                 variant: 'danger',
                 icon: <LogOut style={{ width: '14px', height: '14px', flexShrink: 0 }} />,
@@ -384,7 +391,19 @@ export function PortalShell({
                 </div>
               </div>
 
-              <div style={{ flexShrink: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flexShrink: 0 }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  fullWidth
+                  leftIcon={<KeyRound style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                >
+                  Change Password
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -426,6 +445,10 @@ export function PortalShell({
           </div>
         </main>
       </div>
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+      />
     </div>
   );
 }

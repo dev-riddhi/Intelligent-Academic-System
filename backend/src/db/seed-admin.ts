@@ -2,35 +2,36 @@ import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db, client } from "./index";
+import { env } from "../config/env";
 import { users } from "./schema/index";
 
 export async function seedAdmin() {
   console.log("Seeding default admin user...");
-  const passwordHash = await bcrypt.hash("Admin@123", 10);
+  const passwordHash = await bcrypt.hash(env.ADMIN_PASSWORD, 10);
 
   const existing = await db.query.users.findFirst({
-    where: eq(users.email, "admin@academia.edu"),
+    where: eq(users.email, env.ADMIN_EMAIL),
   });
 
   if (!existing) {
     const [created] = await db
       .insert(users)
       .values({
-        userName: "admin",
-        email: "admin@academia.edu",
+        userName: env.ADMIN_USERNAME,
+        email: env.ADMIN_EMAIL,
         passwordHash,
         userType: "ADMIN",
         isActive: true,
         isVerified: true,
-        firstName: "System",
-        lastName: "Administrator",
+        firstName: env.ADMIN_FIRST_NAME,
+        lastName: env.ADMIN_LAST_NAME,
       } as any)
       .returning();
-    console.log("Created admin@academia.edu (password: Admin@123)");
+    console.log(`Created ${env.ADMIN_EMAIL}`);
     return created;
   }
 
-  console.log("Admin user admin@academia.edu already exists.");
+  console.log(`Admin user ${env.ADMIN_EMAIL} already exists.`);
   return existing;
 }
 
