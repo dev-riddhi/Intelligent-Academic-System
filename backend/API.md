@@ -44,9 +44,14 @@ src/
     │   ├── programs/        # Degree program CRUD
     │   ├── courses/         # Curricular course catalog CRUD
     │   ├── academic-years/  # Academic year calendar CRUD
-    │   ├── rooms/           # Buildings & room management
+    │   ├── buildings/       # Buildings
+    │   ├── rooms/           # Rooms
+    │   ├── semesters/       # Semester management
+    │   ├── employees/       # Employee records
     │   ├── timetable/       # Timetable CRUD
-    │   └── system/          # Backups, Accreditation & System Settings
+    │   ├── backups/         # Backups
+    │   ├── accreditation/   # Accreditation standards
+    │   └── settings/        # Institutional settings
     ├── employee/            # Staff operational domains, feature-local layers
     │   ├── dashboard/       # Employee dashboard & announcements
     │   ├── teacher/         # Sections, Attendance roll call, & Exam Gradebook
@@ -436,7 +441,11 @@ Lists institutional members with filtering by account category (`admin`, `employ
 
 ---
 
-#### `POST /api/v1/admin/users/employee`
+#### `GET /api/v1/admin/buildings` and `POST /api/v1/admin/buildings`
+
+List or create buildings. Update or delete an individual building at `/api/v1/admin/buildings/:id`. Rooms remain at `/api/v1/admin/rooms`.
+
+#### `POST /api/v1/admin/employees`
 Creates a new faculty or administrative employee atomically inside a database transaction.
 - **Workflow**:
   1. Hashes provided password (default: `Faculty@123`).
@@ -494,7 +503,7 @@ Creates a new faculty or administrative employee atomically inside a database tr
 
 ---
 
-#### `GET /api/v1/admin/users/employee/:id`
+#### `GET /api/v1/admin/employees/:id`
 Retrieves single employee profile with linked user identity, department details, and assigned course sections. Accepts either `employees.id` or `users.id` (`userId`); returns `404` if not found.
 
 ##### Response (`200 OK`)
@@ -525,7 +534,7 @@ Retrieves single employee profile with linked user identity, department details,
 
 ---
 
-#### `PATCH /api/v1/admin/users/employee/:id`
+#### `PATCH /api/v1/admin/employees/:id`
 Updates employee record. Automatically synchronizes identity updates (`firstName`, `lastName`, `email`, `phoneNumber`) to `users`, operational metadata to `employees`, and replaces employee role assignments when `roleIds` is supplied.
 
 ##### Body:
@@ -551,7 +560,7 @@ Updates employee record. Automatically synchronizes identity updates (`firstName
 
 ---
 
-#### `DELETE /api/v1/admin/users/employee/:id`
+#### `DELETE /api/v1/admin/employees/:id`
 Deletes the employee record and cascades removal of associated `users` entity and `users_refresh_tokens`.
 
 ##### Response (`200 OK`)
@@ -793,7 +802,7 @@ Full CRUD academic year calendar and term configuration.
 
 #### Admin batches and generated semesters
 
-`GET /api/v1/admin/batches`, `POST /api/v1/admin/batches`, `GET/PATCH/DELETE /api/v1/admin/batches/:id` manage program batches. Creating or updating a batch synchronizes its semesters to twice the selected program's `durationYears`. The list endpoint `GET /api/v1/admin/batches/semesters?batchId=:id` remains available for course forms. Classes are created through `/api/v1/admin/classes` and assigned to a batch; timetable entries select a class.
+`GET /api/v1/admin/batches`, `POST /api/v1/admin/batches`, `GET/PATCH/DELETE /api/v1/admin/batches/:id` manage program batches. Creating or updating a batch synchronizes its semesters to twice the selected program's `durationYears`. The list endpoint `GET /api/v1/admin/semesters?batchId=:id` remains available for course forms. Classes are created through `/api/v1/admin/classes` and assigned to a batch; timetable entries select a class.
 
 When an update would remove semesters referenced by courses, curriculum subjects, faculty assignments, attendance, or timetable entries, the update returns `409 Conflict` and keeps the existing batch and semesters.
 
@@ -821,11 +830,11 @@ Lists database backup history and initiates manual on-demand snapshots.
 }
 ```
 
-#### `GET /api/v1/admin/system/accreditation`
-ABET & regional accreditation standards compliance status.
+#### `GET /api/v1/admin/accreditation`
+Returns compliance standards. Requires `accreditation:read`.
 
-#### `GET /api/v1/admin/system/settings` & `PATCH /api/v1/admin/system/settings`
-Institutional policies, grading thresholds, and FERPA enforcement rules.
+#### `GET /api/v1/admin/settings` & `PATCH /api/v1/admin/settings`
+Reading institutional policies requires `settings:read`. Updating them requires `settings:write`. Settings are held in memory until the server restarts.
 
 ---
 
@@ -902,6 +911,33 @@ GET requires `attendance:read`; POST requires `attendance:write`.
   "remarks": "On time"
 }
 ```
+
+#### Dedicated admin endpoints for shared pages
+
+The admin portal uses `/api/v1/admin` for examinations, marks, class notes, fees, payroll, infrastructure, security and tickets. These eight admin routes require the admin role. The employee portal uses the corresponding paths under `/api/v1/employee` with feature permissions. Both use the same records.
+
+| Resource under either prefix | Methods and subpaths |
+| --- | --- |
+| `/exams` | GET, POST, GET /options |
+| `/marks` | GET, POST, GET /options, DELETE /:id |
+| `/notes` | GET, POST, GET /classes, GET /options, POST /upload, GET /:id/file, PATCH /:id, DELETE /:id |
+| `/fees` | GET, POST |
+| `/payroll`, `/infrastructure`, `/security` | GET |
+| `/tickets` | GET, POST, PATCH /:id |
+
+Sections, the personal teaching schedule and General Ledger are employee pages. The admin timetable remains available at `/api/v1/admin/timetable`.
+
+#### Class note attachments
+
+Send multipart form data to `POST /api/v1/employee/notes/upload` with `title`, `classId`, `semesterId`, `courseId`, `file` and optional `body`. The file must be PDF, DOC or DOCX up to 10 MiB. Use `GET /api/v1/employee/notes/options` for semester and course choices. Text-only notes still use the JSON endpoint.
+
+Staff with notes read access can use `GET /api/v1/employee/notes/:id/file`. Students use `GET /api/v1/student/notes/:id/file` for a class in which they have an active enrollment. Preserve the private `backend/storage/class-notes` directory alongside database backups. Its folders use batch, semester and course IDs, followed by a unique file name. The original name is returned when downloading.
+
+#### `GET /api/v1/employee/exams` and `POST /api/v1/employee/exams`
+
+For `CLASS_TEST` and `SEMESTER`, supply `batchId`, `classId` and `semesterId` along with the subject, academic year, name, date and marks. The class identifies the section. Its batch must match the semester and academic year. Only actively enrolled students in that section can receive marks. Older untargeted exam types remain supported.
+
+List examinations with `exams:read` and create them with `exams:write`. The form loads subjects and academic years from `GET /api/v1/employee/exams/options`. Record results separately through `/api/v1/employee/marks`.
 
 #### `GET /api/v1/employee/teacher/gradebook` & `POST /api/v1/employee/teacher/gradebook`
 Teacher examination gradebook and student grade submissions.
@@ -1203,7 +1239,7 @@ Errors are normalized by the global `errorHandler` middleware (`src/middleware/e
 | Status Code | Meaning | Example Trigger |
 | :--- | :--- | :--- |
 | **`200 OK`** | Request succeeded | `GET /api/v1/student/portal` |
-| **`201 Created`** | Resource successfully created | `POST /api/v1/admin/users/employee` |
+| **`201 Created`** | Resource successfully created | `POST /api/v1/admin/employees` |
 | **`400 Bad Request`** | Input validation (`ZodError`), FK violation (`23503`), or invalid UUID syntax (`22P02`) | Missing required fields, invalid UUID or date format |
 | **`401 Unauthorized`** | Missing, expired, invalid, or revoked JWT token | Calling protected endpoint without token, bad password, or revoked refresh token |
 | **`403 Forbidden`** | User role or assigned permissions lack required privilege | Student calling `/api/v1/admin/users`, employee without `it:read` calling `/api/v1/employee/it/*` |
@@ -1358,8 +1394,9 @@ All backend API routes are covered by an integration test suite built with **Vit
 | :--- | :--- | :--- |
 | `tests/health.test.ts` | Root `/`, `/api/v1/health`, and `404` fallback behavior | 3 |
 | `tests/auth.test.ts` | `/auth/register` disabled (404), `/auth/login` DB token persistence, `access_token expired` / `refresh_token expired` middleware checks, DB existence + payload validation, `/auth/refresh` rotation, `/auth/logout` revocation | 10 |
-| `tests/admin.test.ts` | Role guards (401/403), dashboard KPIs/metrics, full CRUD for departments/programs/courses/years, user directory search + employee/student lifecycle CRUD, system backups/accreditation/settings | 16 |
-| `tests/employee.test.ts` | Dynamic role-permission isolation, employee dashboard, teacher sections/attendance/gradebook, IT infrastructure/security/tickets CRUD, accounts fees/payroll/ledgers | 12 |
+| `tests/admin.test.ts` | Role guards (401/403), dashboard KPIs/metrics, full CRUD for departments/programs/courses/years, user directory search + employee/student lifecycle CRUD, backups | 15 |
+| `tests/admin-settings-accreditation.test.ts` | Settings updates, accreditation standards and permission checks | 3 |
+| `tests/employee.test.ts` | Dynamic role-permission isolation, employee dashboard, teacher sections/attendance/gradebook, IT infrastructure/security/tickets CRUD, accounts fees/payroll/ledgers | 13 |
 | `tests/student.test.ts` | Student guard enforcement, portal, attendance, schedule, transcript, tuition & payment persistence (201/400/404), document vault upload/list/delete with ownership checks | 9 |
 
 ### Running Tests

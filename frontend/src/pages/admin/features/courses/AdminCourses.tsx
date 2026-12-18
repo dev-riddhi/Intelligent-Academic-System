@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useMemo, useEffect } from 'react';
 import { Plus, Download } from 'lucide-react';
 import {
@@ -38,6 +39,8 @@ import { useDialog } from '@/provider/dialogContext';
 const PAGE_SIZE = 10;
 
 export default function AdminCourses() {
+  const { canAny } = useStaffAccess();
+  const canWrite = canAny('courses:write', 'academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [courses, setCourses] = useState<AdminCourseItem[]>([]);
@@ -63,24 +66,18 @@ export default function AdminCourses() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [coursesRes, deptsRes, batchesRes, semsRes] = await Promise.allSettled([
+      const [coursesRes, optionsRes] = await Promise.allSettled([
         adminApi.getCourses(),
-        adminApi.getDepartments(),
-        adminApi.getBatches(),
-        adminApi.getSemesters(),
+        adminApi.getCourseOptions(),
       ]);
 
       if (coursesRes.status === 'fulfilled' && coursesRes.value.data) {
         setCourses(coursesRes.value.data);
       }
-      if (deptsRes.status === 'fulfilled' && deptsRes.value.data) {
-        setDepartments(deptsRes.value.data);
-      }
-      if (batchesRes.status === 'fulfilled' && batchesRes.value.data) {
-        setBatches(batchesRes.value.data);
-      }
-      if (semsRes.status === 'fulfilled' && semsRes.value.data) {
-        setSemesters(semsRes.value.data);
+      if (optionsRes.status === 'fulfilled' && optionsRes.value.data) {
+        setDepartments(optionsRes.value.data.departments || []);
+        setBatches(optionsRes.value.data.batches || []);
+        setSemesters(optionsRes.value.data.semesters || []);
       }
     } catch (err) {
       console.error('Failed to load courses:', err);
@@ -193,6 +190,22 @@ export default function AdminCourses() {
     setCurrentPage(1);
   }, [searchTerm, selectedDept]);
 
+  const availableSemesters = useMemo(() => {
+    const selectedBatch = batches.find((b) => b.id === formData.batchId);
+    const matching = semesters.filter(
+      (s) => !formData.batchId || s.batchId === formData.batchId || s.batch?.id === formData.batchId
+    );
+    const list = matching.length > 0
+      ? matching
+      : (selectedBatch?.semesters || []).map((s) => ({
+          id: s.id,
+          batchId: selectedBatch?.id || null,
+          name: s.name,
+          number: s.number,
+        }));
+    return [...list].sort((a, b) => a.number - b.number);
+  }, [semesters, batches, formData.batchId]);
+
   const totalPages = Math.max(1, Math.ceil(filteredCourses.length / PAGE_SIZE));
   const paginatedCourses = useMemo(() => {
     const start = (currentPage - 1) * PAGE_SIZE;
@@ -237,7 +250,7 @@ export default function AdminCourses() {
               variant="primary"
               size="md"
               leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-              onClick={openCreateModal}
+              disabled={!canWrite} onClick={openCreateModal}
             >
               Add Course
             </Button>
@@ -314,12 +327,12 @@ export default function AdminCourses() {
                           </span>
                         </TableCell>
                         <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
-                          <RowActions
+                          {canWrite && <RowActions
                             editTitle="Edit Course"
                             deleteTitle="Delete Course"
                             onEdit={() => openEditModal(c)}
                             onDelete={() => handleDelete(c)}
-                          />
+                          />}
                         </TableCell>
                       </TableRow>
                     );
@@ -412,13 +425,11 @@ export default function AdminCourses() {
                 <Select
                   value={formData.semesterId}
                   onChange={(e) => setFormData({ ...formData, semesterId: e.target.value })}
-                  placeholder="Select Semester (Optional)"
-                  options={semesters
-                    .filter((s) => !formData.batchId || s.batchId === formData.batchId)
-                    .map((s) => ({
-                      value: s.id,
-                      label: `${s.name} (Sem ${s.number})`,
-                    }))}
+                  placeholder={formData.batchId && availableSemesters.length === 0 ? 'No semesters for this batch' : 'Select Semester (Optional)'}
+                  options={availableSemesters.map((s) => ({
+                    value: s.id,
+                    label: `${s.name} (Sem ${s.number})`,
+                  }))}
                 />
               </FormField>
             </FormGrid>

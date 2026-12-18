@@ -5,27 +5,9 @@ import { AdminBatchesController } from "./batches.controller";
 import {
   createBatchSchema,
   updateBatchSchema,
-  createSemesterSchema,
-  updateSemesterSchema,
 } from "./batches.validator";
 
 export const adminBatchesRoutes = new Hono<AppEnv>();
-
-// Static sub-resource routes MUST be registered before /:id
-
-// Semesters
-adminBatchesRoutes.get("/semesters", AdminBatchesController.listSemesters);
-adminBatchesRoutes.post(
-  "/semesters",
-  zValidator("json", createSemesterSchema),
-  AdminBatchesController.createSemester
-);
-adminBatchesRoutes.patch(
-  "/semesters/:id",
-  zValidator("json", updateSemesterSchema),
-  AdminBatchesController.updateSemester
-);
-adminBatchesRoutes.delete("/semesters/:id", AdminBatchesController.deleteSemester);
 
 // Batches
 adminBatchesRoutes.get("/", AdminBatchesController.listBatches);

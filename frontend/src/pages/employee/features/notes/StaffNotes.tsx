@@ -1,7 +1,9 @@
+import { NoteDownload } from '@/components/common/NoteDownload';
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Loader2, Pencil, Trash2, ChevronDown } from 'lucide-react';
 import {
   Button,
+  Select,
   Badge,
   Card,
   CardContent,
@@ -23,13 +25,15 @@ import {
 import { useDialog } from '@/provider/dialogContext';
 import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import {
-  staffNotesApi,
+  staffNotesApiByPortal,
   type StaffNoteClass,
+  type NoteOptions,
   type StaffNoteItem,
 } from './api';
 
 export default function StaffNotes() {
-  const { can } = useStaffAccess();
+  const { can, base, admin } = useStaffAccess();
+  const staffNotesApi = staffNotesApiByPortal[base];
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const canWrite = can('notes:write');
 
@@ -43,13 +47,24 @@ export default function StaffNotes() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ classId: '', title: '', body: '' });
 
+  const [options, setOptions] = useState<NoteOptions>({ semesters: [], courses: [] });
+  const [file, setFile] = useState<File | null>(null);
+  const [semesterId, setSemesterId] = useState('');
+  const [courseId, setCourseId] = useState('');
+  const batchId = classes.find(c => c.id === form.classId)?.batchId;
+  const terms = options.semesters.filter(t => t.batchId === batchId);
+  const courses = options.courses.filter(c => (!c.batchId || c.batchId === batchId) &&
+    (!c.semesterId || c.semesterId === semesterId));
+  const attached = notes.find(n => n.id === editingId)?.fileName;
   const loadData = async () => {
     try {
       setLoading(true);
-      const [nRes, cRes] = await Promise.allSettled([
+      const [nRes, cRes, opts] = await Promise.allSettled([
         staffNotesApi.list(),
         staffNotesApi.classes(),
+        staffNotesApi.options(),
       ]);
+      if (opts.status === 'fulfilled') setOptions(opts.value.data);
       if (nRes.status === 'fulfilled' && nRes.value.data) setNotes(nRes.value.data);
       if (cRes.status === 'fulfilled' && cRes.value.data) {
         setClasses(cRes.value.data);
@@ -65,12 +80,16 @@ export default function StaffNotes() {
   }, []);
 
   const openCreate = () => {
+    setFile(null);
+    setCourseId('');
+    setSemesterId('');
     setEditingId(null);
     setForm({ classId: classes[0]?.id || '', title: '', body: '' });
     setIsModalOpen(true);
   };
 
   const openEdit = (n: StaffNoteItem) => {
+    setFile(null);
     setEditingId(n.id);
     setForm({ classId: n.classId, title: n.title, body: n.body });
     setIsModalOpen(true);
@@ -78,12 +97,18 @@ export default function StaffNotes() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.classId || !form.title.trim() || !form.body.trim()) return;
+    if (!form.classId || !form.title.trim() || (!form.body.trim() && !file && !attached)) return;
     try {
       setSaving(true);
       const payload = { classId: form.classId, title: form.title.trim(), body: form.body.trim() };
       if (editingId) {
         await staffNotesApi.update(editingId, payload);
+      } else if (file) {
+        if (file.size > 10 * 1024 * 1024 || !file.size) throw new Error('Choose a non-empty file up to 10 MB.');
+        const data = new FormData();
+        for (const [key, value] of Object.entries({ ...payload, semesterId, courseId })) data.append(key, value);
+        data.append('file', file);
+        await staffNotesApi.upload(data);
       } else {
         await staffNotesApi.create(payload);
       }
@@ -199,6 +224,8 @@ export default function StaffNotes() {
                       </TableCell>
                       <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">{n.body}</span>
+                        {n.courseName && <span className="block text-xs text-zinc-500">{n.semesterName} · {n.courseName}</span>}
+                        {n.fileName && <NoteDownload portal={admin ? 'admin' : 'employee'} id={n.id} fileName={n.fileName} />}
                       </TableCell>
                       {canWrite && (
                         <TableCell style={{ width: '100px', padding: '12px 16px', textAlign: 'right' }}>
@@ -225,23 +252,13 @@ export default function StaffNotes() {
         <form onSubmit={handleSave}>
           <FormStack>
             <FormField label="Class" required>
-              <Dropdown
-                align="left"
-                width="100%"
-                triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                trigger={
-                  <>
-                    <span className="truncate">{form.classId ? classLabel(form.classId) : 'Select Class'}</span>
-                    <ChevronDown style={{ width: '14px', height: '14px' }} />
-                  </>
-                }
-                items={classes.map((c) => ({
-                  label: `${c.name} (Sec ${c.section}) · ${c.batch}`,
-                  checked: form.classId === c.id,
-                  onClick: () => setForm({ ...form, classId: c.id }),
-                }))}
-              />
+              <Select aria-label="Class" value={form.classId} disabled={Boolean(attached)}
+                options={classes.map(c => ({ value: c.id, label: classLabel(c.id) }))}
+                onChange={e => {
+                  setForm({ ...form, classId: e.target.value });
+                  setSemesterId('');
+                  setCourseId('');
+                }} />
             </FormField>
             <FormField label="Title" required>
               <Input
@@ -251,9 +268,27 @@ export default function StaffNotes() {
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
               />
             </FormField>
-            <FormField label="Content" required>
+            {!editingId && <FormField label="Attachment · PDF, DOC or DOCX, up to 10 MB">
+              <input type="file" accept=".pdf,.doc,.docx" className="w-full text-sm" key={String(isModalOpen)}
+                onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            </FormField>}
+            {attached && <span className="truncate text-sm">{attached}</span>}
+            {file && <>
+              <FormField label="Semester" required>
+                <Select aria-label="Semester" value={semesterId} placeholder={terms.length ? 'Select semester' : 'No semesters for this batch'}
+                  options={terms.map(t => ({ value: t.id, label: t.name }))}
+                  onChange={e => { setSemesterId(e.target.value); setCourseId(''); }} />
+              </FormField>
+              <FormField label="Course" required>
+                <Select aria-label="Course" value={courseId} disabled={!semesterId}
+                  placeholder={courses.length ? 'Select course' : 'No courses for this semester'}
+                  options={courses.map(c => ({ value: c.id, label: c.code + ' · ' + c.name }))}
+                  onChange={e => setCourseId(e.target.value)} />
+              </FormField>
+            </>}
+            <FormField label="Content" required={!file && !attached}>
               <textarea
-                required
+                required={!file && !attached}
                 rows={5}
                 placeholder="Write notes or study instructions..."
                 value={form.body}
@@ -264,7 +299,7 @@ export default function StaffNotes() {
             </FormField>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '8px' }}>
               <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>Cancel</Button>
-              <Button type="submit" variant="primary" disabled={saving}>{saving ? 'Saving...' : editingId ? 'Update Note' : 'Publish Note'}</Button>
+              <Button type="submit" variant="primary" disabled={saving || Boolean(file && (!semesterId || !courseId))}>{saving ? 'Saving...' : editingId ? 'Update Note' : 'Publish Note'}</Button>
             </div>
           </FormStack>
         </form>

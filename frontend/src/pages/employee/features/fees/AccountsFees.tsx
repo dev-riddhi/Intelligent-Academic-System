@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { Receipt, CheckCircle2, Clock, AlertTriangle, Plus } from 'lucide-react';
 import {
@@ -26,7 +27,7 @@ import {
   Select,
   TableLoadingState,
 } from '@/components/common';
-import { employeeApi, type AccountsFeeItem } from './api';
+import { operationsApiByPortal, type AccountsFeeItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
 
 const PAYMENT_METHOD_OPTIONS = [
@@ -39,6 +40,9 @@ const PAYMENT_METHOD_OPTIONS = [
 ];
 
 export default function AccountsFees() {
+  const { can, base } = useStaffAccess();
+  const operationsApi = operationsApiByPortal[base];
+  const canWrite = can('fees:write');
   const { alert: alertDialog } = useDialog();
   const [fees, setFees] = useState<AccountsFeeItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,7 +58,7 @@ export default function AccountsFees() {
 
   const fetchFees = () => {
     setIsLoading(true);
-    employeeApi
+    operationsApi
       .getAccountsFees()
       .then((res) => {
         if (res?.data) {
@@ -77,7 +81,7 @@ export default function AccountsFees() {
     e.preventDefault();
     try {
       setIsSubmitting(true);
-      await employeeApi.recordAccountsFee({
+      await operationsApi.recordAccountsFee({
         studentId: formData.studentId.trim(),
         transactionId: formData.transactionId.trim(),
         amount: parseFloat(formData.amount) || 0,
@@ -108,7 +112,7 @@ export default function AccountsFees() {
         badge={isLoading ? 'Loading...' : `${settledCount} Settled`}
         badgeVariant="emerald"
         actions={
-          <Button
+          <Button disabled={!canWrite}
             variant="primary"
             size="md"
             leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
@@ -123,7 +127,7 @@ export default function AccountsFees() {
       />
 
       <MetricGrid>
-        <MetricCard label="Total Collected" value={`$${totalCollected.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Receipt} trend={`${fees.length} Receipts`} trendDirection="up" accentTheme="emerald" benchmark="Current Term" />
+        <MetricCard label="Total Collected" value={`₹${totalCollected.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} icon={Receipt} trend={`${fees.length} Receipts`} trendDirection="up" accentTheme="emerald" benchmark="Current Term" />
         <MetricCard label="Settled Rate" value={fees.length > 0 ? `${Math.round((settledCount / fees.length) * 100)}%` : '0%'} icon={CheckCircle2} trend="Completed" trendDirection="up" accentTheme="emerald" benchmark="Processed" />
         <MetricCard label="Payment Methods" value={fees.length > 0 ? `${new Set(fees.map((f) => f.paymentMethod)).size} Types` : '0'} icon={Clock} trend="Channels" trendDirection="neutral" accentTheme="scholar" benchmark="Verified" />
         <MetricCard label="Pending Audit" value={fees.filter((f) => f.status !== 'COMPLETED').length} icon={AlertTriangle} trend="In Review" trendDirection="neutral" accentTheme="gold" benchmark="Queue" />
@@ -168,7 +172,7 @@ export default function AccountsFees() {
                       </TableCell>
                       <TableCell style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-semibold">
-                          ${parseFloat(r.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          ₹{parseFloat(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </span>
                       </TableCell>
                       <TableCell style={{ width: '120px', padding: '12px 12px' }}>

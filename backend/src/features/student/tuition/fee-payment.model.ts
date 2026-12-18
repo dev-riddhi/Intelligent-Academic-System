@@ -1,6 +1,6 @@
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, asc } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { feePayments } from "../../../db/schema/index";
+import { feePayments, studentFees } from "../../../db/schema/index";
 
 export type FeePayment = typeof feePayments.$inferSelect;
 export type NewFeePayment = typeof feePayments.$inferInsert;
@@ -29,6 +29,43 @@ export class FeePaymentModel {
       where: eq(feePayments.studentId, studentId),
       orderBy: [desc(feePayments.paymentDate)],
     });
+  }
+
+  static async findStudentFeesByStudentId(studentId: string) {
+    return db.query.studentFees.findMany({
+      where: eq(studentFees.studentId, studentId),
+      orderBy: [asc(studentFees.semesterNumber)],
+      with: {
+        batch: true,
+        semester: true,
+      },
+    });
+  }
+
+  static async allocatePaymentToStudentFees(studentId: string, amount: number) {
+    const rows = await db.query.studentFees.findMany({
+      where: eq(studentFees.studentId, studentId),
+      orderBy: [asc(studentFees.semesterNumber)],
+    });
+    let remaining = amount;
+    for (const row of rows) {
+      if (remaining <= 0) break;
+      const semFee = Number(row.semesterFee || 0);
+      const paid = Number(row.paidAmount || 0);
+      const due = Math.max(0, semFee - paid);
+      if (due <= 0) continue;
+      const applied = Math.min(remaining, due);
+      const nextPaid = paid + applied;
+      remaining -= applied;
+      await db
+        .update(studentFees)
+        .set({
+          paidAmount: nextPaid.toFixed(2),
+          status: nextPaid >= semFee ? "COMPLETED" : "PENDING",
+          updatedAt: new Date(),
+        })
+        .where(eq(studentFees.id, row.id));
+    }
   }
 
   static async findMany(options?: {

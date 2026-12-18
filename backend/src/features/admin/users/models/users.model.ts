@@ -1,12 +1,38 @@
 import { departments } from "../../../../db/schema";
-import { eq, desc, count, and } from "drizzle-orm";
+import { eq, desc, count, and, isNull } from "drizzle-orm";
 import { db } from "../../../../db/index";
-import { users } from "../../../../db/schema/index";
+import { users, userRefreshTokens } from "../../../../db/schema/index";
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 
 export class UserModel {
+  static async createAdmin(profile: Pick<NewUser, "firstName" | "lastName" | "userName" | "email" | "passwordHash">) {
+    const [created] = await db.insert(users).values({
+      ...profile, userType: "ADMIN", isActive: true, isVerified: true,
+    }).onConflictDoNothing().returning({
+      id: users.id, userName: users.userName, email: users.email, userType: users.userType,
+      firstName: users.firstName, lastName: users.lastName,
+    });
+    return created;
+  }
+
+  static passwordTarget(id: string) {
+    return db.query.users.findFirst({ where: eq(users.id, id), columns: { userType: true } });
+  }
+
+  static resetPassword(id: string, type: "STUDENT" | "EMPLOYEE", passwordHash: string) {
+    return db.transaction(async tx => {
+      const now = new Date();
+      const [updated] = await tx.update(users).set({ passwordHash, updatedAt: now })
+        .where(and(eq(users.id, id), eq(users.userType, type))).returning({ id: users.id });
+      if (!updated) return false;
+      await tx.update(userRefreshTokens).set({ revokedAt: now, updatedAt: now })
+        .where(and(eq(userRefreshTokens.userId, id), isNull(userRefreshTokens.revokedAt)));
+      return true;
+    });
+  }
+
   static async options() {
     return db.select({ id: departments.id, name: departments.name, code: departments.code }).from(departments);
   }

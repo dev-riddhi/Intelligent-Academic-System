@@ -1,3 +1,5 @@
+import type { AdminRoleItem } from '@/pages/admin/api';
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -22,8 +24,11 @@ import { RolesProvider, useRolesContext } from './provider/RolesContext';
 import { CreateRoleModal } from './components/CreateRoleModal';
 
 function AdminRolesContent() {
+  const { can } = useStaffAccess();
+  const canWrite = can('roles:write');
   const { confirm: confirmDialog } = useDialog();
   const { roles, loading, deleteRole } = useRolesContext();
+  const [editing, setEditing] = useState<AdminRoleItem>();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   return (
@@ -31,7 +36,7 @@ function AdminRolesContent() {
       <PageHeader
         title="Roles & Permissions"
         actions={
-          <Button leftIcon={<Plus size={14} />} onClick={() => setIsCreateOpen(true)}>
+          <Button leftIcon={<Plus size={14} />} disabled={!canWrite} onClick={() => { setEditing(undefined); setIsCreateOpen(true); }}>
             Create Role
           </Button>
         }
@@ -43,38 +48,45 @@ function AdminRolesContent() {
             <Table minWidth="650px">
               <TableHeader>
                 <TableRow isHeader>
-                  <TableHead style={{ width: '200px', padding: '12px 16px' }}>Role Name</TableHead>
-                  <TableHead style={{ minWidth: '240px', padding: '12px 12px' }}>Permissions</TableHead>
-                  <TableHead style={{ width: '110px', padding: '12px 12px' }}>Type</TableHead>
+                  <TableHead style={{ width: '180px', padding: '12px 16px' }}>Role Name</TableHead>
+                  <TableHead style={{ minWidth: '220px', padding: '12px 12px' }}>Permissions</TableHead>
+                  <TableHead style={{ width: '130px', padding: '12px 12px' }}>Salary (₹)</TableHead>
+                  <TableHead style={{ width: '100px', padding: '12px 12px' }}>Type</TableHead>
                   <TableHead align="right" style={{ width: '100px', padding: '12px 16px' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableLoadingState colSpan={4} message="Loading roles..." />
+                  <TableLoadingState colSpan={5} message="Loading roles..." />
                 ) : roles.length === 0 ? (
-                  <TableEmptyState colSpan={4} title="No roles found" description="Click Create Role to add one." />
+                  <TableEmptyState colSpan={5} title="No roles found" description="Click Create Role to add one." />
                 ) : (
                   roles.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell style={{ width: '200px', padding: '12px 16px' }}>
+                      <TableCell style={{ width: '180px', padding: '12px 16px' }}>
                         <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">{r.name}</span>
                       </TableCell>
-                      <TableCell style={{ minWidth: '240px', padding: '12px 12px' }}>
+                      <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                         <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
                           {r.permissions && r.permissions.length > 0
                             ? r.permissions.map((p) => p.name).join(', ')
                             : 'No permissions'}
                         </span>
                       </TableCell>
-                      <TableCell style={{ width: '110px', padding: '12px 12px' }}>
+                      <TableCell style={{ width: '130px', padding: '12px 12px' }}>
+                        <span className="font-mono text-xs font-semibold text-zinc-900 dark:text-white">
+                          ₹{(r.salary ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </TableCell>
+                      <TableCell style={{ width: '100px', padding: '12px 12px' }}>
                         <Badge variant="neutral">{r.isSystem ? 'System' : 'Custom'}</Badge>
                       </TableCell>
                       <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
-                        {!r.isSystem && (
+                        {canWrite && (
                           <RowActions
                             deleteTitle="Delete role"
-                            onDelete={async () => {
+                            onEdit={() => { setEditing(r); setIsCreateOpen(true); }}
+                            onDelete={r.isSystem ? undefined : async () => {
                               const ok = await confirmDialog({
                                 title: 'Delete Role',
                                 message: `Delete role "${r.name}"?`,
@@ -95,7 +107,7 @@ function AdminRolesContent() {
         </CardContent>
       </Card>
 
-      <CreateRoleModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      {isCreateOpen && <CreateRoleModal isOpen role={editing} onClose={() => setIsCreateOpen(false)} />}
     </>
   );
 }

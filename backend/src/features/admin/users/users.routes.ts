@@ -2,8 +2,8 @@ import { Hono } from "hono";
 import { zValidator } from "@hono/zod-validator";
 import { AppEnv } from "../../../middleware/auth.middleware";
 import { AdminUsersController } from "./users.controller";
-import { createFacultySchema, updateFacultySchema } from "./faculty.validator";
-import { queryUsersSchema } from "./users.validator";
+import { requireAdmin } from "../../../middleware/admin.middleware";
+import { createAdminSchema, queryUsersSchema, resetPasswordParams } from "./users.validator";
 
 export const adminUsersRoutes = new Hono<AppEnv>();
 
@@ -16,22 +16,16 @@ adminUsersRoutes.get(
   AdminUsersController.listUsers
 );
 
-// POST /admin/users/employee
 adminUsersRoutes.post(
-  "/employee",
-  zValidator("json", createFacultySchema),
-  AdminUsersController.createEmployee
+  "/admin",
+  requireAdmin,
+  zValidator("json", createAdminSchema),
+  c => AdminUsersController.createAdmin(c, c.req.valid("json"))
 );
 
-// GET /admin/users/employee/:id
-adminUsersRoutes.get("/employee/:id", AdminUsersController.getEmployeeById);
-
-// PATCH /admin/users/employee/:id
-adminUsersRoutes.patch(
-  "/employee/:id",
-  zValidator("json", updateFacultySchema),
-  AdminUsersController.updateEmployee
+adminUsersRoutes.post(
+  "/:id/reset-password",
+  requireAdmin,
+  zValidator("param", resetPasswordParams),
+  c => AdminUsersController.resetPassword(c, c.req.valid("param").id)
 );
-
-// DELETE /admin/users/employee/:id
-adminUsersRoutes.delete("/employee/:id", AdminUsersController.deleteEmployee);

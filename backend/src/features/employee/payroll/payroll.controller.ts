@@ -1,10 +1,11 @@
 import type { Context } from "hono";
 import type { AppEnv } from "../../../middleware/auth.middleware";
 import { PayrollModel } from "./payroll.model";
+import type { UpdateSalaryInput } from "./payroll.validator";
 
 export class PayrollController {
   static async getPayroll(c: Context<AppEnv>) {
-    const activeEmployees = await PayrollModel.countAll();
+    const { count: activeEmployees, totalGross } = await PayrollModel.summary();
     const now = new Date();
     const payPeriod = now.toLocaleString("en-US", {
       month: "long",
@@ -14,6 +15,11 @@ export class PayrollController {
       .toISOString()
       .split("T")[0];
 
+    const formattedGross = `₹${totalGross.toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
     return c.json({
       success: true,
       data:
@@ -22,12 +28,27 @@ export class PayrollController {
               {
                 payPeriod,
                 disbursementDate,
-                totalGrossDisbursed: "$0.00",
+                totalGrossDisbursed: formattedGross,
                 beneficiariesCount: activeEmployees,
                 status: "SCHEDULED",
               },
             ]
           : [],
     });
+  }
+
+  static async listSalaries(c: Context<AppEnv>) {
+    const data = await PayrollModel.listSalaries();
+    return c.json({ success: true, data });
+  }
+
+  static async updateSalary(
+    c: Context<AppEnv>,
+    employeeId: string,
+    body: UpdateSalaryInput
+  ) {
+    const value = body.extraSalary ?? body.baseSalary ?? 0;
+    const data = await PayrollModel.updateSalary(employeeId, value);
+    return c.json({ success: true, data });
   }
 }

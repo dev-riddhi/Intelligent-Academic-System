@@ -1,0 +1,50 @@
+.student-roster {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.student-enrollment-label {
+  display: none;
+}
+
+/* Respond to the space left by the sidebar, including on smaller laptops. */
+@container (max-width: 759px) {
+  .student-roster table,
+  .student-roster tbody {
+    display: block;
+  }
+
+  .student-roster thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .student-roster tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    height: auto !important;
+  }
+
+  .student-roster td {
+    min-width: 0;
+  }
+
+  .student-roster td:nth-child(n + 3),
+  .student-roster td[colspan] {
+    grid-column: 1 / -1;
+  }
+
+  .student-enrollment-label {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+
+@container (max-width: 360px) {
+  .student-roster tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

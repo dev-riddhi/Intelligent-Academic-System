@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -32,6 +33,7 @@ import {
 } from './api';
 
 export default function AdminDashboard() {
+  const { can, base } = useStaffAccess();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<AdminStatsData | null>(null);
@@ -46,7 +48,7 @@ export default function AdminDashboard() {
         const [statsRes, metricsRes, deptsRes] = await Promise.allSettled([
           adminApi.getStats(),
           adminApi.getMetrics(),
-          adminApi.getDepartments(),
+          can('academics:read') ? adminApi.getDepartments() : { data: [] },
         ]);
 
         if (!isMounted) return;
@@ -113,7 +115,7 @@ export default function AdminDashboard() {
               variant="primary"
               size="sm"
               rightIcon={<ChevronRight style={{ width: '13px', height: '13px', flexShrink: 0 }} />}
-              onClick={() => navigate('/admin/users')}
+              disabled={!can('users:read')} onClick={() => navigate(base + '/users')}
             >
               Directory
             </Button>
@@ -183,17 +185,17 @@ export default function AdminDashboard() {
               }}
             >
               {[
-                { label: 'Users', icon: Users, path: '/admin/users' },
-                { label: 'Students', icon: GraduationCap, path: '/admin/students' },
-                { label: 'Programs', icon: Layers, path: '/admin/programs' },
-                { label: 'Batches', icon: Layers, path: '/admin/batches' },
-                { label: 'Classes', icon: GraduationCap, path: '/admin/classes' },
-                { label: 'Courses', icon: BookOpen, path: '/admin/courses' },
-                { label: 'Timetable', icon: Clock, path: '/admin/timetable' },
-                { label: 'Attendance', icon: CalendarCheck, path: '/admin/attendance' },
-                { label: 'Buildings & Rooms', icon: DoorOpen, path: '/admin/rooms' },
-                { label: 'Years', icon: Calendar, path: '/admin/years' },
-              ].map(({ label, icon: ModuleIcon, path }) => (
+                { label: 'Users', icon: Users, path: base + '/users', perms: ['users:read'] },
+                { label: 'Students', icon: GraduationCap, path: base + '/students', perms: ['students:read', 'users:read'] },
+                { label: 'Programs', icon: Layers, path: base + '/programs', perms: ['programs:read', 'academics:read'] },
+                { label: 'Batches', icon: Layers, path: base + '/batches', perms: ['batches:read', 'academics:read'] },
+                { label: 'Classes', icon: GraduationCap, path: base + '/classes', perms: ['classes:read', 'academics:read'] },
+                { label: 'Courses', icon: BookOpen, path: base + '/courses', perms: ['courses:read', 'academics:read'] },
+                { label: 'Timetable', icon: Clock, path: base + '/timetable', perms: ['timetable:read', 'academics:read'] },
+                { label: 'Attendance', icon: CalendarCheck, path: base + '/attendance', perms: ['attendance:read'] },
+                { label: 'Buildings & Rooms', icon: DoorOpen, path: base + '/rooms', perms: ['rooms:read', 'buildings:read', 'academics:read'] },
+                { label: 'Years', icon: Calendar, path: base + '/years', perms: ['academic_years:read', 'academics:read'] },
+              ].filter(({ perms }) => perms.some((p) => can(p))).map(({ label, icon: ModuleIcon, path }) => (
                 <Button
                   key={label}
                   variant="outline"
@@ -222,7 +224,7 @@ export default function AdminDashboard() {
                     key={dept.id}
                     variant="outline"
                     fullWidth
-                    onClick={() => navigate('/admin/departments')}
+                    disabled={!can('academics:read')} onClick={() => navigate(base + '/departments')}
                     rightIcon={<ChevronRight size={14} />}
                     className="text-left"
                     style={{ height: 'auto', padding: '8px 14px', justifyContent: 'space-between', minWidth: 0 }}

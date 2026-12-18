@@ -1,5 +1,6 @@
-import { batches, semesters, subjects } from "../../../db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { AppError } from "../../../middleware/error.middleware";
+import { batches, semesters, subjects, studentEnrollments } from "../../../db/schema";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "../../../db/index";
 import {
   attendance,
@@ -38,7 +39,7 @@ export class AdminAttendanceModel {
     subjectId?: string;
     date?: string;
   }) {
-    const conditions = [];
+    const conditions = [isNull(attendance.timetableId)];
     if (filters?.batchId) conditions.push(eq(attendance.batchId, filters.batchId));
     if (filters?.semesterId) conditions.push(eq(attendance.semesterId, filters.semesterId));
     if (filters?.subjectId) conditions.push(eq(attendance.subjectId, filters.subjectId));
@@ -57,44 +58,60 @@ export class AdminAttendanceModel {
   }
 
   static async markStudentAttendance(input: MarkStudentAttendanceInput) {
-    const results = [];
-    for (const rec of input.records) {
-      const existing = await db.query.attendance.findFirst({
-        where: and(
-          eq(attendance.studentId, rec.studentId),
-          eq(attendance.subjectId, input.subjectId),
-          eq(attendance.date, input.date)
-        ),
+    return db.transaction(async tx => {
+      const semester = await tx.query.semesters.findFirst({
+        where: and(eq(semesters.id, input.semesterId), eq(semesters.batchId, input.batchId)),
       });
-
-      if (existing) {
-        const [updated] = await db
-          .update(attendance)
-          .set({
-            status: rec.status,
-            remarks: rec.remarks || null,
-            updatedAt: new Date(),
-          })
-          .where(eq(attendance.id, existing.id))
-          .returning();
-        results.push(updated);
-      } else {
-        const [created] = await db
-          .insert(attendance)
-          .values({
-            studentId: rec.studentId,
-            batchId: input.batchId,
-            semesterId: input.semesterId,
-            subjectId: input.subjectId,
-            date: input.date,
-            status: rec.status,
-            remarks: rec.remarks || null,
-          })
-          .returning();
-        results.push(created);
+      if (!semester) throw new AppError(400, "Select a semester in the chosen batch.");
+      const roster = await tx.select({ id: studentEnrollments.studentId }).from(studentEnrollments)
+        .where(and(eq(studentEnrollments.batchId, input.batchId), eq(studentEnrollments.status, "ACTIVE")))
+        .for("share");
+      const enrolled = new Set(roster.map(row => row.id));
+      if (input.records.some(row => !enrolled.has(row.studentId))) {
+        throw new AppError(400, "Attendance requires active enrollment in the selected batch.");
       }
-    }
-    return results;
+      const results = [];
+      for (const rec of input.records) {
+        const existing = await tx.query.attendance.findFirst({
+          where: and(
+            eq(attendance.studentId, rec.studentId),
+            eq(attendance.batchId, input.batchId),
+            eq(attendance.semesterId, input.semesterId),
+            isNull(attendance.timetableId),
+            eq(attendance.subjectId, input.subjectId),
+            eq(attendance.date, input.date)
+          ),
+        });
+
+        if (existing) {
+          const [updated] = await tx
+            .update(attendance)
+            .set({
+              status: rec.status,
+              remarks: rec.remarks || null,
+              updatedAt: new Date(),
+            })
+            .where(eq(attendance.id, existing.id))
+            .returning();
+          results.push(updated);
+        } else {
+          const [created] = await tx
+            .insert(attendance)
+            .values({
+              studentId: rec.studentId,
+              batchId: input.batchId,
+              semesterId: input.semesterId,
+              subjectId: input.subjectId,
+              date: input.date,
+              status: rec.status,
+              remarks: rec.remarks || null,
+            })
+            .returning();
+          results.push(created);
+        }
+      }
+      return results;
+    });
   }
 
   static async listEmployeeAttendance(date?: string) {

@@ -1,5 +1,8 @@
+import { AddAdminPanel } from './AddAdminPanel';
+import { ResetPasswordButton } from '../../components/ResetPasswordButton';
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
-import { UserPlus, GraduationCap, Briefcase } from 'lucide-react';
+import { ShieldPlus, UserPlus, GraduationCap, Briefcase } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import {
@@ -74,6 +77,9 @@ const GENDER_OPTIONS = [
 ];
 
 export default function AdminUsers() {
+  const { admin, can, base } = useStaffAccess();
+  const [addingAdmin, setAddingAdmin] = useState(false);
+  const canWrite = can('users:write');
   const { confirm: confirmDialog, alert: alertDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState<FormattedUser[]>([]);
@@ -112,16 +118,16 @@ export default function AdminUsers() {
     address: '',
   });
 
-  const fetchUsers = async () => {
+  const fetchUsers = async (query = search) => {
     try {
       setLoading(true);
       const [usersRes, deptsRes, rolesRes] = await Promise.allSettled([
         adminApi.getUsers({
           userType: roleFilter === 'All' ? undefined : roleFilter.toLowerCase(),
-          q: search.trim() || undefined,
+          q: query.trim() || undefined,
         }),
-        adminApi.getDepartments(),
-        adminApi.getRoles(),
+        adminApi.getUserDepartments(),
+        can('roles:write') ? adminApi.getRoles() : { data: [] },
       ]);
 
       if (deptsRes.status === 'fulfilled' && deptsRes.value.data) {
@@ -302,7 +308,7 @@ export default function AdminUsers() {
             designation: formData.designation.trim() || undefined,
             employmentType: formData.employmentType,
             isFaculty: formData.isFaculty,
-            roleIds: selectedRoleIds,
+            roleIds: can('roles:write') ? selectedRoleIds : undefined,
           });
         } else {
           await adminApi.updateStudent(editingUser.id, {
@@ -330,7 +336,7 @@ export default function AdminUsers() {
           joiningDate: formData.joiningDate,
           employmentType: formData.employmentType,
           isFaculty: formData.isFaculty,
-          roleIds: selectedRoleIds,
+          roleIds: can('roles:write') ? selectedRoleIds : undefined,
         });
         setToastMessage(`Registered ${formData.firstName} ${formData.lastName}`);
       } else {
@@ -381,19 +387,40 @@ export default function AdminUsers() {
       <PageHeader
         title="Users"
         actions={
-          <Button
-            variant="primary"
-            size="md"
-            leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-            onClick={() => {
-              setSelectedRoleIds([]);
-              openCreateModal();
-            }}
-          >
-            Add User
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {admin && (
+              <Button variant="secondary" leftIcon={<ShieldPlus size={14} />} onClick={() => setAddingAdmin(true)}>
+                Add Admin
+              </Button>
+            )}
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
+              disabled={!canWrite} onClick={() => {
+                setSelectedRoleIds([]);
+                openCreateModal();
+              }}
+            >
+              Add User
+            </Button>
+          </div>
         }
       />
+
+      {admin && addingAdmin && (
+        <AddAdminPanel
+          onClose={() => setAddingAdmin(false)}
+          onCreated={email => {
+            setAddingAdmin(false);
+            setSearch('');
+            setRoleFilter('admin');
+            if (roleFilter === 'admin') void fetchUsers('');
+            setToastMessage('Administrator created for ' + email);
+            setTimeout(() => setToastMessage(null), 3500);
+          }}
+        />
+      )}
 
       <form
         onSubmit={handleSearchSubmit}
@@ -521,10 +548,11 @@ export default function AdminUsers() {
 
                       <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
                         <RowActions
+                          extra={<ResetPasswordButton userId={u.id} name={u.name} email={u.email} userType={u.userType} />}
                           editTitle="Edit User"
                           deleteTitle="Revoke User Access"
-                          onEdit={u.userType !== 'admin' ? () => openEditModal(u) : undefined}
-                          onDelete={() => handleDeleteUser(u)}
+                          onEdit={canWrite && u.userType !== 'admin' ? () => openEditModal(u) : undefined}
+                          onDelete={can('users:delete') && u.userType !== 'admin' ? () => handleDeleteUser(u) : undefined}
                         />
                       </TableCell>
                     </TableRow>
@@ -642,11 +670,11 @@ export default function AdminUsers() {
                     />
                   </FormField>
 
-                  <FormField label="Assigned Roles (Multiple allowed)">
+                  {can('roles:write') && <FormField label="Assigned Roles (Multiple allowed)">
                     {roles.length === 0 ? (
                       <div className="text-xs text-zinc-500 dark:text-zinc-400">
                         No custom roles created yet.{' '}
-                        <Link to="/admin/roles" className="font-semibold text-zinc-900 dark:text-white underline">
+                        <Link to={base + '/roles'} className="font-semibold text-zinc-900 dark:text-white underline">
                           Create a role
                         </Link>
                       </div>
@@ -657,7 +685,7 @@ export default function AdminUsers() {
                         onChange={setSelectedRoleIds}
                       />
                     )}
-                  </FormField>
+                  </FormField>}
 
                   <FormField label="Designation" required>
                     <Input

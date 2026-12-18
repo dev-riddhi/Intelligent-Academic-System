@@ -7,6 +7,8 @@ export type NewTimetable = typeof timetables.$inferInsert;
 
 const timetableRelations = {
   class: { with: { batch: true } },
+  batch: true,
+  semester: true,
   subject: true,
   faculty: { with: { user: true } },
 } as const;

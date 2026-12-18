@@ -18,7 +18,7 @@ import {
 
 import { EmployeeLayout, EmployeeDashboard } from '@/pages/employee';
 import { AdminLayout } from '@/pages/admin';
-import { StaffPage, staffPages } from '@/pages/employee/features/staffPages';
+import { adminPages, StaffPage, staffPages } from '@/pages/employee/features/staffPages';
 import StudentMarks from '@/pages/student/features/marks/StudentMarks';
 import StudentNotes from '@/pages/student/features/notes/StudentNotes';
 
@@ -80,7 +80,7 @@ export default function App() {
         }
       >
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
-        {staffPages.map(page => (
+        {adminPages.map(page => (
           <Route key={page.path} path={page.path} element={<StaffPage page={page} />} />
         ))}
       </Route>

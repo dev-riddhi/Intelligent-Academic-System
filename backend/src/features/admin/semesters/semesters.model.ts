@@ -1,6 +1,6 @@
 import { eq, asc, count } from "drizzle-orm";
-import { db } from "../../../../db/index";
-import { semesters } from "../../../../db/schema/index";
+import { db } from "../../../db/index";
+import { semesters } from "../../../db/schema/index";
 
 export type Semester = typeof semesters.$inferSelect;
 export type NewSemester = typeof semesters.$inferInsert;

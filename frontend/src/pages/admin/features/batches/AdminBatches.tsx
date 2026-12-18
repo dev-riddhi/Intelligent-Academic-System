@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -33,6 +34,8 @@ import {
 import { useDialog } from '@/provider/dialogContext';
 
 export default function AdminBatches() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [batches, setBatches] = useState<AdminBatchItem[]>([]);
@@ -48,6 +51,7 @@ export default function AdminBatches() {
     name: '',
     programId: '',
     academicYearId: '',
+    totalFee: '0',
   });
 
   const fetchData = async () => {
@@ -90,6 +94,7 @@ export default function AdminBatches() {
       name: '',
       programId: programs[0]?.id || '',
       academicYearId: years[0]?.id || '',
+      totalFee: '0',
     });
     setIsModalOpen(true);
   };
@@ -100,6 +105,7 @@ export default function AdminBatches() {
       name: b.name,
       programId: b.programId,
       academicYearId: b.academicYearId,
+      totalFee: String(b.totalFee ?? '0'),
     });
     setIsModalOpen(true);
   };
@@ -107,6 +113,8 @@ export default function AdminBatches() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name.trim() || !formData.programId || !formData.academicYearId) return;
+    const totalFee = Number(formData.totalFee || 0);
+    if (Number.isNaN(totalFee) || totalFee < 0) return;
     try {
       setIsSubmitting(true);
       if (editingId) {
@@ -114,12 +122,14 @@ export default function AdminBatches() {
           name: formData.name.trim(),
           programId: formData.programId,
           academicYearId: formData.academicYearId,
+          totalFee,
         });
       } else {
         await adminApi.createBatch({
           name: formData.name.trim(),
           programId: formData.programId,
           academicYearId: formData.academicYearId,
+          totalFee,
         });
       }
       setIsModalOpen(false);
@@ -177,7 +187,7 @@ export default function AdminBatches() {
             variant="primary"
             size="md"
             leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-            onClick={openCreateModal}
+            disabled={!canWrite} onClick={openCreateModal}
           >
             Add Batch
           </Button>
@@ -205,12 +215,13 @@ export default function AdminBatches() {
       <Card>
         <CardContent noPadding>
           <TableContainer>
-            <Table minWidth="690px">
+            <Table minWidth="850px">
               <TableHeader>
                 <TableRow isHeader>
                   <TableHead style={{ width: '220px', padding: '12px 16px' }}>Batch Name</TableHead>
                   <TableHead style={{ minWidth: '200px', padding: '12px 12px' }}>Program</TableHead>
                   <TableHead style={{ width: '160px', padding: '12px 12px' }}>Academic Year</TableHead>
+                  <TableHead style={{ width: '160px', padding: '12px 12px' }}>Total Fee</TableHead>
                   <TableHead align="right" style={{ width: '110px', padding: '12px 16px' }}>
                     Actions
                   </TableHead>
@@ -218,15 +229,19 @@ export default function AdminBatches() {
               </TableHeader>
               <TableBody>
                 {loading ? (
-                  <TableLoadingState colSpan={4} message="Loading batches..." />
+                  <TableLoadingState colSpan={5} message="Loading batches..." />
                 ) : filtered.length === 0 ? (
                   <TableEmptyState
-                    colSpan={4}
+                    colSpan={5}
                     title="No batches found"
                     description="Create a batch for a program."
                   />
                 ) : (
-                  filtered.map((b) => (
+                  filtered.map((b) => {
+                    const totalFeeNum = Number(b.totalFee || 0);
+                    const semCount = b.semesters?.length || 0;
+                    const perSem = semCount > 0 ? totalFeeNum / semCount : 0;
+                    return (
                     <TableRow key={b.id}>
                       <TableCell style={{ width: '220px', padding: '12px 16px' }}>
                         <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate block">
@@ -241,16 +256,29 @@ export default function AdminBatches() {
                       <TableCell style={{ width: '160px', padding: '12px 12px' }}>
                         <Badge variant="neutral">{b.academicYear?.name || '—'}</Badge>
                       </TableCell>
+                      <TableCell style={{ width: '160px', padding: '12px 12px' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                          <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate">
+                            ₹{totalFeeNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </span>
+                          {semCount > 0 && (
+                            <span className="text-[11px] text-zinc-500 truncate">
+                              ₹{perSem.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / sem
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
-                        <RowActions
+                        {canWrite && <RowActions
                           editTitle="Edit Batch"
                           deleteTitle="Delete Batch"
                           onEdit={() => openEditModal(b)}
                           onDelete={() => handleDelete(b)}
-                        />
+                        />}
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -306,6 +334,26 @@ export default function AdminBatches() {
                 placeholder="e.g. Batch 2026-2030"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              />
+            </FormField>
+
+            <FormField
+              label="Total Batch Fee (Full Program, ₹)"
+              required
+              helperText={
+                selectedProgram && selectedProgram.durationYears > 0
+                  ? `Per-semester fee: ₹${(Number(formData.totalFee || 0) / (selectedProgram.durationYears * 2)).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} across ${selectedProgram.durationYears * 2} semesters.`
+                  : 'Enter the full program fee for this batch.'
+              }
+            >
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                required
+                placeholder="e.g. 400000"
+                value={formData.totalFee}
+                onChange={(e) => setFormData({ ...formData, totalFee: e.target.value })}
               />
             </FormField>
           </FormStack>

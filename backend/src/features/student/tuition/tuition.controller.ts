@@ -15,6 +15,10 @@ export class StudentTuitionController {
       ? await FeePaymentModel.findByStudentId(student.id)
       : [];
 
+    const semesterFees = student
+      ? await FeePaymentModel.findStudentFeesByStudentId(student.id)
+      : [];
+
     const paidSum = payments
       .filter((p) => p.status === "COMPLETED")
       .reduce((acc, p) => acc + Number(p.amount), 0);
@@ -23,8 +27,18 @@ export class StudentTuitionController {
       .filter((p) => p.status === "PENDING")
       .reduce((acc, p) => acc + Number(p.amount), 0);
 
+    const totalProgramFee = semesterFees.length > 0
+      ? Number(semesterFees[0].totalFee || 0)
+      : paidSum + pendingSum;
+    const perSemesterFee = semesterFees.length > 0
+      ? Number(semesterFees[0].semesterFee || 0)
+      : paidSum + pendingSum;
+    const outstandingBalance = semesterFees.length > 0
+      ? Math.max(0, totalProgramFee - paidSum)
+      : pendingSum;
+
     const fmt = (n: number) =>
-      `$${n.toLocaleString("en-US", {
+      `₹${n.toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;
@@ -33,19 +47,21 @@ export class StudentTuitionController {
       success: true,
       data: {
         accountSummary: {
-          totalTuitionPerTerm: fmt(paidSum + pendingSum),
-          scholarshipGrant: "$0.00",
-          netDueThisTerm: fmt(paidSum + pendingSum),
+          totalTuitionPerTerm: fmt(perSemesterFee),
+          totalProgramFee: fmt(totalProgramFee),
+          scholarshipGrant: "₹0.00",
+          netDueThisTerm: fmt(perSemesterFee),
           amountPaid: fmt(paidSum),
-          outstandingBalance: fmt(pendingSum),
+          outstandingBalance: fmt(outstandingBalance),
           paymentStatus:
-            payments.length === 0
+            semesterFees.length === 0 && payments.length === 0
               ? "NO_RECORDS"
-              : pendingSum === 0
+              : outstandingBalance === 0
               ? "PAID_IN_FULL"
               : "BALANCE_DUE",
           nextBillingCycle: null,
         },
+        semesterFees,
         paymentHistory: payments,
       },
     });
@@ -80,6 +96,8 @@ export class StudentTuitionController {
       status: "COMPLETED",
       remarks: data.remarks || "Student Self-Service Portal Payment",
     });
+
+    await FeePaymentModel.allocatePaymentToStudentFees(student.id, data.amount);
 
     return c.json({ success: true, data: payment }, 201);
   }

@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -33,6 +34,8 @@ import {
 import { useDialog } from '@/provider/dialogContext';
 
 export default function AdminClasses() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [classes, setClasses] = useState<AdminClassItem[]>([]);
@@ -155,7 +158,7 @@ export default function AdminClasses() {
       <PageHeader
         title="Classes"
         actions={
-          <Button leftIcon={<Plus size={14} />} onClick={openCreateModal}>
+          <Button leftIcon={<Plus size={14} />} disabled={!canWrite} onClick={openCreateModal}>
             Add Class
           </Button>
         }
@@ -207,7 +210,7 @@ export default function AdminClasses() {
                         <span className="text-xs text-zinc-700 dark:text-zinc-300">{c.capacity}</span>
                       </TableCell>
                       <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
-                        <RowActions onEdit={() => openEditModal(c)} onDelete={() => handleDelete(c)} />
+                        {canWrite && <RowActions onEdit={() => openEditModal(c)} onDelete={() => handleDelete(c)} />}
                       </TableCell>
                     </TableRow>
                   ))

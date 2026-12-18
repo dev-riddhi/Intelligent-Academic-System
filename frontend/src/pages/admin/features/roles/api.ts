@@ -11,11 +11,18 @@ export const rolesApi = {
   createRole: (data: {
     name: string;
     description?: string;
+    salary?: number;
     permissionIds: string[];
   }): Promise<ApiResponse<AdminRoleItem>> =>
     request<ApiResponse<AdminRoleItem>>('/admin/roles', {
       method: 'POST',
       body: JSON.stringify(data),
+    }),
+
+  updateRoleSalary: (id: string, salary: number): Promise<ApiResponse<AdminRoleItem>> =>
+    request<ApiResponse<AdminRoleItem>>(`/admin/roles/${id}/salary`, {
+      method: 'PATCH',
+      body: JSON.stringify({ salary }),
     }),
 
   deleteRole: (id: string): Promise<ApiResponse<any>> =>

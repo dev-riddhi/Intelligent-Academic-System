@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Plus, Loader2, Trash2, ChevronDown, Award } from 'lucide-react';
+import { Plus, Loader2, Trash2, ChevronDown } from 'lucide-react';
 import {
   Button,
+  Select,
+  Notice,
   Badge,
   Card,
   CardContent,
@@ -24,40 +26,24 @@ import {
 import { useDialog } from '@/provider/dialogContext';
 import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import {
-  staffMarksApi,
+  staffMarksApiByPortal,
   type StaffMarkItem,
   type StaffMarkOptions,
 } from './api';
 
-const EXAM_TYPES = ['MIDTERM', 'FINAL', 'QUIZ', 'ASSIGNMENT', 'PRACTICAL'];
-
 export default function StaffMarks() {
-  const { can } = useStaffAccess();
+  const { can, base } = useStaffAccess();
+  const staffMarksApi = staffMarksApiByPortal[base];
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
-  const canWrite = can('grades:write');
+  const canWrite = can('marks:write');
 
   const [loading, setLoading] = useState(true);
-  const [marks, setMarks] = useState<StaffMarkItem[]>([]);
+  const [allMarks, setMarks] = useState<StaffMarkItem[]>([]);
   const [options, setOptions] = useState<StaffMarkOptions>({
     exams: [],
-    years: [],
-    subjects: [],
-    students: [],
+    students: [], placements: [],
   });
   const [filterExamId, setFilterExamId] = useState('');
-
-  // Create Exam Modal
-  const [isExamModalOpen, setIsExamModalOpen] = useState(false);
-  const [savingExam, setSavingExam] = useState(false);
-  const [examForm, setExamForm] = useState({
-    subjectId: '',
-    academicYearId: '',
-    name: '',
-    examType: 'MIDTERM',
-    date: new Date().toISOString().split('T')[0],
-    totalMarks: 100,
-    passingMarks: 40,
-  });
 
   // Enter Mark Modal
   const [isMarkModalOpen, setIsMarkModalOpen] = useState(false);
@@ -71,29 +57,35 @@ export default function StaffMarks() {
     isAbsent: false,
   });
 
-  const loadData = async (examId = filterExamId) => {
+  const marks = filterExamId ? allMarks.filter(mark => mark.examId === filterExamId) : allMarks;
+  const [failed, setFailed] = useState(false);
+  const selectedExam = options.exams.find(ex => ex.id === markForm.examId);
+  const enrolled = new Set(options.placements.filter(p =>
+    p.classId === selectedExam?.classId && p.batchId === selectedExam?.batchId).map(p => p.studentId));
+  const roster = selectedExam?.classId ? options.students.filter(st => enrolled.has(st.id)) : options.students;
+  const existing = allMarks.find(row => row.examId === markForm.examId && row.studentId === markForm.studentId);
+  const selectResult = (examId: string, studentId: string) => {
+    const row = allMarks.find(item => item.examId === examId && item.studentId === studentId);
+    setMarkForm({
+      examId, studentId, marksObtained: Number(row?.marksObtained ?? 0),
+      grade: row?.grade ?? '', remarks: row?.remarks ?? '', isAbsent: row?.isAbsent ?? false,
+    });
+  };
+
+  const loadData = async () => {
     try {
       setLoading(true);
       const [mRes, oRes] = await Promise.allSettled([
-        staffMarksApi.list(examId || undefined),
+        staffMarksApi.list(),
         staffMarksApi.options(),
       ]);
+      setFailed(mRes.status === 'rejected' || oRes.status === 'rejected');
       if (mRes.status === 'fulfilled' && mRes.value.data) {
         setMarks(mRes.value.data);
       }
       if (oRes.status === 'fulfilled' && oRes.value.data) {
         const opts = oRes.value.data;
         setOptions(opts);
-        setExamForm((prev) => ({
-          ...prev,
-          subjectId: prev.subjectId || opts.subjects[0]?.id || '',
-          academicYearId: prev.academicYearId || opts.years[0]?.id || '',
-        }));
-        setMarkForm((prev) => ({
-          ...prev,
-          examId: prev.examId || opts.exams[0]?.id || '',
-          studentId: prev.studentId || opts.students[0]?.id || '',
-        }));
       }
     } finally {
       setLoading(false);
@@ -102,35 +94,7 @@ export default function StaffMarks() {
 
   useEffect(() => {
     loadData();
-  }, [filterExamId]);
-
-  const handleCreateExam = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!examForm.subjectId || !examForm.academicYearId || !examForm.name.trim()) return;
-    try {
-      setSavingExam(true);
-      await staffMarksApi.createExam({
-        subjectId: examForm.subjectId,
-        academicYearId: examForm.academicYearId,
-        name: examForm.name.trim(),
-        examType: examForm.examType,
-        date: examForm.date,
-        totalMarks: Number(examForm.totalMarks) || 100,
-        passingMarks: Number(examForm.passingMarks) || 40,
-      });
-      setIsExamModalOpen(false);
-      setExamForm((prev) => ({ ...prev, name: '' }));
-      await loadData();
-    } catch (err: any) {
-      await alertDialog({
-        title: 'Create Exam Failed',
-        message: err?.message || 'Could not create exam.',
-        variant: 'danger',
-      });
-    } finally {
-      setSavingExam(false);
-    }
-  };
+  }, []);
 
   const handleSaveMark = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,18 +143,11 @@ export default function StaffMarks() {
           canWrite ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Button
-                variant="secondary"
-                size="md"
-                leftIcon={<Award style={{ width: '14px', height: '14px' }} />}
-                onClick={() => setIsExamModalOpen(true)}
-              >
-                New Exam
-              </Button>
-              <Button
                 variant="primary"
                 size="md"
                 leftIcon={<Plus style={{ width: '14px', height: '14px' }} />}
-                onClick={() => setIsMarkModalOpen(true)}
+                disabled={loading || failed || !options.exams.length || !options.students.length}
+                onClick={() => { selectResult(filterExamId || options.exams[0].id, ''); setIsMarkModalOpen(true); }}
               >
                 Record Mark
               </Button>
@@ -199,6 +156,7 @@ export default function StaffMarks() {
         }
       />
 
+      {failed && <Notice variant="error">Could not load marks. <Button onClick={() => void loadData()}>Retry</Button></Notice>}
       <section style={{ width: '100%', minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px', boxSizing: 'border-box' }}>
         <Dropdown
           align="left"
@@ -218,7 +176,7 @@ export default function StaffMarks() {
           items={[
             { label: 'All Exams', checked: !filterExamId, onClick: () => setFilterExamId('') },
             ...options.exams.map((ex) => ({
-              label: `${ex.name} (${ex.subject?.code || ex.examType})`,
+              label: [ex.name, ex.subject?.code, ex.batch?.name, ex.class?.section, ex.semester?.name].filter(Boolean).join(" · "),
               checked: filterExamId === ex.id,
               onClick: () => setFilterExamId(ex.id),
             })),
@@ -251,7 +209,7 @@ export default function StaffMarks() {
                     </TableCell>
                   </TableRow>
                 ) : marks.length === 0 ? (
-                  <TableEmptyState colSpan={canWrite ? 6 : 5} title="No marks recorded" description="Create an exam and record student marks." />
+                  <TableEmptyState colSpan={canWrite ? 6 : 5} title="No marks recorded" description="Record marks for an existing examination." />
                 ) : (
                   marks.map((m) => (
                     <TableRow key={m.id}>
@@ -286,6 +244,10 @@ export default function StaffMarks() {
                       </TableCell>
                       {canWrite && (
                         <TableCell style={{ width: '90px', padding: '12px 16px', textAlign: 'right' }}>
+                          <Button variant="ghost" size="sm" onClick={() => {
+                            selectResult(m.examId, m.studentId);
+                            setIsMarkModalOpen(true);
+                          }}>Edit</Button>
                           <Button variant="ghost" size="sm" onClick={() => handleDelete(m)}>
                             <Trash2 style={{ width: '14px', height: '14px' }} />
                           </Button>
@@ -300,168 +262,27 @@ export default function StaffMarks() {
         </CardContent>
       </Card>
 
-      {/* New Exam Modal */}
-      <Modal isOpen={isExamModalOpen} onClose={() => setIsExamModalOpen(false)} title="Create Exam">
-        <form onSubmit={handleCreateExam}>
-          <FormStack>
-            <FormField label="Exam Name" required>
-              <Input
-                required
-                placeholder="e.g. Midterm Assessment"
-                value={examForm.name}
-                onChange={(e) => setExamForm({ ...examForm, name: e.target.value })}
-              />
-            </FormField>
-            <FormGrid>
-              <FormField label="Subject" required>
-                <Dropdown
-                  align="left"
-                  width="100%"
-                  triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                  triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                  trigger={
-                    <>
-                      <span className="truncate">{options.subjects.find((s) => s.id === examForm.subjectId)?.name || 'Select Subject'}</span>
-                      <ChevronDown style={{ width: '14px', height: '14px' }} />
-                    </>
-                  }
-                  items={options.subjects.map((s) => ({
-                    label: `${s.name} (${s.code})`,
-                    checked: examForm.subjectId === s.id,
-                    onClick: () => setExamForm({ ...examForm, subjectId: s.id }),
-                  }))}
-                />
-              </FormField>
-              <FormField label="Academic Year" required>
-                <Dropdown
-                  align="left"
-                  width="100%"
-                  triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                  triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                  trigger={
-                    <>
-                      <span className="truncate">{options.years.find((y) => y.id === examForm.academicYearId)?.name || 'Select Year'}</span>
-                      <ChevronDown style={{ width: '14px', height: '14px' }} />
-                    </>
-                  }
-                  items={options.years.map((y) => ({
-                    label: y.name,
-                    checked: examForm.academicYearId === y.id,
-                    onClick: () => setExamForm({ ...examForm, academicYearId: y.id }),
-                  }))}
-                />
-              </FormField>
-            </FormGrid>
-            <FormGrid>
-              <FormField label="Exam Type" required>
-                <Dropdown
-                  align="left"
-                  width="100%"
-                  triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                  triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                  trigger={
-                    <>
-                      <span>{examForm.examType}</span>
-                      <ChevronDown style={{ width: '14px', height: '14px' }} />
-                    </>
-                  }
-                  items={EXAM_TYPES.map((t) => ({
-                    label: t,
-                    checked: examForm.examType === t,
-                    onClick: () => setExamForm({ ...examForm, examType: t }),
-                  }))}
-                />
-              </FormField>
-              <FormField label="Date" required>
-                <Input
-                  type="date"
-                  required
-                  value={examForm.date}
-                  onChange={(e) => setExamForm({ ...examForm, date: e.target.value })}
-                />
-              </FormField>
-            </FormGrid>
-            <FormGrid>
-              <FormField label="Total Marks" required>
-                <Input
-                  type="number"
-                  min={1}
-                  required
-                  value={examForm.totalMarks}
-                  onChange={(e) => setExamForm({ ...examForm, totalMarks: Number(e.target.value) })}
-                />
-              </FormField>
-              <FormField label="Passing Marks" required>
-                <Input
-                  type="number"
-                  min={0}
-                  required
-                  value={examForm.passingMarks}
-                  onChange={(e) => setExamForm({ ...examForm, passingMarks: Number(e.target.value) })}
-                />
-              </FormField>
-            </FormGrid>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '8px' }}>
-              <Button type="button" variant="secondary" onClick={() => setIsExamModalOpen(false)}>Cancel</Button>
-              <Button type="submit" variant="primary" disabled={savingExam}>{savingExam ? 'Creating...' : 'Create Exam'}</Button>
-            </div>
-          </FormStack>
-        </form>
-      </Modal>
-
       {/* Record Mark Modal */}
       <Modal isOpen={isMarkModalOpen} onClose={() => setIsMarkModalOpen(false)} title="Record Student Mark">
         <form onSubmit={handleSaveMark}>
           <FormStack>
             <FormField label="Exam" required>
-              <Dropdown
-                align="left"
-                width="100%"
-                triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                trigger={
-                  <>
-                    <span className="truncate">{options.exams.find((x) => x.id === markForm.examId)?.name || 'Select Exam'}</span>
-                    <ChevronDown style={{ width: '14px', height: '14px' }} />
-                  </>
-                }
-                items={options.exams.map((ex) => ({
-                  label: `${ex.name} (${ex.subject?.code || ex.examType})`,
-                  checked: markForm.examId === ex.id,
-                  onClick: () => setMarkForm({ ...markForm, examId: ex.id }),
-                }))}
-              />
+              <Select aria-label="Exam" value={markForm.examId}
+                options={options.exams.map(ex => ({ value: ex.id, label: [ex.name, ex.subject?.code, ex.batch?.name, ex.class?.section, ex.semester?.name, ex.date].filter(Boolean).join(' · ') }))}
+                onChange={event => selectResult(event.target.value, '')} />
             </FormField>
             <FormField label="Student" required>
-              <Dropdown
-                align="left"
-                width="100%"
-                triggerClassName="text-xs bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white rounded-md"
-                triggerStyle={{ width: '100%', height: '36px', padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', boxSizing: 'border-box' }}
-                trigger={
-                  <>
-                    <span className="truncate">
-                      {(() => {
-                        const st = options.students.find((s) => s.id === markForm.studentId);
-                        return st ? `${st.firstName} ${st.lastName} (${st.studentCode})` : 'Select Student';
-                      })()}
-                    </span>
-                    <ChevronDown style={{ width: '14px', height: '14px' }} />
-                  </>
-                }
-                items={options.students.map((st) => ({
-                  label: `${st.firstName} ${st.lastName} (${st.studentCode})`,
-                  checked: markForm.studentId === st.id,
-                  onClick: () => setMarkForm({ ...markForm, studentId: st.id }),
-                }))}
-              />
+              <Select aria-label="Student" value={markForm.studentId} placeholder="Choose student"
+                options={roster.map(st => ({ value: st.id, label: st.firstName + ' ' + st.lastName + ' · ' + st.studentCode }))}
+                onChange={event => selectResult(markForm.examId, event.target.value)} />
             </FormField>
+            {existing && <p className="text-sm text-zinc-600 dark:text-zinc-300">Saving will update this student’s existing result.</p>}
             <FormGrid>
               <FormField label="Marks Obtained" required>
                 <Input
                   type="number"
                   min={0}
-                  step="0.01"
+                  step="0.01" required max={options.exams.find(ex => ex.id === markForm.examId)?.totalMarks}
                   disabled={markForm.isAbsent}
                   value={markForm.isAbsent ? 0 : markForm.marksObtained}
                   onChange={(e) => setMarkForm({ ...markForm, marksObtained: Number(e.target.value) })}
@@ -494,7 +315,7 @@ export default function StaffMarks() {
             </FormField>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', paddingTop: '8px' }}>
               <Button type="button" variant="secondary" onClick={() => setIsMarkModalOpen(false)}>Cancel</Button>
-              <Button type="submit" variant="primary" disabled={savingMark}>{savingMark ? 'Saving...' : 'Save Mark'}</Button>
+              <Button type="submit" variant="primary" disabled={savingMark || !markForm.studentId || !markForm.examId}>{savingMark ? 'Saving...' : existing ? 'Update mark' : 'Save Mark'}</Button>
             </div>
           </FormStack>
         </form>

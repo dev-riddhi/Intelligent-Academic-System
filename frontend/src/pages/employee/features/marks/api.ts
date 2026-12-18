@@ -1,17 +1,7 @@
+import { forStaffPortals } from '../../api/staffPortals';
 import { request, type ApiResponse } from '@/api/client';
 
-export interface StaffExamItem {
-  id: string;
-  subjectId: string;
-  academicYearId: string;
-  name: string;
-  examType: string;
-  date: string;
-  totalMarks: string | number;
-  passingMarks: string | number;
-  subject?: { id: string; name: string; code: string };
-  academicYear?: { id: string; name: string };
-}
+import type { StaffExamItem } from '../exams/api';
 
 export interface StaffMarkItem {
   id: string;
@@ -33,28 +23,16 @@ export interface StaffMarkItem {
 
 export interface StaffMarkOptions {
   exams: StaffExamItem[];
-  years: Array<{ id: string; name: string }>;
-  subjects: Array<{ id: string; name: string; code: string }>;
+  placements: Array<{ studentId: string; classId: string | null; batchId: string | null }>;
   students: Array<{ id: string; studentCode: string; firstName: string; lastName: string }>;
 }
 
-export const staffMarksApi = {
+export const staffMarksApiByPortal = forStaffPortals(base => ({
   list: (examId?: string): Promise<ApiResponse<StaffMarkItem[]>> =>
-    request('/employee/marks', { params: examId ? { examId } : undefined }),
+    request(`${base}/marks`, { params: examId ? { examId } : undefined }),
 
   options: (): Promise<ApiResponse<StaffMarkOptions>> =>
-    request('/employee/marks/options'),
-
-  createExam: (data: {
-    subjectId: string;
-    academicYearId: string;
-    name: string;
-    examType: string;
-    date: string;
-    totalMarks: number;
-    passingMarks: number;
-  }): Promise<ApiResponse<StaffExamItem>> =>
-    request('/employee/marks/exams', { method: 'POST', body: JSON.stringify(data) }),
+    request(`${base}/marks/options`),
 
   saveMark: (data: {
     examId: string;
@@ -64,8 +42,8 @@ export const staffMarksApi = {
     remarks?: string;
     isAbsent: boolean;
   }): Promise<ApiResponse<any>> =>
-    request('/employee/marks', { method: 'POST', body: JSON.stringify(data) }),
+    request(`${base}/marks`, { method: 'POST', body: JSON.stringify(data) }),
 
   remove: (id: string): Promise<ApiResponse<{ id: string }>> =>
-    request(`/employee/marks/${id}`, { method: 'DELETE' }),
-};
+    request(`${base}/marks/${id}`, { method: 'DELETE' }),
+}));

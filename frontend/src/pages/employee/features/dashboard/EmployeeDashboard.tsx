@@ -5,7 +5,6 @@ import {
   BookOpen,
   CalendarCheck,
   Award,
-  Users,
   Server,
   Headphones,
   Receipt,
@@ -34,9 +33,9 @@ import { employeeApi, type EmployeeOverviewData } from '@/api';
 export default function EmployeeDashboard() {
   const { user } = useAuth();
   const { permissions, roles } = useStaffAccess();
-  const canViewAcademics = permissions.includes('academics:read');
-  const canViewIT = permissions.includes('it:read');
-  const canViewFinance = permissions.includes('finance:read');
+  const canViewSections = permissions.includes('sections:read');
+  const canViewTickets = permissions.includes('tickets:read');
+  const canViewFees = permissions.includes('fees:read');
 
   const [dashboard, setDashboard] = useState<EmployeeOverviewData | null>(null);
   const [sections, setSections] = useState<any[]>([]);
@@ -60,13 +59,13 @@ export default function EmployeeDashboard() {
         setIsLoading(false);
       });
 
-    if (canViewAcademics) {
+    if (canViewSections) {
       employeeApi.getTeacherSections().then((r) => setSections(r?.data || [])).catch(() => {});
     }
-    if (canViewIT) {
+    if (canViewTickets) {
       employeeApi.getITTickets().then((r) => setTickets(r?.data || [])).catch(() => {});
     }
-    if (canViewFinance) {
+    if (canViewFees) {
       employeeApi.getAccountsFees().then((r) => setFees(r?.data || [])).catch(() => {});
     }
   }, [user?.id, permissions]);
@@ -81,13 +80,12 @@ export default function EmployeeDashboard() {
         badgeVariant="scholar"
       />
 
-      {canViewAcademics && (
+      {canViewSections && (
         <>
           <MetricGrid>
             <MetricCard label="Teaching Sections" value={sections.length} icon={BookOpen} trend="Assigned" trendDirection="up" accentTheme="scholar" benchmark="Active" />
-            <MetricCard label="Upcoming Sessions" value={stats?.upcomingSessions || 0} icon={CalendarCheck} trend="Schedule" trendDirection="up" accentTheme="emerald" benchmark="This Week" />
+            {permissions.includes('timetable:read') && <MetricCard label="Upcoming Sessions" value={stats?.upcomingSessions || 0} icon={CalendarCheck} trend="Schedule" trendDirection="up" accentTheme="emerald" benchmark="This Week" />}
             <MetricCard label="Active Tasks" value={stats?.activeTasks || 0} icon={Award} trend="Action Items" trendDirection="neutral" accentTheme="scholar" benchmark="Pending" />
-            <MetricCard label="Approvals" value={stats?.pendingApprovals || 0} icon={Users} trend="Advising" trendDirection="neutral" accentTheme="scholar" benchmark="In Queue" />
           </MetricGrid>
 
           <Card>
@@ -150,13 +148,12 @@ export default function EmployeeDashboard() {
         </>
       )}
 
-      {canViewIT && (
+      {canViewTickets && (
         <>
           <MetricGrid>
             <MetricCard label="Open Tickets" value={tickets.length} icon={Headphones} trend="Service Desk" trendDirection="neutral" accentTheme="scholar" benchmark="In Queue" />
             <MetricCard label="Active Tasks" value={stats?.activeTasks || 0} icon={Server} trend="Infrastructure" trendDirection="up" accentTheme="emerald" benchmark="Assigned" />
             <MetricCard label="Critical Incidents" value={tickets.filter((t) => t.priority === 'CRITICAL').length} icon={Server} trend="High Priority" trendDirection="neutral" accentTheme="gold" benchmark="Critical" />
-            <MetricCard label="Approvals" value={stats?.pendingApprovals || 0} icon={Users} trend="Provisioning" trendDirection="neutral" accentTheme="scholar" benchmark="Pending" />
           </MetricGrid>
 
           <Card>
@@ -212,7 +209,7 @@ export default function EmployeeDashboard() {
         </>
       )}
 
-      {canViewFinance && (
+      {canViewFees && (
         <>
           <MetricGrid>
             <MetricCard label="Recent Receipts" value={fees.length} icon={Receipt} trend="Recorded" trendDirection="up" accentTheme="emerald" benchmark="Invoices" />

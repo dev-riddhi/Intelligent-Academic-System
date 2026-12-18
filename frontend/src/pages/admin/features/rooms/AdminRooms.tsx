@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus, Building2 } from 'lucide-react';
 import {
@@ -41,6 +42,8 @@ const ROOM_TYPE_OPTIONS = [
 ];
 
 export default function AdminRooms() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [buildings, setBuildings] = useState<AdminBuildingItem[]>([]);
@@ -233,7 +236,7 @@ export default function AdminRooms() {
               variant="secondary"
               size="md"
               leftIcon={<Building2 style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-              onClick={() => {
+              disabled={!canWrite} onClick={() => {
                 setEditingBuildingId(null);
                 setBuildingForm({ name: '', code: '', address: '', floors: 1, description: '' });
                 setIsBuildingModalOpen(true);
@@ -245,7 +248,7 @@ export default function AdminRooms() {
               variant="primary"
               size="md"
               leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-              onClick={() => {
+              disabled={!canWrite} onClick={() => {
                 setEditingRoomId(null);
                 setRoomForm({
                   buildingId: buildings[0]?.id || '',
@@ -349,7 +352,7 @@ export default function AdminRooms() {
                           </span>
                         </TableCell>
                         <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
-                          <RowActions
+                          {canWrite && <RowActions
                             editTitle="Edit Building"
                             deleteTitle="Delete Building"
                             onEdit={() => {
@@ -364,7 +367,7 @@ export default function AdminRooms() {
                               setIsBuildingModalOpen(true);
                             }}
                             onDelete={() => handleDeleteBuilding(b)}
-                          />
+                          />}
                         </TableCell>
                       </TableRow>
                     ))
@@ -428,7 +431,7 @@ export default function AdminRooms() {
                           </span>
                         </TableCell>
                         <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
-                          <RowActions
+                          {canWrite && <RowActions
                             editTitle="Edit Room"
                             deleteTitle="Delete Room"
                             onEdit={() => {
@@ -444,7 +447,7 @@ export default function AdminRooms() {
                               setIsRoomModalOpen(true);
                             }}
                             onDelete={() => handleDeleteRoom(r)}
-                          />
+                          />}
                         </TableCell>
                       </TableRow>
                     ))

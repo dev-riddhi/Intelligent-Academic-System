@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   Badge,
+  Button,
   Card,
   CardHeader,
   CardContent,
@@ -15,6 +17,28 @@ import {
 } from '@/components/common';
 import type { StudentScheduleData } from '../api';
 
+const WEEK_DAYS = [
+  { key: 'MONDAY', label: 'MON' },
+  { key: 'TUESDAY', label: 'TUE' },
+  { key: 'WEDNESDAY', label: 'WED' },
+  { key: 'THURSDAY', label: 'THU' },
+  { key: 'FRIDAY', label: 'FRI' },
+  { key: 'SATURDAY', label: 'SAT' },
+  { key: 'SUNDAY', label: 'SUN' },
+];
+
+const PERIODS = [
+  { label: '1st', timeLabel: '8:00–9:00', start: '08:00' },
+  { label: '2nd', timeLabel: '9:00–10:00', start: '09:00' },
+  { label: '3rd', timeLabel: '10:00–11:00', start: '10:00' },
+  { label: '4th', timeLabel: '11:00–12:00', start: '11:00' },
+  { label: '5th', timeLabel: '12:00–1:00', start: '12:00' },
+  { label: '6th', timeLabel: '1:00–2:00', start: '13:00' },
+  { label: '7th', timeLabel: '2:00–3:00', start: '14:00' },
+  { label: '8th', timeLabel: '3:00–4:00', start: '15:00' },
+  { label: '9th', timeLabel: '4:00–5:00', start: '16:00' },
+];
+
 interface ScheduleCardProps {
   schedule: StudentScheduleData | null;
   loading: boolean;
@@ -22,6 +46,7 @@ interface ScheduleCardProps {
 }
 
 export function ScheduleCard({ schedule, loading, summary = false }: ScheduleCardProps) {
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>(summary ? 'list' : 'calendar');
   const slots = schedule?.weeklySchedule?.flatMap((day) =>
     (day.slots || []).map((slot, index) => ({
       key: `${day.day}-${index}`,
@@ -35,13 +60,93 @@ export function ScheduleCard({ schedule, loading, summary = false }: ScheduleCar
       <CardHeader
         title={summary ? 'Weekly Classes' : 'Weekly Timetable'}
         actions={
-          <Badge variant="neutral">
-            {summary ? schedule?.term || 'Current Term' : `${slots.length} Sessions`}
-          </Badge>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {!summary && (
+              <>
+                <Button
+                  size="sm"
+                  variant={viewMode === 'calendar' ? 'primary' : 'secondary'}
+                  onClick={() => setViewMode('calendar')}
+                >
+                  Weekly Calendar
+                </Button>
+                <Button
+                  size="sm"
+                  variant={viewMode === 'list' ? 'primary' : 'secondary'}
+                  onClick={() => setViewMode('list')}
+                >
+                  List View
+                </Button>
+              </>
+            )}
+            <Badge variant="neutral">
+              {summary ? schedule?.term || 'Current Term' : `${slots.length} Sessions`}
+            </Badge>
+          </div>
         }
       />
 
       <CardContent noPadding>
+        {!summary && viewMode === 'calendar' ? (
+          <TableContainer>
+            <Table minWidth="780px">
+              <TableHeader>
+                <TableRow isHeader>
+                  <TableHead style={{ width: '48px', padding: '6px 4px', textAlign: 'center' }}>Day</TableHead>
+                  {PERIODS.map((period) => (
+                    <TableHead key={period.start} style={{ minWidth: '76px', padding: '6px 4px', textAlign: 'center' }}>
+                      <div className="text-[11px]">{period.label}</div>
+                      <div className="text-[9px] font-normal text-zinc-500">{period.timeLabel}</div>
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  <TableLoadingState colSpan={PERIODS.length + 1} message="Loading weekly calendar..." />
+                ) : slots.length === 0 ? (
+                  <TableEmptyState colSpan={PERIODS.length + 1} title="No scheduled classes found" />
+                ) : (
+                  WEEK_DAYS.map((day) => (
+                    <TableRow key={day.key}>
+                      <TableCell style={{ width: '48px', padding: '4px', textAlign: 'center' }} className="text-[11px] font-semibold">
+                        {day.label}
+                      </TableCell>
+                      {PERIODS.map((period) => {
+                        const slot = slots.find(
+                          (item) => item.day === day.key && item.time.slice(0, 5) === period.start
+                        );
+                        return (
+                          <TableCell
+                            key={`${day.key}-${period.start}`}
+                            className="border border-zinc-200 dark:border-zinc-800"
+                            style={{ minWidth: '76px', height: '54px', padding: '4px', verticalAlign: 'top' }}
+                          >
+                            {slot ? (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
+                                <span className="truncate text-[9px] font-bold text-zinc-900 dark:text-white">
+                                  {slot.course}
+                                </span>
+                                <span className="truncate text-[9px] text-zinc-700 dark:text-zinc-300">
+                                  {slot.instructor}
+                                </span>
+                                <span className="truncate text-[8px] text-zinc-500">
+                                  {slot.room || 'Room TBA'}
+                                </span>
+                              </div>
+                            ) : (
+                              <div className="pt-2 text-center text-[10px] text-zinc-400">—</div>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : (
         <TableContainer>
           <Table minWidth="880px">
             <TableHeader>
@@ -102,6 +207,7 @@ export function ScheduleCard({ schedule, loading, summary = false }: ScheduleCar
             </TableBody>
           </Table>
         </TableContainer>
+        )}
       </CardContent>
     </Card>
   );

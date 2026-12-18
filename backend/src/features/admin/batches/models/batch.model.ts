@@ -9,6 +9,7 @@ import {
   programs,
   semesters,
   studentEnrollments,
+  studentFees,
   timetables,
 } from "../../../../db/schema/index";
 import { AppError } from "../../../../middleware/error.middleware";
@@ -182,6 +183,21 @@ export class BatchModel {
             number,
           }))
         );
+      }
+
+      if (data.totalFee !== undefined || missingNumbers.length > 0 || semestersToRemove.length > 0) {
+        const finalSemesters = await tx.query.semesters.findMany({
+          where: eq(semesters.batchId, id),
+        });
+        if (finalSemesters.length > 0) {
+          const totalFeeNum = Number(updated.totalFee || 0);
+          const totalFeeStr = totalFeeNum.toFixed(2);
+          const semesterFeeStr = (totalFeeNum / finalSemesters.length).toFixed(2);
+          await tx
+            .update(studentFees)
+            .set({ totalFee: totalFeeStr, semesterFee: semesterFeeStr, updatedAt: new Date() })
+            .where(eq(studentFees.batchId, id));
+        }
       }
 
       return updated;

@@ -9,5 +9,7 @@ export const StaffAccess = createContext({
 export function useStaffAccess() {
   const { admin, permissions, roles } = useContext(StaffAccess);
   const can = (permission: string) => admin || permissions.includes(permission);
-  return { admin, roles, permissions, can, base: admin ? '/admin' : '/employee' };
+  const canAny = (...required: string[]) => admin || required.some((p) => permissions.includes(p));
+  const base = admin ? '/admin' : '/employee';
+  return { admin, roles, permissions, can, canAny, base } as const;
 }

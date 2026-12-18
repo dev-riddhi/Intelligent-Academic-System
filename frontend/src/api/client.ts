@@ -174,6 +174,9 @@ function getStatusMeaning(status: number): string {
 
 async function handleResponse<T>(response: Response): Promise<T> {
   const contentType = response.headers.get('content-type');
+  if (response.ok && response.headers.get('Content-Disposition')?.startsWith('attachment')) {
+    return await response.blob() as T;
+  }
   const isJson = contentType && contentType.includes('application/json');
   const payload = isJson ? await response.json() : await response.text();
 

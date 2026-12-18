@@ -6,6 +6,7 @@ import {
   assignUserRolesSchema,
   createRoleSchema,
   updateRoleSchema,
+  updateRoleSalarySchema,
 } from "./roles.validator";
 
 export const adminRolesRoutes = new Hono<AppEnv>();
@@ -21,6 +22,11 @@ adminRolesRoutes.patch(
   "/:id",
   zValidator("json", updateRoleSchema),
   AdminRolesController.updateRole
+);
+adminRolesRoutes.patch(
+  "/:id/salary",
+  zValidator("json", updateRoleSalarySchema),
+  AdminRolesController.updateRoleSalary
 );
 adminRolesRoutes.delete("/:id", AdminRolesController.deleteRole);
 adminRolesRoutes.put(

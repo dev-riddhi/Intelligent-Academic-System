@@ -3,6 +3,7 @@ import {
   varchar,
   boolean,
   date,
+  numeric,
   uuid,
   uniqueIndex,
   index,
@@ -29,6 +30,12 @@ export const employees = pgTable(
       .default("FULL_TIME")
       .notNull(),
     isFaculty: boolean("is_faculty").default(true).notNull(),
+    baseSalary: numeric("base_salary", { precision: 12, scale: 2 })
+      .default("0.00")
+      .notNull(),
+    extraSalary: numeric("extra_salary", { precision: 12, scale: 2 })
+      .default("0.00")
+      .notNull(),
     ...timestamps,
   },
   (table) => [

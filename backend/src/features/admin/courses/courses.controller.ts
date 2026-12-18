@@ -9,6 +9,11 @@ export class AdminCoursesController {
     return c.json({ success: true, data: courses });
   }
 
+  static async options(c: Context<AppEnv>) {
+    const data = await CourseModel.getOptions();
+    return c.json({ success: true, data });
+  }
+
   static async getById(c: Context<AppEnv>) {
     const id = c.req.param("id")!;
     const course = await CourseModel.findById(id);

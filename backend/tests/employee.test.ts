@@ -11,16 +11,13 @@ import {
   subjects,
   exams,
   students,
+  studentEnrollments,
   employees,
   facultyAssignments,
   users,
   attendance,
   examResults,
   feePayments,
-  permissions,
-  roles,
-  rolePermissions,
-  employeeRoles,
 } from "../src/db/schema/index";
 import { api, loginAdmin, loginAs } from "./helpers/testClient";
 import bcrypt from "bcryptjs";
@@ -45,8 +42,6 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   let assignmentId = "";
   let testStudentUserId = "";
   let testStudentId = "";
-  const createdRoleIds: string[] = [];
-  const createdPermissionIds: string[] = [];
 
   beforeAll(async () => {
     const admin = await loginAdmin();
@@ -55,104 +50,17 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
     const teacherUser = await db.query.users.findFirst({
       where: eq(users.email, "teacher@academia.edu"),
     });
-    const itUser = await db.query.users.findFirst({
-      where: eq(users.email, "it@academia.edu"),
-    });
-    const accountsUser = await db.query.users.findFirst({
-      where: eq(users.email, "accounts@academia.edu"),
-    });
     const teacherEmp = teacherUser
       ? await db.query.employees.findFirst({
           where: eq(employees.userId, teacherUser.id),
         })
       : undefined;
-    const itEmp = itUser
-      ? await db.query.employees.findFirst({
-          where: eq(employees.userId, itUser.id),
-        })
-      : undefined;
-    const accountsEmp = accountsUser
-      ? await db.query.employees.findFirst({
-          where: eq(employees.userId, accountsUser.id),
-        })
-      : undefined;
-
-    const permissionSpecs = [
-      { name: "academics:read", module: "Academics" },
-      { name: "attendance:read", module: "Teacher" },
-      { name: "attendance:write", module: "Teacher" },
-      { name: "grades:read", module: "Teacher" },
-      { name: "grades:write", module: "Teacher" },
-      { name: "it:read", module: "IT" },
-      { name: "it:write", module: "IT" },
-      { name: "finance:read", module: "Accounts" },
-      { name: "finance:write", module: "Accounts" },
-    ];
-    let existingPermissions = await db.query.permissions.findMany();
-    for (const spec of permissionSpecs) {
-      if (!existingPermissions.some((permission) => permission.name === spec.name)) {
-        const [created] = await db
-          .insert(permissions)
-          .values({ ...spec, description: `Test permission ${spec.name}` })
-          .returning();
-        createdPermissionIds.push(created.id);
-      }
-    }
-    existingPermissions = await db.query.permissions.findMany();
-    const permissionIds = new Map(
-      existingPermissions.map((permission) => [permission.name, permission.id])
-    );
-
-    const roleSpecs = [
-      {
-        name: `Test Teacher ${suffix}`,
-        employeeId: teacherEmp?.id,
-        permissions: [
-          "academics:read",
-          "attendance:read",
-          "attendance:write",
-          "grades:read",
-          "grades:write",
-        ],
-      },
-      {
-        name: `Test IT ${suffix}`,
-        employeeId: itEmp?.id,
-        permissions: ["it:read", "it:write"],
-      },
-      {
-        name: `Test Accounts ${suffix}`,
-        employeeId: accountsEmp?.id,
-        permissions: ["finance:read", "finance:write"],
-      },
-    ];
-    for (const spec of roleSpecs) {
-      if (!spec.employeeId) continue;
-      const [createdRole] = await db
-        .insert(roles)
-        .values({ name: spec.name, isSystem: false })
-        .returning();
-      createdRoleIds.push(createdRole.id);
-      await db.insert(rolePermissions).values(
-        spec.permissions.map((permissionName) => ({
-          roleId: createdRole.id,
-          permissionId: permissionIds.get(permissionName)!,
-        }))
-      );
-      await db.insert(employeeRoles).values({
-        employeeId: spec.employeeId,
-        roleId: createdRole.id,
-      });
-    }
-
     const teacher = await loginAs("teacher@academia.edu", "SecurePassword123!");
     teacherToken = teacher.accessToken;
     const it = await loginAs("it@academia.edu", "SecurePassword123!");
     itToken = it.accessToken;
     const accounts = await loginAs("accounts@academia.edu", "SecurePassword123!");
     accountsToken = accounts.accessToken;
-    const student = await loginAs("student@academia.edu", "SecurePassword123!");
-    studentToken = student.accessToken;
 
     // Seed temporary academic fixtures in DB for attendance / gradebook / fee POST tests
     const [d] = await db
@@ -210,7 +118,6 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       .insert(classes)
       .values({
         batchId,
-        semesterId,
         name: `Test Class ${suffix}`,
         section: "T",
       })
@@ -268,6 +175,10 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
       })
       .returning();
     testStudentId = st.id;
+    await db.insert(studentEnrollments).values({
+      studentId: st.id, programId, academicYearId: yearId, batchId, classId, status: "ACTIVE",
+    });
+    studentToken = (await loginAs(u.email, "TestPass123!")).accessToken;
 
     if (teacherEmp) {
       const [fa] = await db
@@ -286,12 +197,6 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   });
 
   afterAll(async () => {
-    for (const roleId of createdRoleIds) {
-      await db.delete(roles).where(eq(roles.id, roleId)).catch(() => {});
-    }
-    for (const permissionId of createdPermissionIds) {
-      await db.delete(permissions).where(eq(permissions.id, permissionId)).catch(() => {});
-    }
     if (assignmentId) await db.delete(facultyAssignments).where(eq(facultyAssignments.id, assignmentId)).catch(() => {});
     await db.delete(feePayments).where(eq(feePayments.studentId, testStudentId)).catch(() => {});
     await db.delete(examResults).where(eq(examResults.studentId, testStudentId)).catch(() => {});
@@ -309,6 +214,29 @@ describe("Employee Domain Endpoints (/api/v1/employee)", () => {
   });
 
   describe("Employee Permission Guards", () => {
+    it("checks the actual seeded roles without granting extra test permissions", async () => {
+      const coordinator = await loginAs("coordinator@academia.edu", "SecurePassword123!");
+      const cases: [string, string[], string[]][] = [
+        [teacherToken, ["sections", "timetable", "attendance", "exams", "marks", "notes"], ["attendance", "exams", "marks", "notes"]],
+        [itToken, ["infrastructure", "security", "tickets"], ["tickets"]],
+        [accountsToken, ["fees", "payroll", "ledgers"], ["fees"]],
+        [coordinator.accessToken, ["academics", "users"], ["academics"]],
+      ];
+      for (const [token, reads, writes] of cases) {
+        const get = (path: string) => api().get("/api/v1/" + path).set("Authorization", "Bearer " + token);
+        const access = await get("employee/dashboard/access").expect(200);
+        expect(access.body.data.permissions.sort()).toEqual([
+          ...reads.map(name => name + ":read"), ...writes.map(name => name + ":write"),
+        ].sort());
+        await get("admin/departments").expect(reads.includes("academics") ? 200 : 403);
+        for (const feature of ["sections", "timetable", "attendance", "exams", "marks", "notes", "infrastructure",
+          "security", "tickets", "fees", "payroll", "ledgers"]) {
+          const response = await get("employee/" + feature);
+          expect(response.status, feature + " for " + access.body.data.roles).toBe(reads.includes(feature) ? 200 : 403);
+        }
+      }
+    });
+
     it("blocks unauthenticated (401) and student (403) requests", async () => {
       const unauth = await api().get("/api/v1/employee/dashboard");
       expect(unauth.status).toBe(401);

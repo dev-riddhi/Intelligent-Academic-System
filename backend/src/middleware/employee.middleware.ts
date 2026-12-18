@@ -12,19 +12,28 @@ export const requireEmployee: MiddlewareHandler<AppEnv> = async (c, next) => {
   return next();
 };
 
-export function requireEmployeePermission(permission: string): MiddlewareHandler<AppEnv> {
+export function requireEmployeePermission(permission: string, fallbackPermission?: string): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const user = c.get("user");
-    if (user.role === "admin" || user.permissions?.includes(permission)) return next();
+    if (
+      user.role === "admin" ||
+      user.permissions?.includes(permission) ||
+      (fallbackPermission && user.permissions?.includes(fallbackPermission))
+    ) {
+      return next();
+    }
     return c.json({ success: false, error: "Missing permission " + permission }, 403);
   };
 }
 
-export function requireModule(module: string): MiddlewareHandler<AppEnv> {
+export function requireModule(module: string, fallbackModule?: string): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     const method = c.req.method;
     const action = method === "GET" || method === "HEAD" ? "read"
-      : method === "DELETE" && module === "users" ? "delete" : "write";
-    return requireEmployeePermission(module + ":" + action)(c, next);
+      : method === "DELETE" && (module === "users" || fallbackModule === "users") ? "delete" : "write";
+    return requireEmployeePermission(
+      module + ":" + action,
+      fallbackModule ? fallbackModule + ":" + action : undefined
+    )(c, next);
   };
 }

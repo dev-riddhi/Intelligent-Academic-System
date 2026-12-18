@@ -1,3 +1,4 @@
+import { NoteDownload } from '@/components/common/NoteDownload';
 import { useEffect, useState } from 'react';
 import { Plus, Loader2, Pencil, Trash2 } from 'lucide-react';
 import {
@@ -151,6 +152,8 @@ export default function StudentNotes() {
                         </TableCell>
                         <TableCell style={{ minWidth: '220px', padding: '12px 12px' }}>
                           <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">{n.body}</span>
+                        {n.courseName && <span className="block text-xs text-zinc-500">{n.semesterName} · {n.courseName}</span>}
+                        {n.fileName && <NoteDownload portal="student" id={n.id} fileName={n.fileName} />}
                         </TableCell>
                         <TableCell style={{ width: '110px', padding: '12px 16px', textAlign: 'right' }}>
                           {!isClassNote && (

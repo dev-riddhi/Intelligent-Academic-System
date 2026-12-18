@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
@@ -45,6 +46,7 @@ export class AuthService {
 
   static generateTokens(payload: AuthUserPayload) {
     const accessToken = jwt.sign(payload, env.JWT_SECRET, {
+      jwtid: randomUUID(),
       expiresIn: env.JWT_ACCESS_EXPIRY as any,
     });
 
@@ -52,6 +54,7 @@ export class AuthService {
       { id: payload.id, role: payload.role, type: "refresh" },
       env.JWT_REFRESH_SECRET,
       {
+        jwtid: randomUUID(),
         expiresIn: env.JWT_REFRESH_EXPIRY as any,
       }
     );

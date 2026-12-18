@@ -1,6 +1,6 @@
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { classes, courses, employees, subjects, timetables } from "../../../db/schema/index";
+import { classes, courses, employees, rooms, subjects, timetables } from "../../../db/schema/index";
 import type { TimetableInput, UpdateTimetableInput } from "./timetable.validator";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -8,14 +8,19 @@ const teacherName = { columns: { firstName: true, lastName: true } } as const;
 
 const withDetails = {
   class: { with: { batch: { with: { program: true, academicYear: true } } } },
+  batch: true,
+  semester: true,
   subject: true,
   faculty: { with: { user: teacherName } },
+  room: { with: { building: true } },
 } as const;
 
 export class AdminTimetableModel {
-  static async list(filters?: { classId?: string }) {
+  static async list(filters?: { classId?: string; batchId?: string; semesterId?: string }) {
     const conditions = [];
     if (filters?.classId) conditions.push(eq(timetables.classId, filters.classId));
+    if (filters?.batchId) conditions.push(eq(timetables.batchId, filters.batchId));
+    if (filters?.semesterId) conditions.push(eq(timetables.semesterId, filters.semesterId));
 
     return db.query.timetables.findMany({
       where: conditions.length > 0 ? and(...conditions) : undefined,
@@ -95,18 +100,47 @@ export class AdminTimetableModel {
       if (row.facultyId === slot.facultyId) {
         throw new Error("Selected teacher is already scheduled in this time slot.");
       }
-      if (slot.roomNumber && row.roomNumber && row.roomNumber === slot.roomNumber) {
+      if (slot.roomId && row.roomId && row.roomId === slot.roomId) {
+        throw new Error("Selected room is already booked for another class in this day and time slot.");
+      }
+      if (
+        slot.roomNumber
+        && row.roomNumber
+        && row.roomNumber.trim().toLowerCase() === slot.roomNumber.trim().toLowerCase()
+      ) {
         throw new Error(`Room ${slot.roomNumber} is already occupied in this time slot.`);
       }
     }
+  }
+
+  private static async resolveRoomNumber(tx: Transaction, roomId?: string | null, roomNumber?: string | null) {
+    if (!roomId) return roomNumber ?? null;
+    const room = await tx.query.rooms.findFirst({
+      where: eq(rooms.id, roomId),
+      with: { building: true },
+    });
+    if (!room) throw new Error("Selected room no longer exists.");
+    if (roomNumber) return roomNumber;
+    return room.building?.code ? `${room.building.code}-${room.roomNumber}` : room.roomNumber;
   }
 
   static async create(data: TimetableInput) {
     return db.transaction(async (tx) => {
       await this.assertSlotAvailable(tx, data);
       const subjectId = await this.resolveSubject(tx, data);
+      const resolvedRoomNumber = await this.resolveRoomNumber(tx, data.roomId, data.roomNumber);
+      const classRecord = await tx.query.classes.findFirst({ where: eq(classes.id, data.classId) });
       const { courseId, ...fields } = data;
-      const [created] = await tx.insert(timetables).values({ ...fields, subjectId }).returning();
+      const [created] = await tx
+        .insert(timetables)
+        .values({
+          ...fields,
+          roomNumber: resolvedRoomNumber,
+          batchId: fields.batchId ?? classRecord?.batchId ?? null,
+          semesterId: fields.semesterId ?? null,
+          subjectId,
+        })
+        .returning();
       return tx.query.timetables.findFirst({ where: eq(timetables.id, created.id), with: withDetails });
     });
   }
@@ -118,9 +152,17 @@ export class AdminTimetableModel {
       const merged = { ...existing, ...data };
       await this.assertSlotAvailable(tx, merged, id);
       const subjectId = await this.resolveSubject(tx, merged);
+      const resolvedRoomNumber = data.roomId !== undefined
+        ? await this.resolveRoomNumber(tx, data.roomId, data.roomNumber)
+        : data.roomNumber;
       const { courseId, ...fields } = data;
       await tx.update(timetables)
-        .set({ ...fields, subjectId, updatedAt: new Date() })
+        .set({
+          ...fields,
+          ...(resolvedRoomNumber !== undefined ? { roomNumber: resolvedRoomNumber } : {}),
+          subjectId,
+          updatedAt: new Date(),
+        })
         .where(eq(timetables.id, id));
       return tx.query.timetables.findFirst({ where: eq(timetables.id, id), with: withDetails });
     });

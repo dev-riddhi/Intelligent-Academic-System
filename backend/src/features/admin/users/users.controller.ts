@@ -1,13 +1,34 @@
+import type { CreateAdminInput } from "./users.validator";
+import { defaultPasswords } from "../../../config/account-defaults";
+import { AppError } from "../../../middleware/error.middleware";
+import { AuthService } from "../../auth/auth.service";
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { checkDelegation } from "../../../middleware/delegation";
-import { UserModel, FacultyModel, StudentModel } from "./models";
-import {
-  CreateFacultyInput,
-  UpdateFacultyInput,
-} from "./faculty.validator";
+import { UserModel } from "./models";
 
 export class AdminUsersController {
+  static async createAdmin(c: Context<AppEnv>, input: CreateAdminInput) {
+    const { password, ...profile } = input;
+    const passwordHash = await AuthService.hashPassword(password);
+    const created = await UserModel.createAdmin({ ...profile, passwordHash });
+    if (!created) throw new AppError(409, "That username or email is already in use.");
+    return c.json({ success: true, data: created }, 201);
+  }
+
+  static async resetPassword(c: Context<AppEnv>, id: string) {
+    const target = await UserModel.passwordTarget(id);
+    if (!target) throw new AppError(404, "User not found");
+    const type = target.userType;
+    if (type !== "STUDENT" && type !== "EMPLOYEE") {
+      throw new AppError(403, "Only student and staff passwords can be reset.");
+    }
+    const hash = await AuthService.hashPassword(defaultPasswords[type]);
+    if (!await UserModel.resetPassword(id, type, hash)) {
+      throw new AppError(409, "The account changed. Refresh the directory and try again.");
+    }
+    return c.json({ success: true, message: "Password reset and sessions revoked" });
+  }
+
   static async options(c: Context<AppEnv>) {
     return c.json({ success: true, data: await UserModel.options() });
   }
@@ -110,64 +131,6 @@ export class AdminUsersController {
         total: totalUsers,
         totalPages: Math.max(1, Math.ceil(totalUsers / limit)),
       },
-    });
-  }
-
-  static async createEmployee(c: Context<AppEnv>) {
-    const data = c.req.valid("json" as never) as CreateFacultyInput;
-    if (data.roleIds !== undefined) await checkDelegation(c.get("user"), { roleIds: data.roleIds });
-    const created = await FacultyModel.createFaculty(data);
-    return c.json({ success: true, data: created }, 201);
-  }
-
-  static async createStudent(c: Context<AppEnv>) {
-    const data = c.req.valid("json" as never);
-    const created = await StudentModel.createStudent(data);
-    return c.json({ success: true, data: created }, 201);
-  }
-
-  static async getEmployeeById(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const employee = await FacultyModel.getFacultyById(id);
-    return c.json({ success: true, data: employee });
-  }
-
-  static async updateEmployee(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const data = c.req.valid("json" as never) as UpdateFacultyInput;
-    if (data.roleIds !== undefined) await checkDelegation(c.get("user"), { roleIds: data.roleIds });
-    const updated = await FacultyModel.updateFaculty(id, data);
-    return c.json({ success: true, data: updated });
-  }
-
-  static async deleteEmployee(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    await FacultyModel.deleteFaculty(id);
-    return c.json({
-      success: true,
-      message: "Employee user deleted successfully",
-    });
-  }
-
-  static async getStudentById(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const student = await StudentModel.getStudentById(id);
-    return c.json({ success: true, data: student });
-  }
-
-  static async updateStudent(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const data = c.req.valid("json" as never);
-    const updated = await StudentModel.updateStudent(id, data);
-    return c.json({ success: true, data: updated });
-  }
-
-  static async deleteStudent(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    await StudentModel.deleteStudent(id);
-    return c.json({
-      success: true,
-      message: "Student user deleted successfully",
     });
   }
 }

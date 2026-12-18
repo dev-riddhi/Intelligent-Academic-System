@@ -25,6 +25,7 @@ export class EmployeeDashboardController {
       priority: n.type === "ALERT" || n.type === "WARNING" ? "HIGH" : "MEDIUM",
     }));
 
+    const canRead = (feature: string) => user.role === "admin" || user.permissions?.includes(feature + ":read");
     const stats = await EmployeeModel.getDashboardStats(employee?.id);
 
     return c.json({
@@ -39,9 +40,9 @@ export class EmployeeDashboardController {
         announcements,
         quickStats: {
           activeTasks:
-            dbNotifications.filter((n) => !n.isRead).length || stats.assignmentsCount,
-          upcomingSessions: stats.upcomingSessions,
-          pendingApprovals: user.role === "admin" || user.permissions?.includes("finance:read") ? stats.pendingApprovals : 0,
+            dbNotifications.filter((n) => !n.isRead).length || (canRead("sections") ? stats.assignmentsCount : 0),
+          upcomingSessions: canRead("timetable") ? stats.upcomingSessions : 0,
+          pendingApprovals: canRead("fees") ? stats.pendingApprovals : 0,
         },
       },
     });

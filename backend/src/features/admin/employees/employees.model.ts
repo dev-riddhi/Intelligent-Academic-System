@@ -1,20 +1,20 @@
 import { eq, or, desc, count, and, inArray } from "drizzle-orm";
-import { db } from "../../../../db/index";
+import { db } from "../../../db/index";
 import {
   employeeRoles,
   employees,
   roles,
   users,
-} from "../../../../db/schema/index";
-import { AppError } from "../../../../middleware/error.middleware";
-import { AuthService } from "../../../auth/auth.service";
+} from "../../../db/schema/index";
+import { AppError } from "../../../middleware/error.middleware";
+import { AuthService } from "../../auth/auth.service";
 import {
   CreateFacultyInput,
   UpdateFacultyInput,
   QueryFacultyInput,
-} from "../faculty.validator";
+} from "./employees.validator";
 
-export class FacultyModel {
+export class EmployeeModel {
   static async listFaculty(query: QueryFacultyInput) {
     const { q, departmentId, page, limit } = query;
     const offset = (page - 1) * limit;
@@ -326,4 +326,3 @@ export class FacultyModel {
     return result.total;
   }
 }
-

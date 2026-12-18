@@ -6,6 +6,7 @@ import {
   AssignUserRolesInput,
   CreateRoleInput,
   UpdateRoleInput,
+  UpdateRoleSalaryInput,
 } from "./roles.validator";
 
 export class AdminRolesController {
@@ -31,6 +32,16 @@ export class AdminRolesController {
     const input = c.req.valid("json" as never) as UpdateRoleInput;
     await checkDelegation(c.get("user"), input);
     const updated = await RolesModel.updateRole(id, input);
+    if (!updated) {
+      return c.json({ success: false, error: "Role not found" }, 404);
+    }
+    return c.json({ success: true, data: updated });
+  }
+
+  static async updateRoleSalary(c: Context<AppEnv>) {
+    const id = c.req.param("id")!;
+    const { salary } = c.req.valid("json" as never) as UpdateRoleSalaryInput;
+    const updated = await RolesModel.updateRoleSalary(id, salary);
     if (!updated) {
       return c.json({ success: false, error: "Role not found" }, 404);
     }

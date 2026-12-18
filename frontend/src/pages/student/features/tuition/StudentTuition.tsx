@@ -85,7 +85,7 @@ export default function StudentTuition() {
       await fetchTuition();
       await alertDialog({
         title: 'Payment Confirmed',
-        message: `Tuition payment of $${numericAmount.toFixed(2)} recorded.`,
+        message: `Tuition payment of ₹${numericAmount.toFixed(2)} recorded.`,
         variant: 'success',
       });
     } catch (err: any) {
@@ -108,7 +108,7 @@ export default function StudentTuition() {
       <PageHeader
         title="Tuition & Fees"
         badge={summary?.paymentStatus ? summary.paymentStatus.replace(/_/g, ' ') : 'Tuition'}
-        badgeVariant={summary?.outstandingBalance === '$0.00' ? 'emerald' : 'gold'}
+        badgeVariant={summary?.outstandingBalance === '₹0.00' ? 'emerald' : 'gold'}
         actions={
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <Button
@@ -134,16 +134,16 @@ export default function StudentTuition() {
       <MetricGrid>
         <MetricCard
           label="Term Tuition"
-          value={loading ? '...' : (summary?.totalTuitionPerTerm || '$0.00')}
+          value={loading ? '...' : (summary?.totalTuitionPerTerm || '₹0.00')}
           icon={DollarSign}
-          trend={summary?.scholarshipGrant || 'Direct Assessment'}
+          trend={summary?.totalProgramFee ? `Program Total: ${summary.totalProgramFee}` : (summary?.scholarshipGrant || 'Direct Assessment')}
           trendDirection="neutral"
           accentTheme="scholar"
-          benchmark="Gross Assessment"
+          benchmark="Per Semester"
         />
         <MetricCard
           label="Scholarship / Aid"
-          value={loading ? '...' : (summary?.scholarshipGrant || '$0.00')}
+          value={loading ? '...' : (summary?.scholarshipGrant || '₹0.00')}
           icon={CheckCircle2}
           trend="Applied"
           trendDirection="up"
@@ -152,7 +152,7 @@ export default function StudentTuition() {
         />
         <MetricCard
           label="Net Paid"
-          value={loading ? '...' : (summary?.amountPaid || '$0.00')}
+          value={loading ? '...' : (summary?.amountPaid || '₹0.00')}
           icon={CheckCircle2}
           trend={summary?.paymentStatus ? summary.paymentStatus.replace(/_/g, ' ') : 'Settled'}
           trendDirection="up"
@@ -161,7 +161,7 @@ export default function StudentTuition() {
         />
         <MetricCard
           label="Outstanding Balance"
-          value={loading ? '...' : (summary?.outstandingBalance || '$0.00')}
+          value={loading ? '...' : (summary?.outstandingBalance || '₹0.00')}
           icon={Clock}
           trend={summary?.nextBillingCycle || 'Current Cycle'}
           trendDirection="neutral"
@@ -169,6 +169,61 @@ export default function StudentTuition() {
           benchmark="Due"
         />
       </MetricGrid>
+
+      {tuitionData?.semesterFees && tuitionData.semesterFees.length > 0 && (
+        <Card>
+          <CardHeader
+            title="Semester Fee Breakdown"
+            actions={<Badge variant="neutral">{tuitionData.semesterFees.length} Semesters</Badge>}
+          />
+          <CardContent noPadding>
+            <TableContainer>
+              <Table minWidth="680px">
+                <TableHeader>
+                  <TableRow isHeader>
+                    <TableHead style={{ width: '160px', padding: '12px 16px' }}>Semester</TableHead>
+                    <TableHead style={{ minWidth: '140px', padding: '12px 12px' }}>Batch</TableHead>
+                    <TableHead align="right" style={{ width: '130px', padding: '12px 12px' }}>Semester Fee</TableHead>
+                    <TableHead align="right" style={{ width: '130px', padding: '12px 12px' }}>Paid</TableHead>
+                    <TableHead align="right" style={{ width: '120px', padding: '12px 16px' }}>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tuitionData.semesterFees.map((sf) => (
+                    <TableRow key={sf.id}>
+                      <TableCell style={{ width: '160px', padding: '12px 16px' }}>
+                        <span className="text-xs font-semibold text-zinc-900 dark:text-white">
+                          {sf.semester?.name || `Semester ${sf.semesterNumber}`}
+                        </span>
+                      </TableCell>
+                      <TableCell style={{ minWidth: '140px', padding: '12px 12px' }}>
+                        <span className="text-xs text-zinc-600 dark:text-zinc-400 truncate block">
+                          {sf.batch?.name || '—'}
+                        </span>
+                      </TableCell>
+                      <TableCell align="right" style={{ width: '130px', padding: '12px 12px' }}>
+                        <span className="text-xs font-mono font-semibold text-zinc-900 dark:text-white">
+                          ₹{Number(sf.semesterFee || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </TableCell>
+                      <TableCell align="right" style={{ width: '130px', padding: '12px 12px' }}>
+                        <span className="text-xs font-mono text-zinc-700 dark:text-zinc-300">
+                          ₹{Number(sf.paidAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </span>
+                      </TableCell>
+                      <TableCell align="right" style={{ width: '120px', padding: '12px 16px' }}>
+                        <Badge variant={sf.status === 'COMPLETED' ? 'success' : 'warning'} size="sm" hasDot>
+                          {sf.status}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardHeader
@@ -223,7 +278,7 @@ export default function StudentTuition() {
                       </TableCell>
                       <TableCell align="right" style={{ width: '110px', padding: '12px 12px' }}>
                         <span className="text-xs font-mono font-bold text-zinc-900 dark:text-white">
-                          ${parseFloat(tx.amount || '0').toFixed(2)}
+                          ₹{parseFloat(tx.amount || '0').toFixed(2)}
                         </span>
                       </TableCell>
                       <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
@@ -262,7 +317,7 @@ export default function StudentTuition() {
         <form id="tuition-pay-form" onSubmit={handlePayment}>
           <FormStack>
             <FormGrid>
-              <FormField label="Amount ($)" required>
+              <FormField label="Amount (₹)" required>
                 <Input
                   type="number"
                   step="0.01"

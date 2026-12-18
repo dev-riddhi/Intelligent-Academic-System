@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { Save } from 'lucide-react';
 import {
@@ -17,6 +18,8 @@ import { adminApi, type AdminSettingsData } from './api';
 import { useDialog } from '@/provider/dialogContext';
 
 export default function AdminSettings() {
+  const { can } = useStaffAccess();
+  const canWrite = can('settings:write');
   const { alert: alertDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,7 +31,6 @@ export default function AdminSettings() {
     gradingScale: '',
     attendanceMandatePercent: 0,
     ferpaStrictPolicy: false,
-    allowSelfRegistration: false,
   });
 
   useEffect(() => {
@@ -86,7 +88,7 @@ export default function AdminSettings() {
           {loading ? (
             <LoadingState message="Loading settings..." />
           ) : (
-            <form onSubmit={handleSubmit}>
+            <form onSubmit={handleSubmit}><fieldset disabled={!canWrite}>
               <FormStack style={{ gap: '24px' }}>
                 <FormGrid>
                   <FormField label="Institution Name">
@@ -136,28 +138,12 @@ export default function AdminSettings() {
                     />
                   </FormField>
 
-                  <FormField label="Policies">
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'center',
-                        gap: '12px',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                      }}
-                    >
-                      <Checkbox
-                        label="Enforce Strict FERPA Policy"
-                        checked={settings.ferpaStrictPolicy || false}
-                        onChange={(e) => setSettings({ ...settings, ferpaStrictPolicy: e.target.checked })}
-                      />
-                      <Checkbox
-                        label="Allow Public Student Self-Registration"
-                        checked={settings.allowSelfRegistration || false}
-                        onChange={(e) => setSettings({ ...settings, allowSelfRegistration: e.target.checked })}
-                      />
-                    </div>
+                  <FormField label="Policy">
+                    <Checkbox
+                      label="Enforce Strict FERPA Policy"
+                      checked={settings.ferpaStrictPolicy || false}
+                      onChange={(e) => setSettings({ ...settings, ferpaStrictPolicy: e.target.checked })}
+                    />
                   </FormField>
                 </FormGrid>
 
@@ -185,7 +171,7 @@ export default function AdminSettings() {
                   </Button>
                 </div>
               </FormStack>
-            </form>
+            </fieldset></form>
           )}
         </CardContent>
       </Card>

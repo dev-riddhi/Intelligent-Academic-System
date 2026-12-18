@@ -22,6 +22,7 @@ export * from "./attendance";
 export * from "./exam";
 export * from "./exam-result";
 export * from "./fee-payment";
+export * from "./student-fee";
 export * from "./notification";
 export * from "./role";
 export * from "./permission";

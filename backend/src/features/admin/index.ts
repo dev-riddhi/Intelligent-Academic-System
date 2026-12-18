@@ -7,4 +7,5 @@ export { AdminProgramsController } from "./programs/programs.controller";
 export { AdminCoursesController } from "./courses/courses.controller";
 export { AdminAcademicYearsController } from "./academic-years/academic-year.controller";
 export { AdminBatchesController } from "./batches/batches.controller";
-export { AdminSystemController } from "./system/system.controller";
+export { AdminSettingsController } from "./settings/settings.controller";
+export { AdminAccreditationController } from "./accreditation/accreditation.controller";

@@ -1,5 +1,6 @@
+import { useStaffAccess } from '../../provider/StaffAccess';
 import { useState, useEffect } from 'react';
-import { ShieldAlert, ShieldCheck, Key, Lock } from 'lucide-react';
+import { ShieldAlert, ShieldCheck, Lock } from 'lucide-react';
 import {
   PageHeader,
   MetricCard,
@@ -18,15 +19,17 @@ import {
   TableEmptyState,
   TableLoadingState,
 } from '@/components/common';
-import { employeeApi, type ITSecurityLog, type ITSecurityData } from './api';
+import { operationsApiByPortal, type ITSecurityLog, type ITSecurityData } from './api';
 
 export default function ITSecurity() {
+  const { base } = useStaffAccess();
+  const operationsApi = operationsApiByPortal[base];
   const [data, setData] = useState<ITSecurityData | null>(null);
   const [logs, setLogs] = useState<ITSecurityLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    employeeApi
+    operationsApi
       .getITSecurity()
       .then((res) => {
         if (res?.data) {
@@ -51,15 +54,6 @@ export default function ITSecurity() {
       />
 
       <MetricGrid>
-        <MetricCard
-          label="MFA Compliance"
-          value={isLoading ? '...' : (data?.mfaComplianceRate || '—')}
-          icon={Key}
-          trend="Staff"
-          trendDirection="up"
-          accentTheme="emerald"
-          benchmark="Enforced"
-        />
         <MetricCard
           label="FERPA Audit"
           value={isLoading ? '...' : (data?.ferpaComplianceAudit || data?.firewallStatus || '—')}

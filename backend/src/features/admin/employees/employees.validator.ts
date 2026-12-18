@@ -1,9 +1,10 @@
+import { defaultPasswords } from "../../../config/account-defaults";
 import { z } from "zod";
 
 export const createFacultySchema = z.object({
   userName: z.string().min(3).max(50),
   email: z.string().email(),
-  password: z.string().min(6).default("Faculty@123"),
+  password: z.string().min(6).default(defaultPasswords.EMPLOYEE),
   firstName: z.string().min(1).max(100),
   lastName: z.string().min(1).max(100),
   phoneNumber: z.string().max(20).optional(),

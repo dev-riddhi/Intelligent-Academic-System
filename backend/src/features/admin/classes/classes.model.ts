@@ -1,6 +1,6 @@
 import { eq, asc } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { batches, classes, studentEnrollments } from "../../../db/schema/index";
+import { batches, classes, studentEnrollments, studentNotes, exams } from "../../../db/schema/index";
 import { AppError } from "../../../middleware/error.middleware";
 import type { CreateClassInput, UpdateClassInput } from "./classes.validator";
 
@@ -45,6 +45,9 @@ export class AdminClassModel {
       if (!existing) return null;
       const batchId = data.batchId?.toLowerCase() ?? existing.batchId;
       if (batchId !== existing.batchId) {
+        const exam = await tx.query.exams.findFirst({ columns: { id: true }, where: eq(exams.classId, id) });
+        const note = await tx.query.studentNotes.findFirst({ columns: { id: true }, where: eq(studentNotes.classId, id) });
+        if (exam || note) throw new AppError(409, "This class already has exams or published notes in its batch.");
         const enrollment = await tx.query.studentEnrollments.findFirst({
           columns: { id: true },
           where: eq(studentEnrollments.classId, id),
@@ -64,6 +67,9 @@ export class AdminClassModel {
   }
 
   static async delete(id: string) {
+    const exam = await db.query.exams.findFirst({ columns: { id: true }, where: eq(exams.classId, id) });
+    const note = await db.query.studentNotes.findFirst({ columns: { id: true }, where: eq(studentNotes.classId, id) });
+    if (exam || note) throw new AppError(409, "This class has exams or published notes. Remove those before deleting the class.");
     const [deleted] = await db
       .delete(classes)
       .where(eq(classes.id, id))

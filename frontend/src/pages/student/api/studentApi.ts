@@ -67,16 +67,32 @@ export interface StudentTuitionHistoryItem {
   remarks?: string;
 }
 
+export interface StudentSemesterFeeItem {
+  id: string;
+  studentId: string;
+  batchId: string;
+  semesterId: string;
+  semesterNumber: number;
+  semesterFee: string;
+  totalFee: string;
+  paidAmount: string;
+  status: string;
+  batch?: { id: string; name: string };
+  semester?: { id: string; name: string; number: number };
+}
+
 export interface StudentTuitionData {
   accountSummary: {
     totalTuitionPerTerm: string;
+    totalProgramFee?: string;
     scholarshipGrant: string;
     netDueThisTerm: string;
     amountPaid: string;
     outstandingBalance: string;
     paymentStatus: string;
-    nextBillingCycle: string;
+    nextBillingCycle: string | null;
   };
+  semesterFees?: StudentSemesterFeeItem[];
   paymentHistory: StudentTuitionHistoryItem[];
 }
 

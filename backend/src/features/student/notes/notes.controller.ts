@@ -1,9 +1,13 @@
+import { downloadNote } from "../../../services/class-notes.service";
 import type { Context } from "hono";
 import type { AppEnv } from "../../../middleware/auth.middleware";
 import { NotesModel } from "./notes.model";
 import type { Note } from "./notes.validator";
 
 export class NotesController {
+  static async download(c: Context<AppEnv>, id: string) {
+    return downloadNote(await NotesModel.file(c.get("user").id, id));
+  }
   static async list(c: Context<AppEnv>) {
     return c.json({ success: true, data: await NotesModel.list(c.get("user").id) });
   }

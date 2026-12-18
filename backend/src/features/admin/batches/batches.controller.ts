@@ -1,6 +1,6 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { BatchModel, SemesterModel } from "./models";
+import { BatchModel } from "./models";
 
 export class AdminBatchesController {
   // Batches
@@ -17,8 +17,14 @@ export class AdminBatchesController {
       name: string;
       programId: string;
       academicYearId: string;
+      totalFee?: number;
     };
-    const created = await BatchModel.createWithSemesters(data);
+    const created = await BatchModel.createWithSemesters({
+      name: data.name,
+      programId: data.programId,
+      academicYearId: data.academicYearId,
+      totalFee: Number(data.totalFee ?? 0).toFixed(2),
+    });
     const full = await BatchModel.findById(created.id);
     return c.json({ success: true, data: full || created }, 201);
   }
@@ -38,8 +44,13 @@ export class AdminBatchesController {
       name: string;
       programId: string;
       academicYearId: string;
+      totalFee: number;
     }>;
-    const updated = await BatchModel.update(id, data);
+    const { totalFee, ...rest } = data;
+    const updated = await BatchModel.update(id, {
+      ...rest,
+      ...(totalFee !== undefined ? { totalFee: Number(totalFee).toFixed(2) } : {}),
+    });
     if (!updated) {
       return c.json({ success: false, error: "Batch not found" }, 404);
     }
@@ -54,47 +65,5 @@ export class AdminBatchesController {
       return c.json({ success: false, error: "Batch not found" }, 404);
     }
     return c.json({ success: true, message: "Batch deleted successfully" });
-  }
-
-  // Semesters
-  static async listSemesters(c: Context<AppEnv>) {
-    const batchId = c.req.query("batchId");
-    const data = await SemesterModel.findMany({ batchId });
-    return c.json({ success: true, data });
-  }
-
-  static async createSemester(c: Context<AppEnv>) {
-    const body = c.req.valid("json" as never) as {
-      batchId: string;
-      name: string;
-      number: number;
-    };
-    const created = await SemesterModel.create(body);
-    const full = await SemesterModel.findById(created.id);
-    return c.json({ success: true, data: full || created }, 201);
-  }
-
-  static async updateSemester(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const body = c.req.valid("json" as never) as Partial<{
-      batchId: string;
-      name: string;
-      number: number;
-    }>;
-    const updated = await SemesterModel.update(id, body);
-    if (!updated) {
-      return c.json({ success: false, error: "Semester not found" }, 404);
-    }
-    const full = await SemesterModel.findById(updated.id);
-    return c.json({ success: true, data: full || updated });
-  }
-
-  static async deleteSemester(c: Context<AppEnv>) {
-    const id = c.req.param("id")!;
-    const deleted = await SemesterModel.delete(id);
-    if (!deleted) {
-      return c.json({ success: false, error: "Semester not found" }, 404);
-    }
-    return c.json({ success: true, message: "Semester deleted successfully" });
   }
 }

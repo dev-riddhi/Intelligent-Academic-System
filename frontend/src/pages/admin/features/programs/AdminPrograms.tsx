@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus, Layers } from 'lucide-react';
 import {
@@ -38,6 +39,8 @@ import { useDialog } from '@/provider/dialogContext';
 const PAGE_SIZE = 10;
 
 export default function AdminPrograms() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [programs, setPrograms] = useState<AdminProgramItem[]>([]);
@@ -236,7 +239,7 @@ export default function AdminPrograms() {
               variant="secondary"
               size="md"
               leftIcon={<Layers style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-              onClick={() => setIsBatchModalOpen(true)}
+              disabled={!canWrite} onClick={() => setIsBatchModalOpen(true)}
             >
               Manage Batches
             </Button>
@@ -244,7 +247,7 @@ export default function AdminPrograms() {
               variant="primary"
               size="md"
               leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-              onClick={openCreateModal}
+              disabled={!canWrite} onClick={openCreateModal}
             >
               Add Program
             </Button>
@@ -321,12 +324,12 @@ export default function AdminPrograms() {
                           </span>
                         </TableCell>
                         <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
-                          <RowActions
+                          {canWrite && <RowActions
                             editTitle="Edit Program"
                             deleteTitle="Delete Program"
                             onEdit={() => openEditModal(p)}
                             onDelete={() => handleDelete(p)}
-                          />
+                          />}
                         </TableCell>
                       </TableRow>
                     );
@@ -530,13 +533,13 @@ export default function AdminPrograms() {
                         {b.program?.name || 'Program'} • {b.academicYear?.name || 'Academic Year'}
                       </div>
                     </div>
-                    <RowActions
+                    {canWrite && <RowActions
                       deleteTitle="Delete Batch"
                       onDelete={async () => {
                         await adminApi.deleteBatch(b.id);
                         await fetchData();
                       }}
-                    />
+                    />}
                   </div>
                 ))}
               </div>

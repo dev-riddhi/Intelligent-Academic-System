@@ -1,3 +1,4 @@
+import { forStaffPortals } from './staffPortals';
 import { request, type ApiResponse } from '@/api/client';
 
 export interface EmployeeOverviewData {
@@ -151,6 +152,21 @@ export interface AccountsPayrollItem {
   status: string;
 }
 
+export interface EmployeeSalaryItem {
+  id: string;
+  employeeCode: string;
+  designation: string;
+  employmentType: string;
+  roles: Array<{ id: string; name: string; salary: number }>;
+  roleSalary: number;
+  extraSalary: number;
+  totalSalary: number;
+  baseSalary: number;
+  department: string;
+  name: string;
+  email: string;
+}
+
 export interface AccountsLedgerItem {
   code: string;
   name: string;
@@ -158,14 +174,59 @@ export interface AccountsLedgerItem {
   category: string;
 }
 
+export const operationsApiByPortal = forStaffPortals(base => ({
+  getITInfrastructure: (): Promise<ApiResponse<ITInfrastructureData>> =>
+    request<ApiResponse<ITInfrastructureData>>(`${base}/infrastructure`),
+
+  getITSecurity: (): Promise<ApiResponse<ITSecurityData>> =>
+    request<ApiResponse<ITSecurityData>>(`${base}/security`),
+
+  getITTickets: (): Promise<ApiResponse<ITTicketItem[]>> =>
+    request<ApiResponse<ITTicketItem[]>>(`${base}/tickets`),
+
+  createITTicket: (data: { title: string; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; category: string; reportedBy?: string }): Promise<ApiResponse<ITTicketItem>> =>
+    request<ApiResponse<ITTicketItem>>(`${base}/tickets`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  updateITTicket: (id: string, data: { status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' }): Promise<ApiResponse<ITTicketItem>> =>
+    request<ApiResponse<ITTicketItem>>(`${base}/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    }),
+
+  getAccountsFees: (): Promise<ApiResponse<AccountsFeeItem[]>> =>
+    request<ApiResponse<AccountsFeeItem[]>>(`${base}/fees`),
+
+  recordAccountsFee: (data: { studentId: string; transactionId: string; amount: number; paymentMethod: string; remarks?: string }): Promise<ApiResponse<AccountsFeeItem>> =>
+    request<ApiResponse<AccountsFeeItem>>(`${base}/fees`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getAccountsPayroll: (): Promise<ApiResponse<AccountsPayrollItem[]>> =>
+    request<ApiResponse<AccountsPayrollItem[]>>('/employee/payroll'),
+
+  getPayrollSalaries: (): Promise<ApiResponse<EmployeeSalaryItem[]>> =>
+    request<ApiResponse<EmployeeSalaryItem[]>>('/employee/payroll/salaries'),
+
+  updateEmployeeSalary: (employeeId: string, extraSalary: number): Promise<ApiResponse<{ id: string; employeeCode: string; extraSalary: number }>> =>
+    request<ApiResponse<{ id: string; employeeCode: string; extraSalary: number }>>(`/employee/payroll/salaries/${employeeId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ extraSalary }),
+    }),
+}));
+
 export const employeeApi = {
+  ...operationsApiByPortal['/employee'],
   getDashboard: (): Promise<ApiResponse<EmployeeOverviewData>> =>
     request<ApiResponse<EmployeeOverviewData>>('/employee/dashboard'),
 
   getTeacherSections: (): Promise<ApiResponse<TeacherSectionItem[]>> =>
     request<ApiResponse<TeacherSectionItem[]>>('/employee/sections'),
 
-  getTeacherTimetable: (): Promise<ApiResponse<Array<{ id: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null; class?: { name: string; section: string; batch?: { name: string } }; subject?: { name: string; code: string }; faculty?: { user?: { firstName: string; lastName: string } } }>>> => request('/employee/timetable'),
+  getTeacherTimetable: (): Promise<ApiResponse<Array<{ id: string; dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null; batch?: { id: string; name: string } | null; semester?: { id: string; name: string } | null; class?: { name: string; section: string; batch?: { name: string } }; subject?: { name: string; code: string }; faculty?: { user?: { firstName: string; lastName: string } } }>>> => request('/employee/timetable'),
 
   getTeacherAttendance: (params?: { batchId?: string; semesterId?: string; subjectId?: string; date?: string }): Promise<ApiResponse<TeacherAttendanceRecord[]>> =>
     request<ApiResponse<TeacherAttendanceRecord[]>>('/employee/attendance', { params }),
@@ -186,39 +247,6 @@ export const employeeApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
-
-  getITInfrastructure: (): Promise<ApiResponse<ITInfrastructureData>> =>
-    request<ApiResponse<ITInfrastructureData>>('/employee/infrastructure'),
-
-  getITSecurity: (): Promise<ApiResponse<ITSecurityData>> =>
-    request<ApiResponse<ITSecurityData>>('/employee/security'),
-
-  getITTickets: (): Promise<ApiResponse<ITTicketItem[]>> =>
-    request<ApiResponse<ITTicketItem[]>>('/employee/tickets'),
-
-  createITTicket: (data: { title: string; priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'; category: string; reportedBy?: string }): Promise<ApiResponse<ITTicketItem>> =>
-    request<ApiResponse<ITTicketItem>>('/employee/tickets', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  updateITTicket: (id: string, data: { status?: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'; priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' }): Promise<ApiResponse<ITTicketItem>> =>
-    request<ApiResponse<ITTicketItem>>(`/employee/tickets/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(data),
-    }),
-
-  getAccountsFees: (): Promise<ApiResponse<AccountsFeeItem[]>> =>
-    request<ApiResponse<AccountsFeeItem[]>>('/employee/fees'),
-
-  recordAccountsFee: (data: { studentId: string; transactionId: string; amount: number; paymentMethod: string; remarks?: string }): Promise<ApiResponse<AccountsFeeItem>> =>
-    request<ApiResponse<AccountsFeeItem>>('/employee/fees', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    }),
-
-  getAccountsPayroll: (): Promise<ApiResponse<AccountsPayrollItem[]>> =>
-    request<ApiResponse<AccountsPayrollItem[]>>('/employee/payroll'),
 
   getAccountsLedgers: (): Promise<ApiResponse<AccountsLedgerItem[]>> =>
     request<ApiResponse<AccountsLedgerItem[]>>('/employee/ledgers'),

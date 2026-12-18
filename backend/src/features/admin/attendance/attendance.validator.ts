@@ -6,7 +6,7 @@ export const markStudentAttendanceSchema = z.object({
   batchId: z.string().uuid(),
   semesterId: z.string().uuid(),
   subjectId: z.string().uuid(),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  date: z.string().date(),
   records: z.array(
     z.object({
       studentId: z.string().uuid(),
@@ -17,7 +17,7 @@ export const markStudentAttendanceSchema = z.object({
 });
 
 export const markEmployeeAttendanceSchema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Format: YYYY-MM-DD"),
+  date: z.string().date(),
   records: z.array(
     z.object({
       employeeId: z.string().uuid(),

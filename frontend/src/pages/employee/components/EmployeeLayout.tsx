@@ -5,7 +5,7 @@ import { Briefcase, LayoutDashboard, ShieldAlert } from 'lucide-react';
 import { useAuth } from '@/pages/auth';
 import { Button, LoadingState, Notice, PortalShell } from '@/components/common';
 import { StaffAccess } from '../provider/StaffAccess';
-import { staffPages } from '../features/staffPages';
+import { adminPages, staffPages } from '../features/staffPages';
 
 type Access = { permissions: string[]; roles: string[] };
 
@@ -42,8 +42,8 @@ export function StaffLayout({ admin = false }: { admin?: boolean }) {
   const roles = access?.roles ?? [];
   const permissions = access?.permissions ?? [];
   const title = admin ? 'Administration' : roles.join(', ') || 'Employee';
-  const navItems = staffPages.filter(page => admin || permissions.includes(page.permission))
-    .map(({ path, name, icon }) => ({
+  const pages = admin ? adminPages : staffPages.filter(page => permissions.includes(page.permission));
+  const navItems = pages.map(({ path, name, icon }) => ({
       name: !admin && path === 'dashboard' ? 'Institution overview' : name,
       url: admin ? '/admin/' + path : '/employee/' + (path === 'dashboard' ? 'overview' : path),
       icon,

@@ -1,4 +1,4 @@
-import { pgTable, varchar, uuid, index } from "drizzle-orm/pg-core";
+import { pgTable, varchar, uuid, numeric, index } from "drizzle-orm/pg-core";
 import { primaryUuid, timestamps } from "../common";
 import { programs } from "./program";
 import { academicYears } from "./academic-year";
@@ -14,6 +14,7 @@ export const batches = pgTable(
     academicYearId: uuid("academic_year_id")
       .notNull()
       .references(() => academicYears.id, { onDelete: "restrict" }),
+    totalFee: numeric("total_fee", { precision: 12, scale: 2 }).default("0").notNull(),
     ...timestamps,
   },
   (table) => [

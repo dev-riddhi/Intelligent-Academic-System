@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -31,6 +32,8 @@ import { useDialog } from '@/provider/dialogContext';
 const PAGE_SIZE = 10;
 
 export default function AdminDepartments() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [departments, setDepartments] = useState<AdminDepartmentItem[]>([]);
@@ -156,7 +159,7 @@ export default function AdminDepartments() {
             variant="primary"
             size="md"
             leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-            onClick={openCreateModal}
+            disabled={!canWrite} onClick={openCreateModal}
           >
             Add Department
           </Button>
@@ -207,12 +210,12 @@ export default function AdminDepartments() {
                         </span>
                       </TableCell>
                       <TableCell align="right" style={{ width: '110px', padding: '12px 16px' }}>
-                        <RowActions
+                        {canWrite && <RowActions
                           editTitle="Edit Department"
                           deleteTitle="Delete Department"
                           onEdit={() => openEditModal(d)}
                           onDelete={() => handleDelete(d)}
-                        />
+                        />}
                       </TableCell>
                     </TableRow>
                   ))

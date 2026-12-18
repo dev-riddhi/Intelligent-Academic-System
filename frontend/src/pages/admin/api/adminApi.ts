@@ -52,6 +52,7 @@ export interface AdminRoleItem {
   name: string;
   description?: string | null;
   isSystem: boolean;
+  salary?: number;
   permissions?: AdminPermissionItem[];
 }
 
@@ -113,6 +114,7 @@ export interface AdminBatchItem {
   name: string;
   programId: string;
   academicYearId: string;
+  totalFee?: string | number;
   program?: {
     id: string;
     name: string;
@@ -167,14 +169,17 @@ export interface AdminSemesterItem {
 }
 
 export interface AdminTimetableItem {
-  id: string; classId: string; subjectId: string; facultyId: string;
-  dayOfWeek: string; startTime: string; endTime: string; roomNumber?: string | null;
+  id: string; classId: string; batchId?: string | null; semesterId?: string | null; subjectId: string; facultyId: string;
+  dayOfWeek: string; startTime: string; endTime: string; roomId?: string | null; roomNumber?: string | null;
   class?: AdminClassItem;
+  batch?: { id: string; name: string; programId?: string; academicYearId?: string };
+  semester?: { id: string; name: string; semesterNumber?: number };
   subject?: { id: string; name: string; code: string; credits: number };
   faculty?: { id: string; designation: string; user?: { firstName: string; lastName: string } };
+  room?: AdminRoomItem | null;
 }
 
-type TimetableSession = Omit<AdminTimetableItem, 'id' | 'class' | 'subject' | 'faculty' | 'subjectId'> &
+type TimetableSession = Omit<AdminTimetableItem, 'id' | 'class' | 'batch' | 'semester' | 'subject' | 'faculty' | 'room' | 'subjectId'> &
   ({ subjectId: string; courseId?: never } | { courseId: string; subjectId?: never });
 
 export interface AdminAccreditationStandard {
@@ -201,7 +206,6 @@ export interface AdminSettingsData {
   gradingScale: string;
   attendanceMandatePercent: number;
   ferpaStrictPolicy: boolean;
-  allowSelfRegistration: boolean;
 }
 
 export interface AdminBackupItem {
@@ -217,6 +221,19 @@ export interface AdminBackupItem {
 }
 
 export const adminApi = {
+  createAdmin: (data: {
+    firstName: string; lastName: string; userName: string; email: string; password: string;
+  }): Promise<ApiResponse<{ id: string; userName: string; email: string; userType: 'ADMIN' }>> =>
+    request('/admin/users/admin', { method: 'POST', body: JSON.stringify(data) }),
+  resetPassword: (userId: string): Promise<{ success: boolean; message: string }> =>
+    request(`/admin/users/${userId}/reset-password`, { method: 'POST' }),
+  getUserDepartments: (): Promise<ApiResponse<AdminDepartmentItem[]>> => request('/admin/users/options'),
+  getEnrollmentOptions: (): Promise<ApiResponse<{
+    programs: AdminProgramItem[]; years: AdminAcademicYearItem[]; batches: AdminBatchItem[]; classes: AdminClassItem[];
+  }>> => request('/admin/students/options'),
+  getAttendanceOptions: (): Promise<ApiResponse<{
+    batches: AdminBatchItem[]; semesters: AdminSemesterItem[]; subjects: Array<{ id: string; name: string; code: string }>;
+  }>> => request('/admin/attendance/options'),
   getStats: (): Promise<ApiResponse<AdminStatsData>> =>
     request<ApiResponse<AdminStatsData>>('/admin/dashboard/stats'),
 
@@ -233,22 +250,22 @@ export const adminApi = {
   },
 
   getEmployeeById: (id: string): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/employee/${id}`),
+    request<ApiResponse<any>>(`/admin/employees/${id}`),
 
   createEmployee: (data: Record<string, any>): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>('/admin/users/employee', {
+    request<ApiResponse<any>>('/admin/employees', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   updateEmployee: (id: string, data: Record<string, any>): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/employee/${id}`, {
+    request<ApiResponse<any>>(`/admin/employees/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
 
   deleteEmployee: (id: string): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/users/employee/${id}`, {
+    request<ApiResponse<any>>(`/admin/employees/${id}`, {
       method: 'DELETE',
     }),
 
@@ -333,6 +350,12 @@ export const adminApi = {
   getCourses: (): Promise<ApiResponse<AdminCourseItem[]>> =>
     request<ApiResponse<AdminCourseItem[]>>('/admin/courses'),
 
+  getCourseOptions: (): Promise<ApiResponse<{
+    departments: AdminDepartmentItem[];
+    batches: AdminBatchItem[];
+    semesters: AdminSemesterItem[];
+  }>> => request('/admin/courses/options'),
+
   createCourse: (data: { departmentId: string; batchId?: string | null; semesterId?: string | null; name: string; code: string; credits: number }): Promise<ApiResponse<AdminCourseItem>> =>
     request<ApiResponse<AdminCourseItem>>('/admin/courses', {
       method: 'POST',
@@ -375,13 +398,13 @@ export const adminApi = {
       params: programId ? { programId } : undefined,
     }),
 
-  createBatch: (data: { name: string; programId: string; academicYearId: string }): Promise<ApiResponse<AdminBatchItem>> =>
+  createBatch: (data: { name: string; programId: string; academicYearId: string; totalFee?: number }): Promise<ApiResponse<AdminBatchItem>> =>
     request<ApiResponse<AdminBatchItem>>('/admin/batches', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  updateBatch: (id: string, data: Partial<{ name: string; programId: string; academicYearId: string }>): Promise<ApiResponse<AdminBatchItem>> =>
+  updateBatch: (id: string, data: Partial<{ name: string; programId: string; academicYearId: string; totalFee?: number }>): Promise<ApiResponse<AdminBatchItem>> =>
     request<ApiResponse<AdminBatchItem>>(`/admin/batches/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -393,13 +416,13 @@ export const adminApi = {
     }),
 
   getAccreditation: (): Promise<ApiResponse<AdminAccreditationData>> =>
-    request<ApiResponse<AdminAccreditationData>>('/admin/system/accreditation'),
+    request<ApiResponse<AdminAccreditationData>>('/admin/accreditation'),
 
   getSettings: (): Promise<ApiResponse<AdminSettingsData>> =>
-    request<ApiResponse<AdminSettingsData>>('/admin/system/settings'),
+    request<ApiResponse<AdminSettingsData>>('/admin/settings'),
 
   updateSettings: (data: Partial<AdminSettingsData>): Promise<ApiResponse<AdminSettingsData>> =>
-    request<ApiResponse<AdminSettingsData>>('/admin/system/settings', {
+    request<ApiResponse<AdminSettingsData>>('/admin/settings', {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
@@ -418,16 +441,22 @@ export const adminApi = {
   getPermissions: (): Promise<ApiResponse<AdminPermissionItem[]>> =>
     request<ApiResponse<AdminPermissionItem[]>>('/admin/roles/permissions'),
 
-  createRole: (data: { name: string; description?: string; permissionIds: string[] }): Promise<ApiResponse<AdminRoleItem>> =>
+  createRole: (data: { name: string; description?: string; salary?: number; permissionIds: string[] }): Promise<ApiResponse<AdminRoleItem>> =>
     request<ApiResponse<AdminRoleItem>>('/admin/roles', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
-  updateRole: (id: string, data: Partial<{ name: string; description: string; permissionIds: string[] }>): Promise<ApiResponse<AdminRoleItem>> =>
+  updateRole: (id: string, data: Partial<{ name: string; description: string; salary: number; permissionIds: string[] }>): Promise<ApiResponse<AdminRoleItem>> =>
     request<ApiResponse<AdminRoleItem>>(`/admin/roles/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
+    }),
+
+  updateRoleSalary: (id: string, salary: number): Promise<ApiResponse<AdminRoleItem>> =>
+    request<ApiResponse<AdminRoleItem>>(`/admin/roles/${id}/salary`, {
+      method: 'PATCH',
+      body: JSON.stringify({ salary }),
     }),
 
   deleteRole: (id: string): Promise<ApiResponse<any>> =>
@@ -442,22 +471,22 @@ export const adminApi = {
     }),
 
   getBuildings: (): Promise<ApiResponse<AdminBuildingItem[]>> =>
-    request<ApiResponse<AdminBuildingItem[]>>('/admin/rooms/buildings'),
+    request<ApiResponse<AdminBuildingItem[]>>('/admin/buildings'),
 
   createBuilding: (data: { name: string; code: string; address?: string; floors?: number; description?: string }): Promise<ApiResponse<AdminBuildingItem>> =>
-    request<ApiResponse<AdminBuildingItem>>('/admin/rooms/buildings', {
+    request<ApiResponse<AdminBuildingItem>>('/admin/buildings', {
       method: 'POST',
       body: JSON.stringify(data),
     }),
 
   updateBuilding: (id: string, data: Partial<{ name: string; code: string; address: string; floors: number; description: string }>): Promise<ApiResponse<AdminBuildingItem>> =>
-    request<ApiResponse<AdminBuildingItem>>(`/admin/rooms/buildings/${id}`, {
+    request<ApiResponse<AdminBuildingItem>>(`/admin/buildings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     }),
 
   deleteBuilding: (id: string): Promise<ApiResponse<any>> =>
-    request<ApiResponse<any>>(`/admin/rooms/buildings/${id}`, {
+    request<ApiResponse<any>>(`/admin/buildings/${id}`, {
       method: 'DELETE',
     }),
 
@@ -484,14 +513,16 @@ export const adminApi = {
     }),
 
   getSemesters: (batchId?: string): Promise<ApiResponse<AdminSemesterItem[]>> =>
-    request<ApiResponse<AdminSemesterItem[]>>('/admin/batches/semesters', {
+    request<ApiResponse<AdminSemesterItem[]>>('/admin/semesters', {
       params: batchId ? { batchId } : undefined,
     }),
 
-  getTimetables: (classId?: string): Promise<ApiResponse<AdminTimetableItem[]>> =>
-    request('/admin/timetable', { params: classId ? { classId } : undefined }),
-  getTimetableTeachers: (): Promise<ApiResponse<Array<{ id: string; designation: string; user?: { firstName: string; lastName: string } }>>> => request('/admin/timetable/teachers'),
-  getTimetableSubjects: (): Promise<ApiResponse<Array<{ id: string; name: string; code: string; credits: number }>>> => request('/admin/timetable/subjects'),
+  getTimetables: (filters?: string | { classId?: string; batchId?: string; semesterId?: string }): Promise<ApiResponse<AdminTimetableItem[]>> => {
+    const params = typeof filters === 'string' ? { classId: filters } : filters;
+    return request('/admin/timetable', { params: params && Object.keys(params).length > 0 ? params : undefined });
+  },
+  getTimetableTeachers: (): Promise<ApiResponse<Array<{ id: string; departmentId?: string; designation: string; department?: { id: string; name: string; code: string } | null; user?: { firstName: string; lastName: string } }>>> => request('/admin/timetable/teachers'),
+  getTimetableSubjects: (): Promise<ApiResponse<Array<{ id: string; departmentId?: string; name: string; code: string; credits: number }>>> => request('/admin/timetable/subjects'),
   createTimetable: (data: TimetableSession): Promise<ApiResponse<AdminTimetableItem>> =>
     request('/admin/timetable', { method: 'POST', body: JSON.stringify(data) }),
   updateTimetable: (id: string, data: Partial<TimetableSession>): Promise<ApiResponse<AdminTimetableItem>> =>

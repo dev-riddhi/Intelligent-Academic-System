@@ -9,7 +9,10 @@ export class TimetableModel {
       where: admin ? undefined : eq(timetables.facultyId, employee!.id),
       orderBy: [asc(timetables.dayOfWeek), asc(timetables.startTime)],
       with: {
-        class: { with: { batch: true } }, subject: true,
+        class: { with: { batch: true } },
+        batch: true,
+        semester: true,
+        subject: true,
         faculty: { with: { user: { columns: { firstName: true, lastName: true } } } },
       },
     });

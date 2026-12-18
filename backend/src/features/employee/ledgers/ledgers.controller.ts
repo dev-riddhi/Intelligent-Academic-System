@@ -11,7 +11,7 @@ export class LedgersController {
     const netRevenue = completed - refunded;
 
     const fmt = (n: number) =>
-      `$${n.toLocaleString("en-US", {
+      `₹${n.toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;

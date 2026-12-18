@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -24,7 +25,7 @@ import {
   Select,
   TableLoadingState,
 } from '@/components/common';
-import { employeeApi, type ITTicketItem } from './api';
+import { operationsApiByPortal, type ITTicketItem } from './api';
 import { useDialog } from '@/provider/dialogContext';
 
 const TICKET_PRIORITY_OPTIONS = [
@@ -42,6 +43,9 @@ const TICKET_STATUS_OPTIONS = [
 ];
 
 export default function ITTickets() {
+  const { can, base } = useStaffAccess();
+  const operationsApi = operationsApiByPortal[base];
+  const canWrite = can('tickets:write');
   const { alert: alertDialog } = useDialog();
   const [tickets, setTickets] = useState<ITTicketItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,7 +59,7 @@ export default function ITTickets() {
 
   const fetchTickets = () => {
     setIsLoading(true);
-    employeeApi
+    operationsApi
       .getITTickets()
       .then((res) => {
         if (res?.data) {
@@ -78,7 +82,7 @@ export default function ITTickets() {
     e.preventDefault();
     try {
       setIsSubmitting(true);
-      await employeeApi.createITTicket({
+      await operationsApi.createITTicket({
         title: formData.title.trim(),
         priority: formData.priority,
         category: formData.category.trim(),
@@ -99,7 +103,7 @@ export default function ITTickets() {
 
   const handleStatusChange = async (id: string, status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED') => {
     try {
-      await employeeApi.updateITTicket(id, { status });
+      await operationsApi.updateITTicket(id, { status });
       fetchTickets();
     } catch (err: any) {
       await alertDialog({
@@ -119,7 +123,7 @@ export default function ITTickets() {
         badge={isLoading ? 'Loading...' : `${openCount} Open`}
         badgeVariant="gold"
         actions={
-          <Button
+          <Button disabled={!canWrite}
             variant="primary"
             size="md"
             leftIcon={<Plus style={{ width: '13px', height: '13px' }} />}
@@ -177,7 +181,7 @@ export default function ITTickets() {
                         <Select
                           selectSize="sm"
                           fullWidth={false}
-                          aria-label={`Status for ticket ${t.id}`}
+                          disabled={!canWrite} aria-label={`Status for ticket ${t.id}`}
                           value={t.status}
                           onChange={(e) =>
                             handleStatusChange(

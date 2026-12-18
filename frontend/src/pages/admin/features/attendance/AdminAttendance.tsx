@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { Check } from 'lucide-react';
 import {
@@ -19,6 +20,7 @@ import {
   Input,
   Select,
   ListToolbar,
+  Notice,
 } from '@/components/common';
 import {
   adminApi,
@@ -32,6 +34,8 @@ type AttendanceStatus = typeof statuses[number];
 const statusOptions = statuses.map((value) => ({ value, label: value }));
 
 export default function AdminAttendance() {
+  const { can } = useStaffAccess();
+  const canWrite = can('attendance:write');
   const { alert: alertDialog } = useDialog();
   const [activeSection, setActiveSection] = useState<'students' | 'employees'>('students');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
@@ -39,7 +43,7 @@ export default function AdminAttendance() {
   const [saving, setSaving] = useState(false);
 
   // Student section state
-  const [students, setStudents] = useState<any[]>([]);
+  const [directory, setStudents] = useState<any[]>([]);
   const [batches, setBatches] = useState<AdminBatchItem[]>([]);
   const [semesters, setSemesters] = useState<AdminSemesterItem[]>([]);
   const [subjects, setSubjects] = useState<Array<{ id: string; name: string; code: string }>>([]);
@@ -52,49 +56,55 @@ export default function AdminAttendance() {
   const [employees, setEmployees] = useState<any[]>([]);
   const [employeeStatuses, setEmployeeStatuses] = useState<Record<string, AttendanceStatus>>({});
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [sDir, eDir, bRes, semRes, subRes] = await Promise.allSettled([
-        adminApi.getAttendanceStudentsDirectory(),
-        adminApi.getAttendanceEmployeesDirectory(),
-        adminApi.getBatches(),
-        adminApi.getSemesters(),
-        adminApi.getTimetableSubjects(),
-      ]);
-
-      if (sDir.status === 'fulfilled' && sDir.value.data) {
-        setStudents(sDir.value.data);
-        const init: Record<string, AttendanceStatus> = {};
-        for (const s of sDir.value.data) init[s.id] = 'PRESENT';
-        setStudentStatuses(init);
-      }
-      if (eDir.status === 'fulfilled' && eDir.value.data) {
-        setEmployees(eDir.value.data);
-        const init: Record<string, AttendanceStatus> = {};
-        for (const emp of eDir.value.data) init[emp.id] = 'PRESENT';
-        setEmployeeStatuses(init);
-      }
-      if (bRes.status === 'fulfilled' && bRes.value.data) {
-        setBatches(bRes.value.data);
-        if (bRes.value.data.length > 0 && !batchId) setBatchId(bRes.value.data[0].id);
-      }
-      if (semRes.status === 'fulfilled' && semRes.value.data) {
-        setSemesters(semRes.value.data);
-        if (semRes.value.data.length > 0 && !semesterId) setSemesterId(semRes.value.data[0].id);
-      }
-      if (subRes.status === 'fulfilled' && subRes.value.data) {
-        setSubjects(subRes.value.data);
-        if (subRes.value.data.length > 0 && !subjectId) setSubjectId(subRes.value.data[0].id);
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const students = directory.filter(s => s.enrollments.some(
+    (row: { batchId: string; status: string }) => row.batchId === batchId && row.status === 'ACTIVE'
+  ));
+  const [error, setError] = useState('');
+  const [loadingRecords, setLoadingRecords] = useState(false);
+  const incomplete = !date || (activeSection === 'students' && (!batchId || !semesterId || !subjectId));
 
   useEffect(() => {
-    loadData();
+    let current = true;
+    Promise.all([
+      adminApi.getAttendanceStudentsDirectory(), adminApi.getAttendanceEmployeesDirectory(),
+      adminApi.getAttendanceOptions(),
+    ]).then(([s, e, { data }]) => {
+      if (!current) return;
+      setStudents(s.data);
+      setEmployees(e.data);
+      setBatches(data.batches);
+      setSemesters(data.semesters);
+      setSubjects(data.subjects);
+      const batch = data.batches[0]?.id || '';
+      setBatchId(batch);
+      setSemesterId(data.semesters.find(term => term.batchId === batch)?.id || '');
+      setSubjectId(data.subjects[0]?.id || '');
+    }).catch(() => { if (current) setError('Could not load the attendance directory.'); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, []);
+
+  useEffect(() => {
+    if (loading || !directory.length && !employees.length) return;
+    let current = true;
+    setStudentStatuses({});
+    setEmployeeStatuses({});
+    setError('');
+    setLoadingRecords(!incomplete);
+    if (incomplete) return;
+    const isStudent = activeSection === 'students';
+    const records = isStudent
+      ? adminApi.getStudentAttendance({ batchId, semesterId, subjectId, date })
+      : adminApi.getEmployeeAttendance(date);
+    records.then(({ data }) => {
+      if (!current) return;
+      const statuses = Object.fromEntries(data.map(row => [isStudent ? row.studentId : row.employeeId, row.status]));
+      if (isStudent) setStudentStatuses(statuses);
+      else setEmployeeStatuses(statuses);
+    }).catch(() => { if (current) setError('Could not load saved attendance.'); })
+      .finally(() => { if (current) setLoadingRecords(false); });
+    return () => { current = false; };
+  }, [loading, directory.length, employees.length, incomplete, activeSection, batchId, semesterId, subjectId, date]);
 
   const handleSaveStudentAttendance = async () => {
     if (!batchId || !semesterId || !subjectId || students.length === 0) {
@@ -222,7 +232,7 @@ export default function AdminAttendance() {
           variant="primary"
           size="md"
           isLoading={saving}
-          disabled={loading}
+          disabled={!canWrite || loading || loadingRecords || !!error || !!incomplete || !(activeSection === 'students' ? students : employees).length}
           leftIcon={<Check size={14} />}
           onClick={activeSection === 'students' ? handleSaveStudentAttendance : handleSaveEmployeeAttendance}
         >
@@ -230,6 +240,7 @@ export default function AdminAttendance() {
         </Button>
       </ListToolbar>
 
+      {error && <Notice variant="error">{error}</Notice>}
       <Card>
         <CardContent noPadding>
           <TableContainer>
@@ -247,11 +258,11 @@ export default function AdminAttendance() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {loading ? (
+                {loading || loadingRecords ? (
                   <TableLoadingState colSpan={4} message="Loading directory..." />
                 ) : activeSection === 'students' ? (
                   students.length === 0 ? (
-                    <TableEmptyState colSpan={4} title="No students found" description="Add students to mark attendance." />
+                    <TableEmptyState colSpan={4} title="No students found" description="Enroll students in the selected batch to mark attendance." />
                   ) : (
                     students.map((s) => (
                       <TableRow key={s.id}>
@@ -268,9 +279,9 @@ export default function AdminAttendance() {
                         </TableCell>
                         <TableCell align="right" style={{ width: '180px', padding: '12px 16px' }}>
                           <Select
-                            aria-label={`Attendance for ${s.studentCode}`}
+                            disabled={!canWrite || !!incomplete || !!error || saving} placeholder="Unmarked" aria-label={`Attendance for ${s.studentCode}`}
                             selectSize="sm"
-                            value={studentStatuses[s.id] || 'PRESENT'}
+                            value={studentStatuses[s.id] || (canWrite && !error && !incomplete ? 'PRESENT' : '')}
                             options={statusOptions}
                             onChange={(e) => setStudentStatuses((prev) => ({ ...prev, [s.id]: e.target.value as AttendanceStatus }))}
                           />
@@ -296,9 +307,9 @@ export default function AdminAttendance() {
                       </TableCell>
                       <TableCell align="right" style={{ width: '180px', padding: '12px 16px' }}>
                         <Select
-                          aria-label={`Attendance for ${emp.employeeCode}`}
+                          disabled={!canWrite || !!incomplete || !!error || saving} placeholder="Unmarked" aria-label={`Attendance for ${emp.employeeCode}`}
                           selectSize="sm"
-                          value={employeeStatuses[emp.id] || 'PRESENT'}
+                          value={employeeStatuses[emp.id] || (canWrite && !error && !incomplete ? 'PRESENT' : '')}
                           options={statusOptions}
                           onChange={(e) => setEmployeeStatuses((prev) => ({ ...prev, [emp.id]: e.target.value as AttendanceStatus }))}
                         />

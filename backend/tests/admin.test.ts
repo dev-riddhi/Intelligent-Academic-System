@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import bcrypt from "bcryptjs";
 import { eq } from "drizzle-orm";
 import { db } from "../src/db/index";
 import {
@@ -14,7 +15,6 @@ import { api, loginAdmin, loginAs } from "./helpers/testClient";
 describe("Admin Domain Endpoints (/api/v1/admin)", () => {
   const suffix = Date.now();
   let adminToken = "";
-  let studentToken = "";
   let employeeToken = "";
 
   // Created IDs for cleanup safety
@@ -30,9 +30,6 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
   beforeAll(async () => {
     const admin = await loginAdmin();
     adminToken = admin.accessToken;
-
-    const stu = await loginAs("student@academia.edu", "SecurePassword123!");
-    studentToken = stu.accessToken;
 
     const emp = await loginAs(
       "teacher@academia.edu",
@@ -89,10 +86,18 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     });
 
     it("returns 403 for student role", async () => {
-      const res = await api()
-        .get("/api/v1/admin/dashboard/stats")
-        .set("Authorization", `Bearer ${studentToken}`);
-      expect(res.status).toBe(403);
+      const password = "TestStudent-" + suffix;
+      const email = "guard-" + suffix + "@example.org";
+      const [student] = await db.insert(users).values({
+        userName: "guard" + suffix, email, userType: "STUDENT", firstName: "Test", lastName: "Student",
+        passwordHash: await bcrypt.hash(password, 10),
+      }).returning();
+      try {
+        const { accessToken } = await loginAs(email, password);
+        await api().get("/api/v1/admin/dashboard/stats").set("Authorization", "Bearer " + accessToken).expect(403);
+      } finally {
+        await db.delete(users).where(eq(users.id, student.id));
+      }
     });
 
     it("returns 403 for employee role", async () => {
@@ -285,7 +290,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       expect(batch.semesters).toHaveLength(expectedSemesters);
 
       const semestersRes = await api()
-        .get(`/api/v1/admin/batches/semesters?batchId=${batch.id}`)
+        .get(`/api/v1/admin/semesters?batchId=${batch.id}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(semestersRes.status).toBe(200);
       expect(semestersRes.body.data).toHaveLength(expectedSemesters);
@@ -351,6 +356,22 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
     });
   });
 
+  it("manages buildings independently from rooms", async () => {
+    const auth = "Bearer " + adminToken;
+    const path = "/api/v1/admin/buildings";
+    const created = await api().post(path).set("Authorization", auth)
+      .send({ name: "Test building " + suffix, code: "BL" + suffix }).expect(201);
+    const id = created.body.data.id;
+    try {
+      const list = await api().get(path).set("Authorization", auth).expect(200);
+      expect(list.body.data).toContainEqual(expect.objectContaining({ id }));
+      await api().patch(path + "/" + id).set("Authorization", auth).send({ floors: 2 }).expect(200);
+      await api().get("/api/v1/admin/rooms").query({ buildingId: id }).set("Authorization", auth).expect(200);
+    } finally {
+      await api().delete(path + "/" + id).set("Authorization", auth).expect(200);
+    }
+  });
+
   describe("Users Directory Administration (/api/v1/admin/users)", () => {
     it("GET /api/v1/admin/users supports pagination, role filter, and search query q", async () => {
       const res = await api()
@@ -371,7 +392,7 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
       createdRoleId = roleRes.body.data.id;
 
       const empRes = await api()
-        .post("/api/v1/admin/users/employee")
+        .post("/api/v1/admin/employees")
         .set("Authorization", `Bearer ${adminToken}`)
         .send({
           userName: `adm_emp_${suffix}`,
@@ -406,19 +427,19 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
       // Get by employee.id and by user.id
       const getByEmpId = await api()
-        .get(`/api/v1/admin/users/employee/${empId}`)
+        .get(`/api/v1/admin/employees/${empId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getByEmpId.status).toBe(200);
       expect(getByEmpId.body.data.roleIds).toEqual([createdRoleId]);
 
       const getByUserId = await api()
-        .get(`/api/v1/admin/users/employee/${empUserId}`)
+        .get(`/api/v1/admin/employees/${empUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(getByUserId.status).toBe(200);
 
       // Update employee
       const patchRes = await api()
-        .patch(`/api/v1/admin/users/employee/${empId}`)
+        .patch(`/api/v1/admin/employees/${empId}`)
         .set("Authorization", `Bearer ${adminToken}`)
         .send({ designation: "Associate Professor" });
       expect(patchRes.status).toBe(200);
@@ -426,14 +447,14 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
 
       // Delete employee (by userId, verifying AdminUsers.tsx compatibility!)
       const delRes = await api()
-        .delete(`/api/v1/admin/users/employee/${empUserId}`)
+        .delete(`/api/v1/admin/employees/${empUserId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(delRes.status).toBe(200);
       createdEmpUserId = null;
 
       // Verify 404 after delete
       const afterDel = await api()
-        .get(`/api/v1/admin/users/employee/${empId}`)
+        .get(`/api/v1/admin/employees/${empId}`)
         .set("Authorization", `Bearer ${adminToken}`);
       expect(afterDel.status).toBe(404);
     });
@@ -509,39 +530,6 @@ describe("Admin Domain Endpoints (/api/v1/admin)", () => {
         .get("/api/v1/admin/system/backups")
         .set("Authorization", `Bearer ${adminToken}`);
       expect(oldRouteRes.status).toBe(404);
-    });
-  });
-
-  describe("System Infrastructure & Compliance (/api/v1/admin/system)", () => {
-    it("GET /api/v1/admin/system/accreditation returns compliance standards", async () => {
-      const res = await api()
-        .get("/api/v1/admin/system/accreditation")
-        .set("Authorization", `Bearer ${adminToken}`);
-      expect(res.status).toBe(200);
-      expect(["FULLY_ACCREDITED", "IN_REVIEW"]).toContain(res.body.data.status);
-      expect(Array.isArray(res.body.data.standards)).toBe(true);
-      expect(res.body.data.standards.length).toBe(4);
-    });
-
-    it("GET & PATCH /api/v1/admin/system/settings updates policies", async () => {
-      const origRes = await api()
-        .get("/api/v1/admin/system/settings")
-        .set("Authorization", `Bearer ${adminToken}`);
-      expect(origRes.status).toBe(200);
-      const originalMandate = origRes.body.data.attendanceMandatePercent;
-
-      const patchRes = await api()
-        .patch("/api/v1/admin/system/settings")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({ attendanceMandatePercent: 90 });
-      expect(patchRes.status).toBe(200);
-      expect(patchRes.body.data.attendanceMandatePercent).toBe(90);
-
-      // Restore
-      await api()
-        .patch("/api/v1/admin/system/settings")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({ attendanceMandatePercent: originalMandate });
     });
   });
 });

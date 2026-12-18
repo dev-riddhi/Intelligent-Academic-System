@@ -9,8 +9,8 @@ import {
   employeeRoles,
 } from "../../../db/schema/index";
 import { AppError } from "../../../middleware/error.middleware";
-type CreateRoleInput = { name: string; description?: string; permissionIds: string[] };
-type UpdateRoleInput = { name?: string; description?: string; permissionIds?: string[] };
+type CreateRoleInput = { name: string; description?: string; salary?: number; permissionIds: string[] };
+type UpdateRoleInput = { name?: string; description?: string; salary?: number; permissionIds?: string[] };
 
 import { SEED_PERMISSIONS } from "../../../db/permissions";
 
@@ -46,6 +46,7 @@ export class RolesModel {
       name: r.name,
       description: r.description,
       isSystem: r.isSystem,
+      salary: Number(r.salary || 0),
       createdAt: r.createdAt,
       permissions: [...new Map(r.rolePermissions.map(rp => [rp.permission.name, catalog.get(rp.permission.name) ?? rp.permission])).values()],
     }));
@@ -58,6 +59,7 @@ export class RolesModel {
         .values({
           name: input.name.trim(),
           description: input.description?.trim() || null,
+          salary: (input.salary ?? 0).toFixed(2),
           isSystem: false,
         })
         .returning();
@@ -87,6 +89,7 @@ export class RolesModel {
         name: created.name,
         description: created.description,
         isSystem: created.isSystem,
+        salary: Number(created.salary || 0),
         createdAt: created.createdAt,
         permissions: full?.rolePermissions.map((rp) => rp.permission) || [],
       };
@@ -100,7 +103,7 @@ export class RolesModel {
       });
       if (!existing) return null;
 
-      if (input.name !== undefined || input.description !== undefined) {
+      if (input.name !== undefined || input.description !== undefined || input.salary !== undefined) {
         await tx
           .update(roles)
           .set({
@@ -108,6 +111,7 @@ export class RolesModel {
             ...(input.description !== undefined
               ? { description: input.description.trim() || null }
               : {}),
+            ...(input.salary !== undefined ? { salary: input.salary.toFixed(2) } : {}),
           })
           .where(eq(roles.id, id));
       }
@@ -140,10 +144,27 @@ export class RolesModel {
         name: full!.name,
         description: full!.description,
         isSystem: full!.isSystem,
+        salary: Number(full!.salary || 0),
         createdAt: full!.createdAt,
         permissions: full!.rolePermissions.map((rp) => rp.permission),
       };
     });
+  }
+
+  static async updateRoleSalary(id: string, salary: number) {
+    const [updated] = await db
+      .update(roles)
+      .set({ salary: salary.toFixed(2), updatedAt: new Date() })
+      .where(eq(roles.id, id))
+      .returning();
+    if (!updated) return null;
+    return {
+      id: updated.id,
+      name: updated.name,
+      description: updated.description,
+      isSystem: updated.isSystem,
+      salary: Number(updated.salary || 0),
+    };
   }
 
   static async deleteRole(id: string) {

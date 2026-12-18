@@ -23,6 +23,7 @@ import {
   exams,
   examResults,
   feePayments,
+  studentFees,
   notifications,
   roles,
   permissions,
@@ -218,6 +219,14 @@ export const timetablesRelations = relations(timetables, ({ one }) => ({
     fields: [timetables.classId],
     references: [classes.id],
   }),
+  batch: one(batches, {
+    fields: [timetables.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [timetables.semesterId],
+    references: [semesters.id],
+  }),
   subject: one(subjects, {
     fields: [timetables.subjectId],
     references: [subjects.id],
@@ -225,6 +234,10 @@ export const timetablesRelations = relations(timetables, ({ one }) => ({
   faculty: one(employees, {
     fields: [timetables.facultyId],
     references: [employees.id],
+  }),
+  room: one(rooms, {
+    fields: [timetables.roomId],
+    references: [rooms.id],
   }),
 }));
 
@@ -312,6 +325,9 @@ export const attendanceRelations = relations(attendance, ({ one }) => ({
 }));
 
 export const examsRelations = relations(exams, ({ one, many }) => ({
+  batch: one(batches, { fields: [exams.batchId], references: [batches.id] }),
+  class: one(classes, { fields: [exams.classId], references: [classes.id] }),
+  semester: one(semesters, { fields: [exams.semesterId], references: [semesters.id] }),
   subject: one(subjects, {
     fields: [exams.subjectId],
     references: [subjects.id],
@@ -338,6 +354,21 @@ export const feePaymentsRelations = relations(feePayments, ({ one }) => ({
   student: one(students, {
     fields: [feePayments.studentId],
     references: [students.id],
+  }),
+}));
+
+export const studentFeesRelations = relations(studentFees, ({ one }) => ({
+  student: one(students, {
+    fields: [studentFees.studentId],
+    references: [students.id],
+  }),
+  batch: one(batches, {
+    fields: [studentFees.batchId],
+    references: [batches.id],
+  }),
+  semester: one(semesters, {
+    fields: [studentFees.semesterId],
+    references: [semesters.id],
   }),
 }));
 

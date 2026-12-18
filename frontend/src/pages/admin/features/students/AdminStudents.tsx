@@ -1,3 +1,6 @@
+import './students.css';
+import { ResetPasswordButton } from '../../components/ResetPasswordButton';
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useRef } from 'react';
 import { UserPlus, Loader2, Search, Pencil, Trash2, GraduationCap, ChevronDown } from 'lucide-react';
 import {
@@ -34,6 +37,8 @@ import EnrollmentModal from './EnrollmentModal';
 const pageSize = 20;
 
 export default function AdminStudents() {
+  const { can } = useStaffAccess();
+  const canWrite = can('users:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [students, setStudents] = useState<AdminStudentItem[]>([]);
@@ -75,13 +80,11 @@ export default function AdminStudents() {
   const loadOptions = async () => {
     setOptionsLoading(true);
     try {
-      const [p, y, b, c] = await Promise.all([
-        adminApi.getPrograms(), adminApi.getYears(), adminApi.getBatches(), adminApi.getClasses(),
-      ]);
-      setPrograms(p.data);
-      setYears(y.data);
-      setBatches(b.data);
-      setClasses(c.data);
+      const { data } = await adminApi.getEnrollmentOptions();
+      setPrograms(data.programs);
+      setYears(data.years);
+      setBatches(data.batches);
+      setClasses(data.classes);
       setOptionsError('');
     } catch (err) {
       setOptionsError(err instanceof Error ? err.message : 'Could not load enrollment options.');
@@ -184,6 +187,7 @@ export default function AdminStudents() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '16px',
           paddingBottom: '16px',
           boxSizing: 'border-box',
@@ -196,7 +200,7 @@ export default function AdminStudents() {
           variant="primary"
           size="md"
           leftIcon={<UserPlus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-          onClick={() => {
+          disabled={!canWrite} onClick={() => {
             setEditingId(null);
             setFormData({
               userName: '',
@@ -226,7 +230,7 @@ export default function AdminStudents() {
             e.preventDefault();
             void fetchData(1, searchTerm.trim());
           }}
-          style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, maxWidth: '380px' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0, maxWidth: '380px' }}
         >
           <div
             className="rounded border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900"
@@ -263,14 +267,14 @@ export default function AdminStudents() {
 
       <Card>
         <CardContent noPadding>
-          <TableContainer>
-            <Table minWidth="720px">
+          <TableContainer className="student-roster">
+            <Table minWidth="0">
               <TableHeader>
                 <TableRow isHeader>
-                  <TableHead style={{ width: '200px', padding: '12px 16px' }}>Student</TableHead>
-                  <TableHead style={{ width: '130px', padding: '12px 12px' }}>Code / Roll</TableHead>
-                  <TableHead style={{ minWidth: '200px', padding: '12px 12px' }}>Enrollments</TableHead>
-                  <TableHead style={{ width: '170px', padding: '12px 16px', textAlign: 'right' }}>Actions</TableHead>
+                  <TableHead style={{ width: '24%', padding: '12px 16px' }}>Student</TableHead>
+                  <TableHead style={{ width: '16%', padding: '12px 12px' }}>Code / Roll</TableHead>
+                  <TableHead style={{ padding: '12px 12px' }}>Enrollments</TableHead>
+                  <TableHead style={{ width: '244px', padding: '12px 16px', textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -290,35 +294,36 @@ export default function AdminStudents() {
                 ) : (
                   students.map((s) => (
                     <TableRow key={s.id}>
-                      <TableCell style={{ width: '200px', padding: '12px 16px' }}>
+                      <TableCell style={{ padding: '12px 16px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', minWidth: 0 }}>
                           <span className="text-xs font-semibold text-zinc-900 dark:text-white truncate">{s.name}</span>
                           <span className="text-[11px] text-zinc-500 truncate">{s.email}</span>
                         </div>
                       </TableCell>
-                      <TableCell style={{ width: '130px', padding: '12px 12px' }}>
+                      <TableCell style={{ padding: '12px 12px' }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                           <span className="text-xs text-zinc-800 dark:text-zinc-200">{s.studentCode}</span>
                           <span className="text-[11px] text-zinc-500">Roll: {s.rollNumber}</span>
                         </div>
                       </TableCell>
-                      <TableCell style={{ minWidth: '200px', padding: '12px 12px' }}>
+                      <TableCell style={{ padding: '12px 12px' }}>
+                        <span className="student-enrollment-label text-[11px] text-zinc-500">Enrollments</span>
                         {s.enrollments && s.enrollments.length > 0 ? (
                           <div className="flex flex-col gap-2">
                             {s.enrollments.map(enr => (
                               <button key={enr.id} type="button"
-                                disabled={optionsLoading || !!optionsError}
+                                disabled={!canWrite || optionsLoading || !!optionsError}
                                 onClick={() => setEditor({ student: s, enrollment: enr })}
-                                className="flex flex-col items-start gap-1 text-left text-xs hover:underline disabled:opacity-60"
+                                className="flex min-w-0 max-w-full flex-col items-start gap-1 text-left text-xs hover:underline disabled:opacity-60"
                                 aria-label={`Edit ${enr.program?.code} enrollment for ${s.name}`}>
-                                <span className="flex items-center gap-2">
+                                <span className="flex max-w-full flex-wrap items-center gap-2">
                                   <Badge size="sm" variant={enr.status === 'ACTIVE' ? 'success' : 'neutral'}>
                                     {enr.status}
                                   </Badge>
                                   {enr.program?.code} · {enr.academicYear?.name}
                                   <Pencil size={12} aria-hidden />
                                 </span>
-                                <span className="text-zinc-500">
+                                <span className="max-w-full text-zinc-500">
                                   {enr.batch?.name || 'No batch'}
                                   {enr.class && ` · ${enr.class.name} (Sec ${enr.class.section})`}
                                 </span>
@@ -329,21 +334,22 @@ export default function AdminStudents() {
                           <span className="text-xs text-zinc-400">Not enrolled</span>
                         )}
                       </TableCell>
-                      <TableCell style={{ width: '170px', padding: '12px 16px', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <TableCell style={{ padding: '12px 16px', textAlign: 'right' }}>
+                        <div className="flex flex-wrap items-center justify-end gap-1">
                           <Button
                             variant="secondary"
                             size="sm"
                             leftIcon={<GraduationCap style={{ width: '13px', height: '13px' }} />}
-                            disabled={optionsLoading || !!optionsError}
+                            disabled={!canWrite || optionsLoading || !!optionsError}
                             onClick={() => setEditor({ student: s, enrollment: s.enrollments.find(row => row.status === 'ACTIVE') })}
                           >
                             {s.enrollments.some(row => row.status === 'ACTIVE') ? 'Manage' : 'Enroll'}
                           </Button>
                           <Button
                             variant="ghost"
-                            size="sm"
-                            onClick={() => {
+                            aria-label={`Edit ${s.name}`}
+                            size="icon-sm"
+                            disabled={!canWrite} onClick={() => {
                               setEditingId(s.userId || s.id);
                               setFormData({
                                 userName: s.userName || '',
@@ -365,7 +371,8 @@ export default function AdminStudents() {
                           >
                             <Pencil style={{ width: '14px', height: '14px' }} />
                           </Button>
-                          <Button variant="ghost" size="sm" onClick={() => handleDelete(s)}>
+                          <ResetPasswordButton userId={s.userId} name={s.name} email={s.email} userType="student" />
+                          <Button variant="ghost" size="icon-sm" aria-label={`Delete ${s.name}`} disabled={!can('users:delete')} onClick={() => handleDelete(s)}>
                             <Trash2 style={{ width: '14px', height: '14px' }} />
                           </Button>
                         </div>

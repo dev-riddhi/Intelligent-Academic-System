@@ -1,6 +1,6 @@
 import { and, desc, eq, ne } from "drizzle-orm";
 import { db } from "../../../db";
-import { batches, classes, students, studentEnrollments as enrollments } from "../../../db/schema";
+import { batches, classes, semesters, studentFees, students, studentEnrollments as enrollments } from "../../../db/schema";
 import { AppError } from "../../../middleware/error.middleware";
 import type { CreateEnrollment, EnrollmentFilters, UpdateEnrollment } from "./enrollments.validator";
 
@@ -70,6 +70,35 @@ async function checkPlacement(tx: Transaction, data: CreateEnrollment, id?: stri
   }
 }
 
+async function syncStudentFeesForEnrollment(tx: Transaction, studentId: string, batchId?: string | null) {
+  if (!batchId) return;
+  const [batch] = await tx.select().from(batches).where(eq(batches.id, batchId));
+  if (!batch) return;
+  const batchSemesters = await tx.query.semesters.findMany({
+    where: eq(semesters.batchId, batchId),
+  });
+  if (batchSemesters.length === 0) return;
+  const totalFeeNum = Number(batch.totalFee || 0);
+  const totalFeeStr = totalFeeNum.toFixed(2);
+  const semesterFeeStr = (totalFeeNum / batchSemesters.length).toFixed(2);
+
+  await tx
+    .insert(studentFees)
+    .values(
+      batchSemesters.map((sem) => ({
+        studentId,
+        batchId,
+        semesterId: sem.id,
+        semesterNumber: sem.number,
+        semesterFee: semesterFeeStr,
+        totalFee: totalFeeStr,
+        paidAmount: "0.00",
+        status: "PENDING" as const,
+      }))
+    )
+    .onConflictDoNothing({ target: [studentFees.studentId, studentFees.semesterId] });
+}
+
 export class EnrollmentModel {
   static list(filters: EnrollmentFilters) {
     const { studentId, batchId, classId, programId, academicYearId, status, limit, offset } = filters;
@@ -100,6 +129,7 @@ export class EnrollmentModel {
     return db.transaction(async (tx) => {
       await checkPlacement(tx, input);
       const [created] = await tx.insert(enrollments).values(input).returning();
+      await syncStudentFeesForEnrollment(tx, created.studentId, created.batchId);
       return created;
     });
   }
@@ -114,6 +144,7 @@ export class EnrollmentModel {
       await checkPlacement(tx, { ...current, ...patch }, id);
       const [updated] = await tx.update(enrollments).set(patch)
         .where(eq(enrollments.id, id)).returning();
+      await syncStudentFeesForEnrollment(tx, updated.studentId, updated.batchId);
       return updated;
     });
   }

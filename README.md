@@ -200,6 +200,35 @@ The backend API will be available at `http://localhost:8000/api/v1`.
 
 ---
 
+### 3. Docker Setup (Unified Backend + Frontend)
+
+1. Install Docker Compose v2 & Buildx (Ubuntu/Debian):
+   ```bash
+   sudo apt update && sudo apt install -y docker-compose-v2 docker-buildx
+   ```
+
+2. Build and start (or push an update):
+   ```bash
+   sudo docker compose --env-file backend/.env up -d --build
+   ```
+
+3. Check container logs for errors:
+   ```bash
+   sudo docker logs ias-app --tail 50
+   ```
+
+4. Test the health endpoint:
+   ```bash
+   curl -i http://127.0.0.1:8000/api/v1/health
+   ```
+
+5. Delete all data (stop containers and wipe database volumes):
+   ```bash
+   sudo docker compose --env-file backend/.env down -v
+   ```
+
+---
+
 ## 🛠️ Available Scripts Reference
 
 ### Backend (`/backend`)

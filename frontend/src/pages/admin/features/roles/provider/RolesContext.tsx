@@ -7,7 +7,7 @@ interface RolesContextValue {
   permissions: AdminPermissionItem[];
   loading: boolean;
   refresh: () => Promise<void>;
-  createRole: (data: { name: string; description?: string; permissionIds: string[] }) => Promise<void>;
+  createRole: (data: { name: string; description?: string; salary?: number; permissionIds: string[] }) => Promise<void>;
   deleteRole: (id: string) => Promise<void>;
 }
 
@@ -40,7 +40,7 @@ export function RolesProvider({ children }: { children: ReactNode }) {
     refresh();
   }, []);
 
-  const createRole = async (data: { name: string; description?: string; permissionIds: string[] }) => {
+  const createRole = async (data: { name: string; description?: string; salary?: number; permissionIds: string[] }) => {
     await rolesApi.createRole(data);
     await refresh();
   };

@@ -1,28 +1,10 @@
 import { Context } from "hono";
 import { AppEnv } from "../../../middleware/auth.middleware";
-import { AdminSystemModel } from "./system.model";
+import { AdminAccreditationModel } from "./accreditation.model";
 
-let systemSettings: {
-  institutionName: string;
-  institutionCode: string;
-  currentTerm: string | null;
-  gradingScale: string;
-  attendanceMandatePercent: number;
-  ferpaStrictPolicy: boolean;
-  allowSelfRegistration: boolean;
-} = {
-  institutionName: "Intelligent Academic System",
-  institutionCode: "IAS",
-  currentTerm: null,
-  gradingScale: "4.0 Scale Standard",
-  attendanceMandatePercent: 75,
-  ferpaStrictPolicy: true,
-  allowSelfRegistration: false,
-};
-
-export class AdminSystemController {
+export class AdminAccreditationController {
   static async getAccreditation(c: Context<AppEnv>) {
-    const { totalFaculty, totalCourses, totalStudents, totalUsers, verifiedUsers, attendanceCount } = await AdminSystemModel.getAccreditationCounts();
+    const { totalFaculty, totalCourses, totalStudents, totalUsers, verifiedUsers, attendanceCount } = await AdminAccreditationModel.getAccreditationCounts();
 
     const standards = [
       {
@@ -61,28 +43,6 @@ export class AdminSystemController {
         complianceScore: score,
         standards,
       },
-    });
-  }
-
-  static async getSettings(c: Context<AppEnv>) {
-    const currentTerm = await AdminSystemModel.getCurrentTerm();
-    return c.json({
-      success: true,
-      data: {
-        ...systemSettings,
-        currentTerm: systemSettings.currentTerm ?? currentTerm ?? "Unassigned",
-      },
-    });
-  }
-
-  static updateSettings(c: Context<AppEnv>) {
-    const updates = c.req.valid("json" as never) as Partial<
-      typeof systemSettings
-    >;
-    systemSettings = { ...systemSettings, ...updates };
-    return c.json({
-      success: true,
-      data: systemSettings,
     });
   }
 }

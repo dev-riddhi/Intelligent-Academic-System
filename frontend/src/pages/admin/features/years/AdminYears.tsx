@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { Plus } from 'lucide-react';
 import {
@@ -32,6 +33,8 @@ import { useDialog } from '@/provider/dialogContext';
 const PAGE_SIZE = 10;
 
 export default function AdminYears() {
+  const { can } = useStaffAccess();
+  const canWrite = can('academics:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [years, setYears] = useState<AdminAcademicYearItem[]>([]);
@@ -170,7 +173,7 @@ export default function AdminYears() {
             variant="primary"
             size="md"
             leftIcon={<Plus style={{ width: '14px', height: '14px', flexShrink: 0 }} />}
-            onClick={openCreateModal}
+            disabled={!canWrite} onClick={openCreateModal}
           >
             Add Year
           </Button>
@@ -240,12 +243,12 @@ export default function AdminYears() {
                         </Badge>
                       </TableCell>
                       <TableCell align="right" style={{ width: '100px', padding: '12px 16px' }}>
-                        <RowActions
+                        {canWrite && <RowActions
                           editTitle="Edit Year"
                           deleteTitle="Delete Year"
                           onEdit={() => openEditModal(y)}
                           onDelete={() => handleDelete(y)}
-                        />
+                        />}
                       </TableCell>
                     </TableRow>
                   ))

@@ -36,6 +36,8 @@ export const examTypeEnum = pgEnum("exam_type_enum", [
   "QUIZ",
   "ASSIGNMENT",
   "PRACTICAL",
+  "CLASS_TEST",
+  "SEMESTER",
 ]);
 
 export const paymentMethodEnum = pgEnum("payment_method_enum", [

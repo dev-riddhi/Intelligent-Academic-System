@@ -5,6 +5,9 @@ export interface StudentNoteItem {
   title: string;
   body: string;
   classId?: string | null;
+  courseName?: string | null;
+  semesterName?: string | null;
+  fileName?: string | null;
   updatedAt: string;
 }
 

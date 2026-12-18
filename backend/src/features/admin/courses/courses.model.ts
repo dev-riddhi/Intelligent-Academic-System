@@ -1,6 +1,6 @@
-import { eq, desc, count, and } from "drizzle-orm";
+import { eq, desc, asc, count, and } from "drizzle-orm";
 import { db } from "../../../db/index";
-import { courses } from "../../../db/schema/index";
+import { batches, courses, departments, semesters } from "../../../db/schema/index";
 
 export type Course = typeof courses.$inferSelect;
 export type NewCourse = typeof courses.$inferInsert;
@@ -47,6 +47,21 @@ export class CourseModel {
         semester: true,
       },
     });
+  }
+
+  static async getOptions() {
+    const [deptList, batchList, semesterList] = await Promise.all([
+      db.query.departments.findMany({ orderBy: [asc(departments.name)] }),
+      db.query.batches.findMany({
+        orderBy: [desc(batches.createdAt)],
+        with: { program: true, academicYear: true, semesters: true },
+      }),
+      db.query.semesters.findMany({
+        orderBy: [asc(semesters.number)],
+        with: { batch: true },
+      }),
+    ]);
+    return { departments: deptList, batches: batchList, semesters: semesterList };
   }
 
   static async create(data: NewCourse) {

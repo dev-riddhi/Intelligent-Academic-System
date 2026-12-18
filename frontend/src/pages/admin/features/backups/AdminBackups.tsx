@@ -1,3 +1,4 @@
+import { useStaffAccess } from '@/pages/employee/provider/StaffAccess';
 import { useState, useEffect, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
@@ -24,6 +25,8 @@ import { useDialog } from '@/provider/dialogContext';
 const PAGE_SIZE = 10;
 
 export default function AdminBackups() {
+  const { can } = useStaffAccess();
+  const canWrite = can('backups:write');
   const { alert: alertDialog, confirm: confirmDialog } = useDialog();
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
@@ -119,7 +122,7 @@ export default function AdminBackups() {
               )
             }
             onClick={handleCreateSnapshot}
-            disabled={creating}
+            disabled={!canWrite || creating}
           >
             {creating ? 'Creating...' : 'Create Snapshot'}
           </Button>

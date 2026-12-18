@@ -4,6 +4,8 @@ const timeRegex = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 const timetableFields = z.object({
   classId: z.string().uuid(),
+  batchId: z.string().uuid().optional().nullable(),
+  semesterId: z.string().uuid().optional().nullable(),
   subjectId: z.string().uuid().optional(),
   courseId: z.string().uuid().optional(),
   facultyId: z.string().uuid(),
@@ -18,6 +20,7 @@ const timetableFields = z.object({
   ]),
   startTime: z.string().regex(timeRegex, "Format: HH:MM"),
   endTime: z.string().regex(timeRegex, "Format: HH:MM"),
+  roomId: z.string().uuid().optional().nullable(),
   roomNumber: z.string().max(50).optional().nullable(),
 });
 

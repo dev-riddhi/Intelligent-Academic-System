@@ -1,3 +1,4 @@
+import { useStaffAccess } from '../../provider/StaffAccess';
 import { useState, useEffect } from 'react';
 import { Server, Database, Cpu, Activity, RefreshCw } from 'lucide-react';
 import {
@@ -19,15 +20,17 @@ import {
   Button,
   TableLoadingState,
 } from '@/components/common';
-import { employeeApi, type ITInfrastructureData } from '@/api';
+import { operationsApiByPortal, type ITInfrastructureData } from '@/api';
 
 export default function ITInfrastructure() {
+  const { base } = useStaffAccess();
+  const operationsApi = operationsApiByPortal[base];
   const [data, setData] = useState<ITInfrastructureData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchData = () => {
     setIsLoading(true);
-    employeeApi
+    operationsApi
       .getITInfrastructure()
       .then((res) => {
         if (res?.data) {
